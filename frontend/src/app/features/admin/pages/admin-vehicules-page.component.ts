@@ -71,7 +71,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 
           <mat-form-field appearance="outline">
             <mat-label>{{ language.t('admin.vehicules.agence') }}</mat-label>
-            <mat-select formControlName="agenceId" [disabled]="adminSession.isAgenceAdmin()">
+            <mat-select formControlName="agenceId">
               @for (agence of agences(); track agence.id) {
                 <mat-option [value]="agence.id"> {{ agence.nom }}</mat-option>
               }
@@ -361,6 +361,7 @@ export class AdminVehiculesPage {
   });
 
   constructor() {
+    if (this.adminSession.isAgenceAdmin()) this.form.controls.agenceId.disable();
     this.loadData();
   }
 
@@ -414,7 +415,7 @@ export class AdminVehiculesPage {
   }
 
   save(): void {
-    if (this.form.invalid || this.loading()) {
+    if (this.form.invalid || this.loading() || !this.form.controls.agenceId.value) {
       return;
     }
 

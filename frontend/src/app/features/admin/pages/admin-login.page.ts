@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 
 @Component({
   selector: 'app-admin-login-page',
@@ -164,9 +165,11 @@ export class AdminLoginPage {
         this.loading.set(false);
         this.router.navigateByUrl('/admin');
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.errorMessage.set(this.language.t('admin.login.error'));
+        this.errorMessage.set(error.status === 0 ? this.language.t('ui.networkError') :
+          error.status === 400 ? extractApiErrorMessage(error, this.language.t('admin.login.error')) :
+          this.language.t('admin.login.error'));
       },
     });
   }

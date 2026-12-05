@@ -109,7 +109,7 @@
   @if (participation(); as etat) {
     @if (etat.code || sanctions().length) {
       <section class="travel-details p-5" aria-labelledby="participation-title">
-        <h2 id="participation-title">Participation et pénalités</h2>
+        <h2 id="participation-title">Participation et sanctions</h2>
         <p role="status">{{ etat.message }}</p>
         <p>Solde dû {{ etat.soldeDu | currency:'EUR' }}</p>
         @if (etat.debutSuspension && etat.finSuspension) {
@@ -128,7 +128,7 @@
                 · {{ sanction.payee ? 'Réglée' : 'À régler' }}</p>
               @if (!sanction.payee && sanction.trajetId !== null) {
                 <button mat-stroked-button type="button" [disabled]="reglementEnCours() !== null"
-                  (click)="payerPenalite(sanction)">Enregistrer le règlement interne</button>
+                  (click)="payerSanction(sanction)">Enregistrer le règlement interne</button>
               }
             }
           </div>

@@ -3,7 +3,7 @@ import { StatutPaiement, StatutReservation } from './enums.model';
 export interface ReservationRequest {
   trajetId: number;
   voyageurId: number;
-  requesterId: number;
+  requesterId?: number;
 }
 
 export interface ReservationInviteRequest {

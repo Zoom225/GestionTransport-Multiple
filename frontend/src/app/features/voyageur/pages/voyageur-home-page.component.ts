@@ -144,7 +144,7 @@ import { VoyageurResponse } from '../../../shared/models/voyageur.model';
               <button
                 class="gestiontransport-btn-primary"
                 type="submit"
-                [disabled]="form.invalid || loading()"
+                [disabled]="form.invalid || loading() || !!foundVoyageur()"
               >
                 @if (loading()) {
                   <mat-spinner
@@ -232,7 +232,7 @@ export class VoyageurHomePage {
   }
 
   submit(): void {
-    if (this.form.invalid || this.loading()) {
+    if (this.form.invalid || this.loading() || this.foundVoyageur()) {
       return;
     }
 
@@ -249,9 +249,9 @@ export class VoyageurHomePage {
         this.loading.set(false);
         setTimeout(() => this.router.navigateByUrl('/voyageur/profile'), 600);
       },
-      error: () => {
+      error: (error) => {
         this.loading.set(false);
-        this.errorMessage.set(this.language.t('voyageur.home.invalid'));
+        this.errorMessage.set(error.status === 0 ? this.language.t('ui.networkError') : this.language.t('voyageur.home.invalid'));
       },
     });
   }

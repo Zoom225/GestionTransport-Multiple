@@ -16,7 +16,7 @@ describe('Participation dans le profil voyageur', () => {
   const paiement = vi.fn();
   const etat = signal<VoyageurResponse>({
     id: 1, matricule: 'V1001', nom: 'Martin', prenom: 'Lou', email: '',
-    typeVoyageur: 'VIP', agenceId: null, agenceNom: null, solde: 100, peutProposerTrajet: true,
+    typeVoyageur: 'GLOBAL', agenceId: null, agenceNom: null, solde: 100, peutProposerTrajet: true,
   });
   let historique: SanctionResponse[];
 
@@ -49,7 +49,7 @@ describe('Participation dans le profil voyageur', () => {
           getCurrent: () => of(etat()), getSanctions: () => of(historique),
         } },
         { provide: ReservationsApiService, useValue: { getByVoyageur: () => of([]) } },
-        { provide: TrajetsApiService, useValue: { getByOrganisateur: () => of([]), payerPenalite: paiement } },
+        { provide: TrajetsApiService, useValue: { getByOrganisateur: () => of([]), payerSanction: paiement } },
       ],
     });
   });
@@ -97,7 +97,7 @@ describe('Participation dans le profil voyageur', () => {
     paiement.mockReturnValue(throwError(() => ({ error: { message: 'Le solde doit être régularisé.' } })));
     const fixture = TestBed.createComponent(VoyageurProfilePage);
     fixture.detectChanges();
-    fixture.componentInstance.payerPenalite(historique[0]);
+    fixture.componentInstance.payerSanction(historique[0]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Le solde doit être régularisé.');
     expect(fixture.componentInstance.reglementEnCours()).toBeNull();
