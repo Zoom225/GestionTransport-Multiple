@@ -171,7 +171,7 @@ try {
 
 `scripts/test-all.ps1` prépare un environnement PostgreSQL de test isolé et exécute les contrôles du schéma. Les scripts `valider-schema-transport.ps1` et `configure-intellij-validation.ps1` complètent la validation du schéma et l’exécution depuis IntelliJ. Voir le [rapport des tests](docs/finalisation/rapport-tests-final.md) et le [guide PostgreSQL](docs/finalisation/validation-postgresql.md) pour le contexte de chaque mesure.
 
-**Validation locale du 5 décembre 2026.** Les cinq comptes du tableau ont obtenu HTTP 200 directement sur le port 8080 et via le proxy 4200. Les contrôles BCrypt, JWT, mauvaise saisie (401) et route interdite (403) ont réussi. Chrome a validé la redirection, la déconnexion, le blocage de l’accès direct après déconnexion et la reconnexion. Ces résultats portent sur la version locale testée avant l’intégration des branches. Les résultats du candidat publié sont à lire dans les checks associés à sa PR.
+**Validation locale du 5 décembre 2026.** Les cinq comptes du tableau ont obtenu HTTP 200 directement sur le port 8080 et via le proxy 4200. Les contrôles BCrypt, JWT, mauvaise saisie (401) et route interdite (403) ont réussi. Chrome a validé la redirection, la déconnexion, le blocage de l’accès direct après déconnexion et la reconnexion. Ces résultats portent sur la version locale testée avant l’intégration des branches. Sur le candidat d’intégration du 5 décembre 2026, la compilation Java 21, la compilation Angular et 97 tests Angular ont réussi. La suite backend du candidat et la CI de publication restent à valider.
 
 ## Dépannage
 
