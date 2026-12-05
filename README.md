@@ -65,7 +65,15 @@ Le schéma de référence de la base locale validée compte **neuf tables et tre
 
 Consulter le [modèle de données détaillé](docs/covoiturage/modele-donnees.md) pour les colonnes et contraintes. Les migrations historiques sont conservées dans [scripts/migrations](scripts/migrations). Vérifier toute évolution du schéma sur une copie isolée avant une intervention sur une base existante.
 
-La base locale testée avant intégration conserve des colonnes monétaires en double précision. La branche d’intégration exige des colonnes décimales. Une validation sur copie est nécessaire avant de pointer le candidat d’intégration vers cette base.
+Le candidat conserve les montants en `BigDecimal` côté Java et en `numeric(19,2)` côté PostgreSQL. Les cinq colonnes concernées sont `paiements.montant`, `trajets.prix_total`, `trajets.prix_par_passager`, `vehicules.prix` et `voyageurs.solde`. Les DTO exposent ces montants sous forme de nombres JSON. Java reste responsable du calcul des prix, remboursements et sanctions.
+
+### Valider la migration monétaire sur copie
+
+1. Préparer une sauvegarde au format personnalisé PostgreSQL, hors du dépôt. Restaurer sur PostgreSQL 15 dans un conteneur de validation sans réseau ni port publié. La base et le conteneur de validation doivent être distincts de `transportService` et `gestiontransport-db`.
+2. Identifier les cinq colonnes et contrôler types, valeurs non finies, fractions de centime et valeurs hors capacité. La [migration monétaire existante](scripts/migrations/issue-45-montants-bigdecimal.sql) refuse et annule toute valeur incompatible plutôt que de l’arrondir.
+3. Appliquer le SQL exclusivement à la copie. Comparer les montants avant et après par identifiant, ainsi que les lignes des autres tables, le nombre de tables et les clés étrangères. Conserver `ddl-auto=validate` pour tester le démarrage du candidat sur cette structure.
+
+Le 5 décembre 2026, la restauration isolée et la migration ont conservé les **28 valeurs comparées**, les **9 tables** et les **13 clés étrangères**. La fixture de la CI vérifie aussi le refus d'une fraction de centime, le rollback et la réexécution. La base locale d'origine reste en double précision jusqu'à une intervention séparément autorisée.
 
 ## Installation locale sous Windows
 
@@ -73,7 +81,7 @@ Prérequis : Git, un JDK 21, Docker Desktop avec Compose, Node.js 24 et npm. Int
 
 ### 1. Démarrer PostgreSQL
 
-Docker Compose utilise le conteneur `gestiontransport-db`, la base `transportService`, le rôle `transport` et le port hôte `5440`. La configuration référence un volume Docker externe existant. Sélectionner le volume qui contient le schéma validé. Pour un poste neuf, préparer une base isolée à partir d’une sauvegarde autorisée ou du schéma de référence compatible. Hibernate est en mode `validate` et ne crée pas les tables.
+Docker Compose utilise le conteneur `gestiontransport-db`, la base `transportService`, le rôle `transport` et le port hôte `5440`. La configuration référence un volume Docker externe existant. Sélectionner le volume qui contient le schéma validé. Pour une base vide de validation, utiliser le [DDL de référence sans données](scripts/schema-transport.sql). Hibernate est en mode `validate`.
 
 ```powershell
 docker volume ls
@@ -171,7 +179,11 @@ try {
 
 `scripts/test-all.ps1` prépare un environnement PostgreSQL de test isolé et exécute les contrôles du schéma. Les scripts `valider-schema-transport.ps1` et `configure-intellij-validation.ps1` complètent la validation du schéma et l’exécution depuis IntelliJ. Voir le [rapport des tests](docs/finalisation/rapport-tests-final.md) et le [guide PostgreSQL](docs/finalisation/validation-postgresql.md) pour le contexte de chaque mesure.
 
-**Validation locale du 5 décembre 2026.** Les cinq comptes du tableau ont obtenu HTTP 200 directement sur le port 8080 et via le proxy 4200. Les contrôles BCrypt, JWT, mauvaise saisie (401) et route interdite (403) ont réussi. Chrome a validé la redirection, la déconnexion, le blocage de l’accès direct après déconnexion et la reconnexion. Ces résultats portent sur la version locale testée avant l’intégration des branches. Sur le candidat d’intégration du 5 décembre 2026, la compilation Java 21, la compilation Angular et 97 tests Angular ont réussi. La suite backend du candidat et la CI de publication restent à valider.
+**Validation locale du 5 décembre 2026.** Les cinq comptes du tableau ont obtenu HTTP 200 directement sur le port 8080 et via le proxy 4200. Les contrôles BCrypt, JWT, mauvaise saisie (401) et route interdite (403) ont réussi. Chrome a validé la redirection, la déconnexion, le blocage de l’accès direct après déconnexion et la reconnexion. Ces résultats portent sur la version locale testée avant l’intégration des branches.
+
+Sur le candidat d’intégration du 5 décembre 2026, la compilation Java 21, la compilation Angular et les 97 tests Angular ont réussi. Maven a exécuté 238 tests, dont 20 tests sur PostgreSQL isolé. Après alignement des attentes HTTP et JWT et correction du retour 403 sur Tomcat, les 39 tests backend ciblés ont réussi. Les checks de la PR exécutent à nouveau la validation intégrée.
+
+Le backend assemblé a démarré sur la copie migrée avec `ddl-auto=validate`. Swagger et OpenAPI ont répondu HTTP 200. Les cinq comptes de validation ont obtenu HTTP 200 à la connexion et sur leur route autorisée, HTTP 401 avec un mauvais mot de passe et HTTP 403 sur une route interdite avec un JWT valide.
 
 ## Dépannage
 

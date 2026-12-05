@@ -1,4 +1,4 @@
-﻿# Organisateur et penalite de trajet prive incomplet
+# Organisateur et penalite de trajet prive incomplet
 
 ## Regle confirmee
 
@@ -43,7 +43,7 @@ Le generateur reste sans effet sur une base deja remplie. Il faut une base neuve
 
 Backend : 184 tests reussis, 0 echec, 0 erreur, 0 ignore ; compilation et JAR reussis. Frontend : build de production reussi et 87 tests reussis. Les nouveaux tests verifient les roles distincts, la dette initiale, le mapping, la liste des trajets et l'acces prive.
 
-Base neuve creee dans gestiontransport-tests : transport_demo_coherent_20261118173313, port 5542. Verification HTTP reussie : connexion F10002 / Voyage1234!, dette 100 EUR, restriction active ; connexion V1001 / Voyage1234!, solde 0 EUR ; un trajet prive consulte par son organisateur F10002, chauffeur distinct V1001, imputation enregistree non payee. Aucun token conserve dans le rapport.
+Base neuve creee dans gestiontransport-tests : transport_demo_coherent_20261118173313, port 5542. Verification HTTP reussie : connexion F10002 / <mot de passe configure localement>, dette 100 EUR, restriction active ; connexion V1001 / <mot de passe configure localement>, solde 0 EUR ; un trajet prive consulte par son organisateur F10002, chauffeur distinct V1001, imputation enregistree non payee. Aucun token conserve dans le rapport.
 
 Le backend temporaire sur le port 18082 est arrete apres controle. Pour relancer cette demonstration sur le port 8080 : .\.local-validation\lancer-demo-coherente.ps1
 
