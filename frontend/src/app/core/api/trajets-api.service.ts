@@ -51,7 +51,7 @@ export class TrajetsApiService {
     return this.http.patch<void>(apiUrl(`/trajets/${id}/convert-public`), {});
   }
 
-  payerPenalite(id: number): Observable<void> {
-    return this.http.post<void>(apiUrl(`/trajets/${id}/penalite/pay`), {});
+  payerSanction(id: number): Observable<void> {
+    return this.http.post<void>(apiUrl(`/trajets/${id}/sanction/pay`), {});
   }
 }

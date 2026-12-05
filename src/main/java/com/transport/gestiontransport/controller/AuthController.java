@@ -37,7 +37,7 @@ public class AuthController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Connexion réussie : JWT retourné",
                     content = @Content(schema = @Schema(implementation = LoginResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Identifiants invalides : e-mail ou mot de passe incorrect.",
+            @ApiResponse(responseCode = "401", description = "Identifiants invalides : e-mail ou mot de passe incorrect.",
                     content = @Content),
             @ApiResponse(responseCode = "400", description = "Erreur de validation : champ manquant ou format invalide.",
                     content = @Content)

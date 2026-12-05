@@ -33,9 +33,9 @@ public class TrajetController {
     private final AdminAuthorizationService adminAuthorizationService;
     private final VoyageurCourantService currentVoyageurService;
 
-    @PostMapping("/{id}/penalite/pay")
-    public ResponseEntity<Void> payerPenalite(@PathVariable Long id) {
-        trajetService.payerPenalite(id, currentVoyageurService.currentVoyageurId());
+    @PostMapping("/{id}/sanction/pay")
+    public ResponseEntity<Void> payerSanction(@PathVariable Long id) {
+        trajetService.payerSanction(id, currentVoyageurService.currentVoyageurId());
         return ResponseEntity.noContent().build();
     }
 

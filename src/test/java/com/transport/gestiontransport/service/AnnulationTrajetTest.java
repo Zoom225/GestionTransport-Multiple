@@ -37,7 +37,7 @@ class AnnulationTrajetTest {
         client = Voyageur.builder().solde(new BigDecimal("0.00")).build(); client.setId(3L);
         trajet = Trajet.builder().organisateur(organisateur).chauffeur(chauffeur)
                 .dateDebut(LocalDateTime.now().plusHours(2)).statut(StatutTrajet.PLANIFIE)
-                .nbPassagersActuels(0).penaliteIncompletImputeeLe(LocalDateTime.now().minusHours(1)).build();
+                .nbPassagersActuels(0).sanctionIncompletImputeeLe(LocalDateTime.now().minusHours(1)).build();
         trajet.setId(10L);
         when(trajets.findById(10L)).thenReturn(Optional.of(trajet));
     }
@@ -55,7 +55,7 @@ class AnnulationTrajetTest {
         assertThat(trajet.getDateAnnulation()).isNotNull();
         assertThat(trajet.getAnnuleParVoyageurId()).isEqualTo(auteur);
         assertThat(organisateur.getSolde()).isEqualByComparingTo("100.00");
-        assertThat(trajet.getPenaliteIncompletImputeeLe()).isNotNull();
+        assertThat(trajet.getSanctionIncompletImputeeLe()).isNotNull();
         verifyNoInteractions(voyageurs);
     }
     @Test void simplePassagerNePeutPasAnnulerLeTrajetEntier() {

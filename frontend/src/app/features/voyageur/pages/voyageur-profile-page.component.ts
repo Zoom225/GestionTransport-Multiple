@@ -103,14 +103,14 @@ export class VoyageurProfilePage {
     });
   }
 
-  payerPenalite(sanction: SanctionResponse): void {
+  payerSanction(sanction: SanctionResponse): void {
     const trajetId = sanction.trajetId;
     if (trajetId === null || sanction.payee || !sanction.montant || this.reglementEnCours() !== null) return;
 
     this.reglementEnCours.set(trajetId);
     this.reglementMessage.set('');
     this.errorMessage.set('');
-    this.trajetsApi.payerPenalite(trajetId).pipe(
+    this.trajetsApi.payerSanction(trajetId).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.reglementEnCours.set(null)),
     ).subscribe({
@@ -122,7 +122,7 @@ export class VoyageurProfilePage {
         this.reload();
       },
       error: (erreur) => this.errorMessage.set(
-        extractApiErrorMessage(erreur, 'Impossible de régler cette pénalité.', (key) => this.language.t(key)),
+        extractApiErrorMessage(erreur, 'Impossible de régler cette sanction.', (key) => this.language.t(key)),
       ),
     });
   }
@@ -164,10 +164,10 @@ export class VoyageurProfilePage {
   }
 
   voyageurTypeBadgeClass(type: VoyageurResponse['typeVoyageur']): string {
-    if (type === 'VIP') {
+    if (type === 'GLOBAL') {
       return 'ds-badge-info';
     }
-    if (type === 'LOCAL') {
+    if (type === 'AGENCE') {
       return 'ds-badge-success';
     }
     return 'ds-badge-warning';

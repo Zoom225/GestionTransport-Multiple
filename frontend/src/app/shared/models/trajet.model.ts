@@ -30,6 +30,8 @@ export interface TrajetResponse {
   nbPassagersActuels: number;
   prixParPassager: number;
   dateConversionPublic: string | null;
+  sanctionImputeeLe?: string | null;
+  sanctionPayeeLe?: string | null;
 }
 
 export interface CreateTrajetRequest {

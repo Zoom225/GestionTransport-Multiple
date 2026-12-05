@@ -64,7 +64,7 @@ class VoyageurMapperTest {
                 .nom("Smith")
                 .prenom("Jane")
                 .email("jane.smith@example.com")
-                .typeVoyageur(TypeVoyageur.LOCAL)
+                .typeVoyageur(TypeVoyageur.AGENCE)
                 .agence(agence)
                 .solde(new BigDecimal("25.50"))
                 .build();
@@ -80,7 +80,7 @@ class VoyageurMapperTest {
                 () -> assertEquals("S54321", response.getMatricule()),
                 () -> assertEquals("Smith", response.getNom()),
                 () -> assertEquals("Jane", response.getPrenom()),
-                () -> assertEquals(TypeVoyageur.LOCAL, response.getTypeVoyageur()),
+                () -> assertEquals(TypeVoyageur.AGENCE, response.getTypeVoyageur()),
                 () -> assertEquals(1L, response.getAgenceId()),
                 () -> assertEquals("Agence Central", response.getAgenceNom()),
                 () -> assertEquals(0, new BigDecimal("25.50").compareTo(response.getSolde()))
@@ -94,7 +94,7 @@ class VoyageurMapperTest {
         // Correction : Construire l'objet, puis setter l'ID
         Voyageur voyageur = Voyageur.builder()
                 .matricule("G9876")
-                .typeVoyageur(TypeVoyageur.VIP) // Un voyageur GLOBAL n'a pas de agence
+                .typeVoyageur(TypeVoyageur.GLOBAL) // Un voyageur GLOBAL n'a pas de agence
                 .agence(null)
                 .solde(new BigDecimal("0.00")) // Initialiser tous les champs non-null
                 .build();

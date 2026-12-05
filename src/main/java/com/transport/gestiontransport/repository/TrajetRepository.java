@@ -16,7 +16,7 @@ import java.util.Optional;
 
 @Repository
 public interface TrajetRepository extends JpaRepository<Trajet, Long> {
-    List<Trajet> findByOrganisateurIdAndPenaliteIncompletImputeeLeIsNotNullOrderByPenaliteIncompletImputeeLeDesc(Long organisateurId);
+    List<Trajet> findByOrganisateurIdAndSanctionIncompletImputeeLeIsNotNullOrderBySanctionIncompletImputeeLeDesc(Long organisateurId);
     long countByChauffeurIdAndStatutAndDateAnnulationAfter(Long chauffeurId, StatutTrajet statut, LocalDateTime depuis);
 
     List<Trajet> findByTypeTrajetAndStatut(TypeTrajet type, StatutTrajet statut);

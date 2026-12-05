@@ -39,12 +39,12 @@ class VoyageurEligibilityServiceTest {
     @Test void paiementAnticipeNeLevePasLaSuspension() {
         var s = service(0, debut.plusSeconds(3600));
         assertThat(s.statut(1L).finSuspension()).isEqualTo(fin);
-        assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("pénalité de 100 € est réglée")
+        assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("sanction de 100 € est réglée")
                 .hasMessageContaining("suspension reste toutefois active");
     }
     @Test void suspensionExpireeDetteImpayeeBloque() {
         var s = service(100, fin);
-        assertThat(s.statut(1L).code()).isEqualTo("PENALITE_IMPAYEE");
+        assertThat(s.statut(1L).code()).isEqualTo("SANCTION_IMPAYEE");
         assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("solde impayé");
     }
     @Test void dettePayeeEtSuspensionExpireeAutorise() {

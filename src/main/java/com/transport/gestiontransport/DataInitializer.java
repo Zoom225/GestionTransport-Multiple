@@ -22,33 +22,23 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * COMPTES DE VALIDATION — identifiants et mots de passe pour les essais locaux.
+ * Comptes créés dans une base de démonstration isolée et vide :
  * <pre>
- * +----------------------+-------------------------+----------------+
- * | Compte               | Identifiant             | Mot de passe   |
- * +----------------------+-------------------------+----------------+
- * | Admin global         | admin@transp.com        | Admin1234!     |
- * | Admin local Lyon     | admin.lyon@transp.com   | Admin1234!     |
- * | Admin local Paris    | admin.paris@transp.com  | Admin1234!     |
- * | Voyageur VIP         | V1001                   | Voyage1234!    |
- * | Voyageur VIP         | V1002                   | Voyage1234!    |
- * | Voyageur local       | L10001                  | Voyage1234!    |
- * | Voyageur local       | L10002                  | Voyage1234!    |
- * | Voyageur libre       | F10001                  | Voyage1234!    |
- * | Voyageur pénalisé    | F10002                  | Voyage1234!    |
- * +----------------------+-------------------------+----------------+
+ * | Identifiant               | Catégorie               | Configuration du mot de passe |
+ * | G1001                     | Voyageur GLOBAL         | DEMO_VOYAGEUR_PASSWORD       |
+ * | S10001                    | Voyageur AGENCE         | DEMO_VOYAGEUR_PASSWORD       |
+ * | L10001                    | Voyageur LIBRE          | DEMO_VOYAGEUR_PASSWORD       |
+ * | F10002                    | Voyageur LIBRE pénalisé | DEMO_VOYAGEUR_PASSWORD       |
+ * | admin@transport.com       | Administrateur GLOBAL   | DEMO_ADMIN_PASSWORD          |
+ * | admin.lyon@transport.com  | Administrateur AGENCE   | DEMO_ADMIN_PASSWORD          |
+ * | admin.paris@transport.com | Administrateur AGENCE   | DEMO_ADMIN_PASSWORD          |
  * </pre>
- * Copie locale configurée : les neuf comptes ci-dessus sont disponibles.
- * Base dev vide : création de V1001, V1002, L10001, F10001, F10002 et des trois admins.
- * Les mots de passe ci-dessus sont les valeurs de validation par défaut ;
- * DEMO_PASSWORD ou les variables DEMO_ADMIN_PASSWORD/DEMO_VOYAGEUR_PASSWORD
- * peuvent les remplacer lors de la préparation d'une démonstration.
- * Initialisation désactivée par défaut, jamais sur la base métier réelle.
- * Mise à jour des comptes existants uniquement sur copie locale et demande explicite.
- * DEMO_PREPARE_VEHICLES=true prépare deux voitures de démonstration par agence
- * sur copie locale existante, sans réactiver ni renommer les ressources historiques.
- * DEMO_PREPARE_AGENCIES=true prépare Agence Transport Élégant et Agence Transport Design
- * uniquement sur copie locale, sans changer les villes, adresses ou rattachements.
+ * F10002 possède un solde débiteur de 100 € et une restriction de sept jours.
+ * DEMO_PASSWORD, lorsqu'il est défini, remplace les mots de passe par catégorie.
+ * Ces valeurs de démonstration peuvent différer de celles de la base métier.
+ * Pour définir les mots de passe de comptes existants, utiliser la saisie masquée
+ * du script scripts/reset-demo-passwords.ps1. Cet initialiseur est désactivé par
+ * défaut et ne crée des données que dans une base de démonstration isolée.
  */
 @Slf4j
 @Component
@@ -58,9 +48,9 @@ import java.util.Map;
 public class DataInitializer implements CommandLineRunner {
     private static final String AGENCE_ELEGANT = "Agence Transport Élégant";
     private static final String AGENCE_DESIGN = "Agence Transport Design";
-    private static final String ADMIN_GLOBAL_EMAIL = "admin@transp.com";
-    private static final String ADMIN_LYON_EMAIL = "admin.lyon@transp.com";
-    private static final String ADMIN_PARIS_EMAIL = "admin.paris@transp.com";
+    private static final String ADMIN_GLOBAL_EMAIL = "admin@transport.com";
+    private static final String ADMIN_LYON_EMAIL = "admin.lyon@transport.com";
+    private static final String ADMIN_PARIS_EMAIL = "admin.paris@transport.com";
     // Modèles d'exemple pour la validation locale, sans immatriculation inventée.
     private static final java.util.List<String> DEMO_VEHICLE_NAMES = java.util.List.of("Renault Clio", "Peugeot 308");
     private final AgenceRepository agenceRepository;
@@ -76,8 +66,8 @@ public class DataInitializer implements CommandLineRunner {
 
     @Value("${spring.datasource.url}") private String databaseUrl;
     @Value("${DEMO_PASSWORD:}") private String demoPassword;
-    @Value("${DEMO_ADMIN_PASSWORD:Admin1234!}") private String demoAdminPassword = "Admin1234!";
-    @Value("${DEMO_VOYAGEUR_PASSWORD:Voyage1234!}") private String demoVoyageurPassword = "Voyage1234!";
+    @Value("${DEMO_ADMIN_PASSWORD:}") private String demoAdminPassword;
+    @Value("${DEMO_VOYAGEUR_PASSWORD:}") private String demoVoyageurPassword;
     @Value("${DEMO_UPDATE_CREDENTIALS:false}") private boolean updateCredentials;
     @Value("${DEMO_PREVIOUS_ADMIN_DOMAIN:}") private String previousAdminDomain = "";
     @Value("${DEMO_PREPARE_VEHICLES:false}") private boolean prepareVehicles;
@@ -121,16 +111,13 @@ public class DataInitializer implements CommandLineRunner {
         vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(1)).agence(agence).disponible(true).build());
         String hash = passwordEncoder.encode(voyageurPassword);
         String adminHash = passwordEncoder.encode(adminPassword);
-        Voyageur chauffeur = voyageurRepository.save(Voyageur.builder().matricule("V1001").nom("Démo").prenom("Alice")
-                .email("chauffeur@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.VIP)
+        Voyageur chauffeur = voyageurRepository.save(Voyageur.builder().matricule("G1001").nom("Démo").prenom("Alice")
+                .email("chauffeur@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.GLOBAL)
                 .solde(BigDecimal.ZERO.setScale(2)).peutProposerTrajet(true).agence(agence).build());
-        Voyageur organisateurDemo = voyageurRepository.save(Voyageur.builder().matricule("V1002").nom("Démo").prenom("Client VIP")
-                .email("vip@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.VIP)
+        Voyageur organisateurDemo = voyageurRepository.save(Voyageur.builder().matricule("S10001").nom("Démo").prenom("Client local")
+                .email("local@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.AGENCE)
                 .solde(BigDecimal.ZERO.setScale(2)).peutProposerTrajet(true).agence(agence).build());
-        voyageurRepository.save(Voyageur.builder().matricule("L10001").nom("Démo").prenom("Client local")
-                .email("local@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.LOCAL)
-                .solde(BigDecimal.ZERO.setScale(2)).agence(agence).build());
-        voyageurRepository.save(Voyageur.builder().matricule("F10001").nom("Démo").prenom("Client libre")
+        voyageurRepository.save(Voyageur.builder().matricule("L10001").nom("Démo").prenom("Client libre")
                 .email("libre@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.LIBRE)
                 .solde(BigDecimal.ZERO.setScale(2)).agence(agence).build());
         Voyageur penalise = voyageurRepository.save(Voyageur.builder().matricule("F10002").nom("Démo").prenom("Client pénalisé")
@@ -140,7 +127,7 @@ public class DataInitializer implements CommandLineRunner {
                 .motif("Suspension de réservation : trajet privé resté incomplet (solde débiteur de 100€)")
                 .dateDebut(LocalDate.now())
                 .dateFin(LocalDate.now().plusDays(7))
-                .sourceEvenement("demo:penalite:trajet-prive-incomplet")
+                .sourceEvenement("demo:sanction:trajet-prive-incomplet")
                 .build());
         administrateurRepository.save(Administrateur.builder().matricule("AD1001").nom("Démo").prenom("Admin global")
                 .email(ADMIN_GLOBAL_EMAIL).passwordHash(adminHash).typeAdministrateur(TypeAdministrateur.GLOBAL).build());
@@ -170,7 +157,7 @@ public class DataInitializer implements CommandLineRunner {
                 .dateDebut(departPriveIncomplet).dateFin(departPriveIncomplet.plusMinutes(90))
                 .typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
                 .publicationAutomatiqueAutorisee(false)
-                .penaliteIncompletImputeeLe(departPriveIncomplet.minusHours(24))
+                .sanctionIncompletImputeeLe(departPriveIncomplet.minusHours(24))
                 .prixTotal(TrajetService.PRIX_TRAJET_EUROS)
                 .prixParPassager(TrajetService.PRIX_CLIENT_EUROS).build());
 
@@ -196,13 +183,13 @@ public class DataInitializer implements CommandLineRunner {
         java.util.Map<Long, String> matricules = new java.util.HashMap<>();
         for (Voyageur voyageur : voyageurs) {
             String ancien = voyageur.getMatricule();
-            int chiffres = voyageur.getTypeVoyageur() == TypeVoyageur.VIP ? 4 : 5;
+            int chiffres = voyageur.getTypeVoyageur() == TypeVoyageur.GLOBAL ? 4 : 5;
             if (ancien == null || !ancien.matches("[A-Z]\\d{" + chiffres + "}")) {
                 throw new IllegalStateException("Matricule historique à examiner avant la mise à jour des comptes.");
             }
             String prefixe = switch (voyageur.getTypeVoyageur()) {
-                case VIP -> "V";
-                case LOCAL -> "L";
+                case GLOBAL -> "V";
+                case AGENCE -> "L";
                 case LIBRE -> "F";
             };
             matricules.put(voyageur.getId(), prefixe + ancien.substring(1));

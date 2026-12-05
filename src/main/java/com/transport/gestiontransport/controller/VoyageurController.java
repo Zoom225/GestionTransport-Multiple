@@ -140,7 +140,7 @@ public class VoyageurController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Voyageur trouvé",
                     content = @Content(schema = @Schema(implementation = VoyageurResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Voyageur introuvable avec ce matricule",
+            @ApiResponse(responseCode = "401", description = "Identifiants invalides",
                     content = @Content)
     })
     @GetMapping("/matricule/{matricule}")

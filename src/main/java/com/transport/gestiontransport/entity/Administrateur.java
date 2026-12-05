@@ -29,7 +29,7 @@ public class Administrateur extends BaseEntity {
     @Column(nullable = false)
     private String passwordHash;
 
-    @Convert(converter = com.transport.gestiontransport.entity.converter.TypeAdministrateurConverter.class)
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TypeAdministrateur typeAdministrateur;
 

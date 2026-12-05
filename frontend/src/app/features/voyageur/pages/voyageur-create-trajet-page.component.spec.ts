@@ -29,7 +29,7 @@ describe('VoyageurCreateTrajetPage', () => {
     nom: 'Bernard',
     prenom: 'Tom',
     email: 'tom.bernard@email.com',
-    typeVoyageur: 'LOCAL',
+    typeVoyageur: 'AGENCE',
     agenceId: 1,
     agenceNom: 'Agence Lyon',
     peutProposerTrajet: true,
@@ -127,12 +127,14 @@ describe('VoyageurCreateTrajetPage', () => {
     TestBed.resetTestingModule();
   });
 
-  it('initialise cette agence, le vehicule et la date minimale pour un voyageur LOCAL', () => {
+  it('initialise cette agence, le vehicule et la date minimale pour un voyageur AGENCE', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
     component.form.patchValue({villeDepart:'MONS',villeArrivee:'BRUXELLES'});
 
     expect(component.isAgenceVoyageur()).toBe(true);
+    expect(component.form.controls.agenceId.disabled).toBe(true);
+    expect(component.form.getRawValue().agenceId).toBe(1);
     expect(component.form.controls.agenceId.value).toBe(1);
     expect(component.form.controls.vehiculeId.value).toBe(10);
     expect(component.form.controls.date.value).toBe(component.todayDate());

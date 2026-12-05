@@ -100,9 +100,9 @@ import { LanguageService } from '../../../core/i18n/language.service';
 
           <mat-form-field appearance="outline">
             <mat-label>{{ language.t('admin.voyageurs.type') }}</mat-label>
-            <mat-select formControlName="typeVoyageur" [disabled]="editingId() !== null">
-              <mat-option value="VIP">{{ language.t('admin.voyageurs.typeGlobal') }}</mat-option>
-              <mat-option value="LOCAL">{{ language.t('admin.voyageurs.typeAgence') }}</mat-option>
+            <mat-select formControlName="typeVoyageur">
+              <mat-option value="GLOBAL">{{ language.t('admin.voyageurs.typeGlobal') }}</mat-option>
+              <mat-option value="AGENCE">{{ language.t('admin.voyageurs.typeAgence') }}</mat-option>
               <mat-option value="LIBRE">{{ language.t('admin.voyageurs.typeLibre') }}</mat-option>
             </mat-select>
           </mat-form-field>
@@ -191,17 +191,17 @@ import { LanguageService } from '../../../core/i18n/language.service';
         </button>
         <button
           class="adm-filter-btn adm-filter-global"
-          [class.active]="typeFilter() === 'VIP'"
-          (click)="typeFilter.set('VIP')"
+          [class.active]="typeFilter() === 'GLOBAL'"
+          (click)="typeFilter.set('GLOBAL')"
         >
-          {{ language.t('admin.voyageurs.filterGlobal') }} ({{ countByType('VIP') }})
+          {{ language.t('admin.voyageurs.filterGlobal') }} ({{ countByType('GLOBAL') }})
         </button>
         <button
           class="adm-filter-btn adm-filter-agence"
-          [class.active]="typeFilter() === 'LOCAL'"
-          (click)="typeFilter.set('LOCAL')"
+          [class.active]="typeFilter() === 'AGENCE'"
+          (click)="typeFilter.set('AGENCE')"
         >
-          {{ language.t('admin.voyageurs.filterAgence') }} ({{ countByType('LOCAL') }})
+          {{ language.t('admin.voyageurs.filterAgence') }} ({{ countByType('AGENCE') }})
         </button>
         <button
           class="adm-filter-btn adm-filter-libre"
@@ -240,7 +240,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
                 <svg class="ui-icon" aria-hidden="true">
                   <use
                     [attr.href]="
-                      voyageur.typeVoyageur === 'LOCAL'
+                      voyageur.typeVoyageur === 'AGENCE'
                         ? 'images/ui-icons.svg#agency'
                         : 'images/ui-icons.svg#user'
                     "
@@ -731,10 +731,10 @@ export class AdminVoyageursPage {
   }
 
   typeBadgeClass(type: TypeVoyageur): string {
-    if (type === 'VIP') {
+    if (type === 'GLOBAL') {
       return 'ds-badge-info';
     }
-    if (type === 'LOCAL') {
+    if (type === 'AGENCE') {
       return 'ds-badge-success';
     }
     return 'ds-badge-warning';
@@ -754,7 +754,7 @@ export class AdminVoyageursPage {
     nom: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     prenom: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
-    typeVoyageur: new FormControl<TypeVoyageur>('VIP', {
+    typeVoyageur: new FormControl<TypeVoyageur>('GLOBAL', {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -816,6 +816,7 @@ export class AdminVoyageursPage {
 
   edit(voyageur: VoyageurResponse): void {
     this.editingId.set(voyageur.id);
+    this.form.controls.typeVoyageur.disable();
     this.form.patchValue({
       peutProposerTrajet: !!voyageur.peutProposerTrajet,
       matricule: voyageur.matricule,
@@ -830,6 +831,7 @@ export class AdminVoyageursPage {
 
   resetForm(): void {
     this.editingId.set(null);
+    this.form.controls.typeVoyageur.enable();
     this.message.set('');
     this.errorMessage.set('');
     this.form.reset({
@@ -839,7 +841,7 @@ export class AdminVoyageursPage {
       nom: '',
       prenom: '',
       email: '',
-      typeVoyageur: this.adminSession.isAgenceAdmin() ? 'LOCAL' : 'VIP',
+      typeVoyageur: this.adminSession.isAgenceAdmin() ? 'AGENCE' : 'GLOBAL',
       agenceId: this.adminSession.isAgenceAdmin() ? this.adminSession.agenceId() : null,
     });
   }
@@ -860,7 +862,7 @@ export class AdminVoyageursPage {
     }
     if (this.adminSession.isAgenceAdmin()) {
       payload.agenceId = this.adminSession.agenceId() ?? undefined;
-      payload.typeVoyageur = 'LOCAL';
+      payload.typeVoyageur = 'AGENCE';
     }
 
     const request$ = this.editingId()

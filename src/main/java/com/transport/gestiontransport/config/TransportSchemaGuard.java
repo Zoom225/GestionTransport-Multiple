@@ -27,9 +27,13 @@ public class TransportSchemaGuard {
         try (Connection connection = dataSource.getConnection()) {
             if (!connection.getMetaData().getDatabaseProductName().equalsIgnoreCase("PostgreSQL")) return;
             try (Statement statement = connection.createStatement();
-                 ResultSet result = statement.executeQuery("SELECT count(*) FROM information_schema.tables "
-                         + "WHERE table_schema='public' AND table_name IN "
-                         + "('sites','terrains','membres','matches','penalites','jours_fermeture')")) {
+                 ResultSet result = statement.executeQuery("""
+                         SELECT CASE WHEN count(*) = 0 THEN 0
+                           WHEN count(*) = 9 AND count(*) FILTER (WHERE tablename IN
+                             ('administrateurs','agences','indisponibilites_service','paiements','reservations',
+                              'restrictions','trajets','vehicules','voyageurs')) = 9 THEN 0 ELSE 1 END
+                         FROM pg_tables WHERE schemaname='public'
+                         """)) {
                 result.next();
                 if (result.getLong(1) > 0) {
                     throw new IllegalStateException("Schéma SQL historique détecté : démarrage arrêté avant Hibernate. "

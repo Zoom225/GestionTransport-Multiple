@@ -77,7 +77,7 @@ describe('authTokenInterceptor', () => {
       nom: 'Doe',
       prenom: 'John',
       email: 'john@example.com',
-      typeVoyageur: 'VIP',
+      typeVoyageur: 'GLOBAL',
       agenceId: null,
       agenceNom: null,
       solde: 0,

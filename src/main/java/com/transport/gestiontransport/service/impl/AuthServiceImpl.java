@@ -4,7 +4,7 @@ import com.transport.gestiontransport.config.JwtConfig;
 import com.transport.gestiontransport.dto.request.LoginRequest;
 import com.transport.gestiontransport.dto.response.LoginResponse;
 import com.transport.gestiontransport.entity.Administrateur;
-import com.transport.gestiontransport.exception.BusinessException;
+import org.springframework.security.authentication.BadCredentialsException;
 import com.transport.gestiontransport.repository.AdministrateurRepository;
 import com.transport.gestiontransport.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -25,11 +25,11 @@ public class AuthServiceImpl implements AuthService {
     public LoginResponse login(LoginRequest request) {
         Administrateur admin = administrateurRepository
                 .findByEmail(request.getEmail())
-                .orElseThrow(() -> new BusinessException("Identifiants invalides."));
+                .orElseThrow(() -> new BadCredentialsException("Identifiants invalides."));
 
         // Regle metier : un administrateur doit fournir un mot de passe valide.
         if (!passwordEncoder.matches(request.getPassword(), admin.getPasswordHash())) {
-            throw new BusinessException("Identifiants invalides.");
+            throw new BadCredentialsException("Identifiants invalides.");
         }
 
         String token = jwtConfig.generateToken(

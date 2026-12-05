@@ -72,7 +72,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 
           <mat-form-field appearance="outline">
             <mat-label>{{ language.t('admin.indisponibilites.agence') }}</mat-label>
-            <mat-select formControlName="agenceId" [disabled]="form.controls.global.value">
+            <mat-select formControlName="agenceId">
               <mat-option [value]="null">{{
                 language.t('admin.indisponibilites.noneGlobal')
               }}</mat-option>
@@ -416,10 +416,14 @@ export class AdminIndisponibilitesServicePage {
   onGlobalChange(isGlobal: boolean): void {
     if (isGlobal) {
       this.form.controls.agenceId.setValue(null);
+      this.form.controls.agenceId.disable();
+    } else {
+      this.form.controls.agenceId.enable();
     }
   }
 
   resetForm(): void {
+    this.form.controls.agenceId.enable();
     this.message.set('');
     this.errorMessage.set('');
     this.form.reset({

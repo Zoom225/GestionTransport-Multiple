@@ -16,7 +16,7 @@ describe('VoyageurHomePage', () => {
     nom: 'Bernard',
     prenom: 'Tom',
     email: 'tom.bernard@email.com',
-    typeVoyageur: 'LOCAL',
+    typeVoyageur: 'AGENCE',
     agenceId: 1,
     agenceNom: 'Agence Lyon',
     solde: 0
@@ -88,6 +88,8 @@ describe('VoyageurHomePage', () => {
 
     expect(voyageurSessionMock.login).toHaveBeenCalledWith('S10001', 'Voyageur1234!'); // Modified
     expect(component.foundVoyageur()).toEqual(voyageur);
+    component.submit();
+    expect(voyageurSessionMock.login).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(600);
 

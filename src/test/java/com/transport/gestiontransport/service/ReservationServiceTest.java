@@ -64,7 +64,7 @@ class ReservationServiceTest {
     private Trajet trajetComplet;
 
     @Nested
-    class PenalitesTests {
+    class SanctionsTests {
         private Reservation reservationPayee() {
             Reservation reservation = Reservation.builder().trajet(trajetPublic).voyageur(passager)
                     .statut(StatutReservation.CONFIRMEE).paiement(com.transport.gestiontransport.entity.Paiement.builder()
@@ -181,7 +181,7 @@ class ReservationServiceTest {
                 .matricule("G1001")
                 .nom("Martin")
                 .prenom("Lucas")
-                .typeVoyageur(TypeVoyageur.VIP)
+                .typeVoyageur(TypeVoyageur.GLOBAL)
                 .solde(new BigDecimal("0.00"))
                 .agence(null)
                 .build();
@@ -191,7 +191,7 @@ class ReservationServiceTest {
                 .matricule("G1002")
                 .nom("Dupont")
                 .prenom("Julie")
-                .typeVoyageur(TypeVoyageur.VIP)
+                .typeVoyageur(TypeVoyageur.GLOBAL)
                 .solde(new BigDecimal("0.00"))
                 .agence(null)
                 .build();
@@ -202,7 +202,7 @@ class ReservationServiceTest {
                 .matricule("S20001")
                 .nom("Leclerc")
                 .prenom("Paul")
-                .typeVoyageur(TypeVoyageur.LOCAL)
+                .typeVoyageur(TypeVoyageur.AGENCE)
                 .solde(new BigDecimal("0.00"))
                 .agence(agenceB)
                 .build();
@@ -252,7 +252,7 @@ class ReservationServiceTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"VIP,21,true", "VIP,22,false", "LOCAL,14,true", "LOCAL,15,false", "LIBRE,5,true", "LIBRE,6,false"})
+    @org.junit.jupiter.params.provider.CsvSource({"GLOBAL,21,true", "GLOBAL,22,false", "AGENCE,14,true", "AGENCE,15,false", "LIBRE,5,true", "LIBRE,6,false"})
     void respecteLaFenetreDeChaqueCategorie(TypeVoyageur categorie, int jours, boolean autorisee) {
         passager.setTypeVoyageur(categorie);
         passager.setAgence(agence);

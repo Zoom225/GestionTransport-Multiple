@@ -42,7 +42,7 @@ class PostgresBaselineTest {
         properties.add("spring.datasource.password", () -> System.getenv("DB_PASSWORD"));
         properties.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         properties.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
-        properties.add("spring.jpa.hibernate.ddl-auto", () -> "update");
+        properties.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
     }
 
     @Autowired
@@ -81,7 +81,7 @@ class PostgresBaselineTest {
     }
 
     @Test
-    void penaliteConcurrenteEtPaiementNeDebitentQueOrganisateurUneSeuleFois() throws Exception {
+    void sanctionConcurrenteEtPaiementNeDebitentQueOrganisateurUneSeuleFois() throws Exception {
         Trajet trajet = trajetVide();
         Voyageur organisateur = voyageur();
         trajet.setOrganisateur(organisateur);
@@ -95,15 +95,15 @@ class PostgresBaselineTest {
         assertThat(organisateurId).isNotEqualTo(chauffeurId);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            executerSimultanement(pool, () -> trajetService.imputerPenaliteTrajetPriveIncomplet(trajetId));
+            executerSimultanement(pool, () -> trajetService.imputerSanctionTrajetPriveIncomplet(trajetId));
             assertThat(voyageurs.findById(organisateurId).orElseThrow().getSolde()).isEqualByComparingTo("100.00");
             assertThat(voyageurs.findById(chauffeurId).orElseThrow().getSolde()).isZero();
-            assertThat(trajets.findById(trajetId).orElseThrow().getPenaliteIncompletImputeeLe()).isNotNull();
+            assertThat(trajets.findById(trajetId).orElseThrow().getSanctionIncompletImputeeLe()).isNotNull();
 
-            executerSimultanement(pool, () -> trajetService.payerPenalite(trajetId, organisateurId));
+            executerSimultanement(pool, () -> trajetService.payerSanction(trajetId, organisateurId));
             assertThat(voyageurs.findById(organisateurId).orElseThrow().getSolde()).isZero();
             assertThat(voyageurs.findById(chauffeurId).orElseThrow().getSolde()).isZero();
-            assertThat(trajets.findById(trajetId).orElseThrow().getPenaliteIncompletPayeeLe()).isNotNull();
+            assertThat(trajets.findById(trajetId).orElseThrow().getSanctionIncompletPayeeLe()).isNotNull();
         } finally {
             pool.shutdownNow();
         }
@@ -137,12 +137,12 @@ class PostgresBaselineTest {
         try {
             Future<?> sanction = pool.submit(() -> {
                 depart.await(10, TimeUnit.SECONDS);
-                trajetService.imputerPenaliteTrajetPriveIncomplet(prive.getId());
+                trajetService.imputerSanctionTrajetPriveIncomplet(prive.getId());
                 return null;
             });
             Future<Boolean> paiement = pool.submit(() -> {
                 depart.await(10, TimeUnit.SECONDS);
-                try { trajetService.payerPenalite(prive.getId(), client.getId()); return true; }
+                try { trajetService.payerSanction(prive.getId(), client.getId()); return true; }
                 catch (BusinessException avantCreationSanction) { return false; }
             });
             Future<?> inscription = pool.submit(() -> {
@@ -168,24 +168,24 @@ class PostgresBaselineTest {
     @Test
     void agencyTypesRemainCompatibleWithLegacySqlValues() {
         Voyageur voyageur = voyageur();
-        voyageur.setTypeVoyageur(TypeVoyageur.LOCAL);
+        voyageur.setTypeVoyageur(TypeVoyageur.AGENCE);
         voyageurs.saveAndFlush(voyageur);
         assertThat(jdbc.queryForObject("SELECT type_voyageur FROM voyageurs WHERE id = ?", String.class, voyageur.getId()))
-                .isEqualTo("SITE");
-        assertThat(voyageurs.findById(voyageur.getId()).orElseThrow().getTypeVoyageur()).isEqualTo(TypeVoyageur.LOCAL);
+                .isEqualTo("AGENCE");
+        assertThat(voyageurs.findById(voyageur.getId()).orElseThrow().getTypeVoyageur()).isEqualTo(TypeVoyageur.AGENCE);
         Administrateur admin = administrateurs.saveAndFlush(Administrateur.builder()
                 .matricule(UUID.randomUUID().toString()).nom("Baseline").prenom("Agency")
                 .email(UUID.randomUUID() + "@example.test").passwordHash("not-used-for-login")
                 .typeAdministrateur(TypeAdministrateur.AGENCE).build());
         assertThat(jdbc.queryForObject("SELECT type_administrateur FROM administrateurs WHERE id = ?", String.class, admin.getId()))
-                .isEqualTo("SITE");
+                .isEqualTo("AGENCE");
         assertThat(administrateurs.findById(admin.getId()).orElseThrow().getTypeAdministrateur())
                 .isEqualTo(TypeAdministrateur.AGENCE);
     }
 
     private Voyageur voyageur() {
         return voyageurs.saveAndFlush(Voyageur.builder().matricule(UUID.randomUUID().toString())
-                .nom("Baseline").prenom("Test").typeVoyageur(TypeVoyageur.VIP).solde(new BigDecimal("0.00")).build());
+                .nom("Baseline").prenom("Test").typeVoyageur(TypeVoyageur.GLOBAL).solde(new BigDecimal("0.00")).build());
     }
 
     @Test
@@ -225,7 +225,7 @@ class PostgresBaselineTest {
     void postgresEnforcesUniqueVoyageurAndReservationForeignKeys() {
         Voyageur first = voyageur();
         assertThatThrownBy(() -> voyageurs.saveAndFlush(Voyageur.builder().matricule(first.getMatricule())
-                .nom("Duplicate").prenom("Test").typeVoyageur(TypeVoyageur.VIP).solde(new BigDecimal("0.00")).build()))
+                .nom("Duplicate").prenom("Test").typeVoyageur(TypeVoyageur.GLOBAL).solde(new BigDecimal("0.00")).build()))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> new TransactionTemplate(transactionManager).execute(status -> {
             Reservation invalid = Reservation.builder().voyageur(first)

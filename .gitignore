@@ -38,3 +38,8 @@ build/
 !.env.example
 *.log
 .local-validation/
+*.dump
+*.backup
+*.sql.gz
+*.p12
+*.key

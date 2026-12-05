@@ -114,7 +114,6 @@ const formatDateForInput = (date: Date): string => {
               <mat-select
                 formControlName="agenceId"
                 (valueChange)="onAgenceChange($event)"
-                [disabled]="isAgenceVoyageur()"
               >
                 @for (agence of agences(); track agence.id) {
                   <mat-option [value]="agence.id">{{ agence.nom }}</mat-option>
@@ -280,7 +279,7 @@ export class VoyageurCreateTrajetPage {
   readonly agences = signal<AgenceResponse[]>([]);
   readonly vehicules = signal<VehiculeResponse[]>([]);
   readonly voyageur = computed(() => this.voyageurSession.voyageur());
-  readonly isAgenceVoyageur = computed(() => !this.adminSession.isAuthenticated() && this.voyageur()?.typeVoyageur === 'LOCAL');
+  readonly isAgenceVoyageur = computed(() => !this.adminSession.isAuthenticated() && this.voyageur()?.typeVoyageur === 'AGENCE');
   readonly todayDate = computed(() => {
     const today = new Date();
     today.setHours(12, 0, 0, 0);
@@ -310,6 +309,7 @@ export class VoyageurCreateTrajetPage {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.vehiculesRequest?.unsubscribe());
+    if (this.isAgenceVoyageur()) this.form.controls.agenceId.disable();
     if (!this.voyageurSession.isAuthenticated() && !this.adminSession.isAuthenticated()) {
       this.router.navigateByUrl('/voyageur');
       return;
