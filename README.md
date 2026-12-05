@@ -1,6 +1,33 @@
-# GestionTransport-Multiple — Plateforme web de gestion du covoiturage
+# GestionTransport-Multiple
 
-GestionTransport-Multiple est un projet de TFE qui organise des trajets entre villes belges. Il relie les voyageurs qui proposent ou réservent un trajet aux administrateurs qui supervisent les agences, les véhicules et le service. Le projet couvre le parcours de réservation, le paiement simulé et la gestion des restrictions.
+**Plateforme web de gestion du covoiturage multi-agences.**
+
+Application full-stack développée dans le cadre d’un travail de fin d’études en informatique de gestion.
+
+[![GitHub Actions](https://github.com/Zoom225/GestionTransport-Multiple/actions/workflows/validation.yml/badge.svg?branch=master)](https://github.com/Zoom225/GestionTransport-Multiple/actions/workflows/validation.yml)
+![Java 21](https://img.shields.io/badge/Java-21-007396)
+![Spring Boot 3.5.16](https://img.shields.io/badge/Spring_Boot-3.5.16-6DB33F)
+![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
+![PostgreSQL 15](https://img.shields.io/badge/PostgreSQL-15-4169E1)
+
+## Sommaire
+
+- [Présentation et objectifs](#présentation-et-objectifs)
+- [Fonctionnalités et règles métier](#fonctionnalités-et-règles-métier)
+- [Architecture et technologies](#architecture-et-technologies)
+- [Modèle de données](#modèle-de-données) et [migration monétaire](#valider-la-migration-monétaire-sur-copie)
+- [Installation et démarrage sous Windows](#installation-locale-sous-windows)
+- [Connexion et comptes de démonstration](#connexion-et-comptes-de-démonstration)
+- [Tests et validation](#tests-et-validation)
+- [Dépannage](#dépannage)
+- [Documentation TFE et contribution](#documentation-tfe-et-contribution)
+- [Perspectives d’évolution](#perspectives-dévolution)
+
+## Présentation et objectifs
+
+GestionTransport-Multiple organise des trajets entre villes belges. Il relie les voyageurs qui proposent ou réservent un trajet aux administrateurs qui supervisent les agences, les véhicules et les disponibilités.
+
+Le projet centralise la réservation entre plusieurs agences tout en respectant le périmètre de chacune. Il contrôle la capacité des trajets et garde une trace des réservations, des paiements simulés et des restrictions. La simulation permet de démontrer ces parcours sans prestataire bancaire.
 
 ## Fonctionnalités et règles métier
 
@@ -23,17 +50,25 @@ Les trois catégories voyageurs déterminent notamment les fenêtres et le péri
 
 ## Architecture et technologies
 
-```text
-Navigateur Angular → /api via le proxy local → Spring MVC et Spring Security
-                    Controller → Service → Repository JPA → PostgreSQL
+```mermaid
+flowchart LR
+    Browser["Navigateur"] --> UI["Angular · formulaires, sessions et guards"]
+    UI -->|"/api en local"| Proxy["Proxy Angular · port 4200"]
+    Proxy -->|HTTP| API["Spring Boot · port 8080"]
+    API --> Security["Spring Security · contrôle JWT"]
+    Security --> Controllers["Contrôleurs REST · DTO"]
+    Controllers --> Services["Services · règles métier et transactions"]
+    Services --> Repos["Repositories Spring Data JPA"]
+    Repos --> DB[("PostgreSQL 15 · transportService")]
 ```
 
 | Couche | Technologies déclarées |
 | --- | --- |
-| Frontend | Angular 21.2, Angular Material 21.2, TypeScript 5.9, RxJS 7.8, Vitest 4 |
-| Backend | Java 21, Spring Boot 3.5.16, Spring Security, Spring Data JPA, Hibernate |
-| Authentification et API | JWT avec JJWT, BCrypt, Springdoc OpenAPI 2.8.8 |
-| Persistance et environnement | PostgreSQL 15, Docker Compose, Maven Wrapper, npm |
+| Frontend | Angular 21.2.26, Angular CLI 21.2.30, Angular Material 21.2.14, Tailwind CSS 3.4.19 |
+| Langage et tests frontend | TypeScript 5.9.3, RxJS 7.8.2, Vitest 4.1.12 |
+| Backend | Java 21, Spring Boot 3.5.16, Spring Security 6.5.11, Spring Data JPA, Hibernate |
+| Authentification et API | JWT avec JJWT 0.12.5, BCrypt, Springdoc OpenAPI 2.8.8 |
+| Persistance et outillage | PostgreSQL 15, Docker Compose, Maven Wrapper 3.9.16, Node.js 24 en CI, npm |
 
 Les versions exactes des dépendances sont dans [pom.xml](pom.xml), [package.json](frontend/package.json) et [package-lock.json](frontend/package-lock.json).
 
@@ -63,6 +98,23 @@ Le schéma de référence de la base locale validée compte **neuf tables et tre
 | Restriction | `restrictions` | Voyageur, trajet d’origine |
 | IndisponibiliteService | `indisponibilites_service` | Agence |
 
+```mermaid
+erDiagram
+    AGENCE o|--o{ ADMINISTRATEUR : rattache
+    AGENCE o|--o{ VOYAGEUR : rattache
+    AGENCE ||--o{ VEHICULE : "possède"
+    AGENCE o|--o{ INDISPONIBILITE_SERVICE : "déclare"
+    VEHICULE ||--o{ TRAJET : "affecté"
+    VOYAGEUR ||--o{ TRAJET : conduit
+    VOYAGEUR o|--o{ TRAJET : organise
+    TRAJET ||--o{ RESERVATION : comprend
+    VOYAGEUR ||--o{ RESERVATION : effectue
+    ADMINISTRATEUR o|--o{ RESERVATION : constate_absence
+    RESERVATION ||--o| PAIEMENT : "génère"
+    VOYAGEUR ||--o{ RESTRICTION : "reçoit"
+    TRAJET o|--o| RESTRICTION : origine
+```
+
 Consulter le [modèle de données détaillé](docs/covoiturage/modele-donnees.md) pour les colonnes et contraintes. Les migrations historiques sont conservées dans [scripts/migrations](scripts/migrations). Vérifier toute évolution du schéma sur une copie isolée avant une intervention sur une base existante.
 
 Le candidat conserve les montants en `BigDecimal` côté Java et en `numeric(19,2)` côté PostgreSQL. Les cinq colonnes concernées sont `paiements.montant`, `trajets.prix_total`, `trajets.prix_par_passager`, `vehicules.prix` et `voyageurs.solde`. Les DTO exposent ces montants sous forme de nombres JSON. Java reste responsable du calcul des prix, remboursements et sanctions.
@@ -78,6 +130,13 @@ Le 5 décembre 2026, la restauration isolée et la migration ont conservé les *
 ## Installation locale sous Windows
 
 Prérequis : Git, un JDK 21, Docker Desktop avec Compose, Node.js 24 et npm. IntelliJ IDEA est facultatif. Ouvrir PowerShell à la racine du dépôt.
+
+Pour une première installation :
+
+```powershell
+git clone https://github.com/Zoom225/GestionTransport-Multiple.git
+Set-Location GestionTransport-Multiple
+```
 
 ### 1. Démarrer PostgreSQL
 
@@ -203,6 +262,8 @@ Le backend assemblé a démarré sur la copie migrée avec `ddl-auto=validate`. 
 - [API et sécurité](docs/covoiturage/issue-5-api-securite.md), [réservations et paiements](docs/covoiturage/issue-4-reservation-paiement.md) et [traçabilité des validations](docs/finalisation/matrice-tracabilite.md).
 - [Audit initial](docs/audit-initial.md) et [validation historique des comptes](docs/covoiturage/issue-7-validation.md). Ces documents conservent le contexte des anciennes étapes. Les commandes du présent README décrivent le démarrage courant.
 
-`master` est la branche par défaut du dépôt et `develop` la branche d’intégration active. Les changements passent par une issue, une branche dédiée et une PR revue. La [CI](.github/workflows/validation.yml) vérifie le backend, le schéma PostgreSQL sur une copie et le frontend.
+`master` est la branche par défaut du dépôt et `develop` la branche d’intégration active. Les changements passent par une issue, une branche dédiée et une PR revue. La [CI](.github/workflows/validation.yml) vérifie le backend, PostgreSQL sur une copie, Angular et la construction de l’image Docker. Elle s’exécute pour les PR et après les mises à jour de `develop` et de `master`.
 
-Le projet vise la démonstration académique. Un déploiement partagé nécessite une gestion dédiée des secrets, des sauvegardes testées, une supervision et une revue des droits. Les paiements restent simulés. Les pistes d’évolution comprennent les notifications de trajet, des indicateurs de service et davantage de scénarios de tests de bout en bout.
+## Perspectives d’évolution
+
+Les prochaines pistes sont les notifications de trajet, les indicateurs de service et l’extension des tests de bout en bout. Un déploiement partagé nécessite une gestion dédiée des secrets, des sauvegardes testées, une supervision et une revue des droits. Les paiements restent simulés.
