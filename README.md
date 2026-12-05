@@ -12,24 +12,25 @@ Application full-stack développée dans le cadre d’un travail de fin d’étu
 
 ## Sommaire
 
-- [Présentation et objectifs](#présentation-et-objectifs)
-- [Fonctionnalités et règles métier](#fonctionnalités-et-règles-métier)
-- [Architecture et technologies](#architecture-et-technologies)
-- [Modèle de données](#modèle-de-données) et [migration monétaire](#valider-la-migration-monétaire-sur-copie)
-- [Installation et démarrage sous Windows](#installation-locale-sous-windows)
-- [Connexion et comptes de démonstration](#connexion-et-comptes-de-démonstration)
-- [Tests et validation](#tests-et-validation)
-- [Dépannage](#dépannage)
-- [Documentation TFE et contribution](#documentation-tfe-et-contribution)
-- [Perspectives d’évolution](#perspectives-dévolution)
+- [1. Présentation et objectifs](#1-présentation-et-objectifs)
+- [2. Fonctionnalités et règles métier](#2-fonctionnalités-et-règles-métier)
+- [3. Architecture et technologies](#3-architecture-et-technologies)
+- [4. Modèle de données](#4-modèle-de-données)
+- [5. Installation locale sous Windows](#5-installation-locale-sous-windows)
+- [6. Connexion et comptes de démonstration](#6-connexion-et-comptes-de-démonstration)
+- [7. Tests et validation](#7-tests-et-validation)
+- [8. Dépannage](#8-dépannage)
+- [9. Documentation TFE et contribution](#9-documentation-tfe-et-contribution)
+- [10. Perspectives d’évolution](#10-perspectives-dévolution)
+- [11. Guide d’exploitation](#11-guide-dexploitation)
 
-## Présentation et objectifs
+## 1. Présentation et objectifs
 
 GestionTransport-Multiple organise des trajets entre villes belges. Il relie les voyageurs qui proposent ou réservent un trajet aux administrateurs qui supervisent les agences, les véhicules et les disponibilités.
 
 Le projet centralise la réservation entre plusieurs agences tout en respectant le périmètre de chacune. Il contrôle la capacité des trajets et garde une trace des réservations, des paiements simulés et des restrictions. La simulation permet de démontrer ces parcours sans prestataire bancaire.
 
-## Fonctionnalités et règles métier
+## 2. Fonctionnalités et règles métier
 
 - L’accueil permet de consulter les trajets publics. Le voyageur connecté peut consulter son profil, ses réservations et ses paiements. La proposition de trajet dépend de ses droits et de son éligibilité.
 - Un trajet associe un chauffeur et un maximum de quatre passagers. Le chauffeur ne consomme pas une place réservée aux passagers. La destination doit différer du départ. Le montant de référence est de 25 € par passager, soit 100 € pour quatre places.
@@ -48,7 +49,7 @@ Le projet centralise la réservation entre plusieurs agences tout en respectant 
 
 Les trois catégories voyageurs déterminent notamment les fenêtres et le périmètre de réservation. Une catégorie ne suffit pas à autoriser une action quand une restriction, un état de réservation ou une règle de propriété s’applique.
 
-## Architecture et technologies
+## 3. Architecture et technologies
 
 ```mermaid
 flowchart LR
@@ -82,7 +83,7 @@ Les versions exactes des dépendances sont dans [pom.xml](pom.xml), [package.jso
 | `docs/` | Analyse, conception, validations et rapports TFE |
 | `.github/workflows/` | Automatisation des validations |
 
-## Modèle de données
+## 4. Modèle de données
 
 Le schéma de référence de la base locale validée compte **neuf tables et treize clés étrangères**. La classe [TransportSchemaGuard](src/main/java/com/transport/gestiontransport/config/TransportSchemaGuard.java) et Hibernate vérifient la compatibilité au démarrage.
 
@@ -127,7 +128,7 @@ Le candidat conserve les montants en `BigDecimal` côté Java et en `numeric(19,
 
 Le 5 décembre 2026, la restauration isolée et la migration ont conservé les **28 valeurs comparées**, les **9 tables** et les **13 clés étrangères**. La fixture de la CI vérifie aussi le refus d'une fraction de centime, le rollback et la réexécution. La base locale d'origine reste en double précision jusqu'à une intervention séparément autorisée.
 
-## Installation locale sous Windows
+## 5. Installation locale sous Windows
 
 Prérequis : Git, un JDK 21, Docker Desktop avec Compose, Node.js 24 et npm. IntelliJ IDEA est facultatif. Ouvrir PowerShell à la racine du dépôt.
 
@@ -200,7 +201,7 @@ npm.cmd run start:4200
 
 Le [proxy Angular](frontend/proxy.conf.json) achemine `/api` vers `localhost:8080`. Le message « Angular is running in development mode » est attendu lors d’un lancement local.
 
-## Connexion et comptes de démonstration
+## 6. Connexion et comptes de démonstration
 
 Le voyageur envoie son matricule à `POST /api/voyageurs/login`. L’administrateur envoie son adresse e-mail à `POST /api/auth/login`. Le serveur compare le mot de passe à son empreinte BCrypt puis émet un JWT signé. Angular conserve la session et transmet le jeton aux routes protégées. Le backend contrôle les droits, notamment le rattachement à une agence.
 
@@ -222,7 +223,7 @@ Dans le terminal PowerShell d’IntelliJ, à la racine du projet :
 
 Retirer `-VerifyOnly` pour restaurer la sauvegarde en environnement isolé, demander masqués les nouveaux mots de passe et réinitialiser les trois voyageurs sur la cible locale. Fournir `-Backup` avec le chemin d’une sauvegarde PostgreSQL au format personnalisé. La commande vérifie ensuite les cinq comptes sur les ports 8080 et 4200. `-ResetAdminDemoAccounts` étend explicitement la réinitialisation aux deux administrateurs du tableau. La configuration IntelliJ `GestionTransportApplication` peut fournir le mot de passe PostgreSQL au processus local.
 
-## Tests et validation
+## 7. Tests et validation
 
 ```powershell
 .\mvnw.cmd -B -ntp clean verify
@@ -244,7 +245,7 @@ Sur le candidat d’intégration du 5 décembre 2026, la compilation Java 21, la
 
 Le backend assemblé a démarré sur la copie migrée avec `ddl-auto=validate`. Swagger et OpenAPI ont répondu HTTP 200. Les cinq comptes de validation ont obtenu HTTP 200 à la connexion et sur leur route autorisée, HTTP 401 avec un mauvais mot de passe et HTTP 403 sur une route interdite avec un JWT valide.
 
-## Dépannage
+## 8. Dépannage
 
 | Symptôme | Vérification |
 | --- | --- |
@@ -256,7 +257,7 @@ Le backend assemblé a démarré sur la copie migrée avec `ddl-auto=validate`. 
 | HTTP 403 sur une route protégée | Vérifier le rôle, l’agence et le périmètre de la ressource |
 | Erreur de proxy ou de réseau | Confirmer que Spring Boot écoute sur 8080 et qu’Angular est lancé avec `proxy.conf.json` |
 
-## Documentation TFE et contribution
+## 9. Documentation TFE et contribution
 
 - [Analyse métier](docs/covoiturage/analyse-metier.md), [modèle de données](docs/covoiturage/modele-donnees.md) et [diagrammes](docs/validation/diagrammes-transport.md).
 - [API et sécurité](docs/covoiturage/issue-5-api-securite.md), [réservations et paiements](docs/covoiturage/issue-4-reservation-paiement.md) et [traçabilité des validations](docs/finalisation/matrice-tracabilite.md).
@@ -264,6 +265,277 @@ Le backend assemblé a démarré sur la copie migrée avec `ddl-auto=validate`. 
 
 `master` est la branche par défaut du dépôt et `develop` la branche d’intégration active. Les changements passent par une issue, une branche dédiée et une PR revue. La [CI](.github/workflows/validation.yml) vérifie le backend, PostgreSQL sur une copie, Angular et la construction de l’image Docker. Elle s’exécute pour les PR et après les mises à jour de `develop` et de `master`.
 
-## Perspectives d’évolution
+## 10. Perspectives d’évolution
 
 Les prochaines pistes sont les notifications de trajet, les indicateurs de service et l’extension des tests de bout en bout. Un déploiement partagé nécessite une gestion dédiée des secrets, des sauvegardes testées, une supervision et une revue des droits. Les paiements restent simulés.
+
+## 11. Guide d’exploitation
+
+### Configuration et connexion PostgreSQL
+
+| Paramètre | Valeur |
+| --- | --- |
+| SGBD | PostgreSQL 15 (image `postgres:15`, correctif variable) |
+| Hôte / IPv4 | `localhost` / `127.0.0.1` |
+| Port hôte / conteneur | `5440` / `5432` |
+| Base / rôle / schéma | `transportService` / `transport` / `public` |
+| Conteneur Compose | `gestiontransport-db` |
+| Mot de passe | `DB_PASSWORD` dans l’environnement local |
+| URL JDBC | `jdbc:postgresql://localhost:5440/transportService` |
+| Pilote | `org.postgresql.Driver` |
+| Hibernate | `validate` |
+| Montants de la version publiée | `numeric(19,2)` |
+
+Dans Compose, `POSTGRES_DB=transportService`, `POSTGRES_USER` reçoit `DB_USER` (défaut `transport`) et `POSTGRES_PASSWORD` reçoit `DB_PASSWORD`. Les variables POSTGRES initialisent une nouvelle instance. Changer leur valeur ne change pas les identifiants déjà enregistrés dans un volume existant. Le backend utilise les variables DB, pas les variables POSTGRES.
+
+`TRANSPORT_DB_VOLUME` et `DB_PASSWORD` sont nécessaires à Compose. Le backend local exige `DB_PASSWORD` et `JWT_SECRET`, avec des valeurs locales par défaut pour `DB_URL` et `DB_USER`. `SPRING_PROFILES_ACTIVE` est optionnel. Le profil `production` exige aussi `DB_URL`, `DB_USER` et `CORS_ALLOWED_ORIGINS`, utilise `PORT` (8080 par défaut) et expose uniquement Actuator Health. Le profil `dev` et `DEMO_DATA_ENABLED=true` activent l’initialiseur sur une base isolée autorisée. Les bases existantes restent intactes au démarrage normal.
+
+Le fichier `.env` est lu par Compose. Pour une JVM IntelliJ ou Maven lancée séparément, fournir les variables dans sa configuration de lancement. `APP_SCHEDULING_ENABLED=false` suspend les tâches planifiées lors des validations. Les paramètres optionnels de réservation et de sanction sont décrits dans [application.properties](src/main/resources/application.properties).
+
+### Prérequis et versions de l’environnement
+
+Installer un [JDK 21](https://adoptium.net/temurin/releases/?version=21), [Node.js](https://nodejs.org/en/download), [Git](https://git-scm.com/downloads/win), [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) et, selon l’usage, [IntelliJ IDEA](https://www.jetbrains.com/idea/download/), [pgAdmin](https://www.pgadmin.org/download/) ou [DBeaver](https://dbeaver.io/download/). PostgreSQL 15 est fourni par Docker. Maven est fourni par le Wrapper. npm accompagne Node.js.
+
+```powershell
+java -version
+node --version
+npm.cmd --version
+git --version
+docker --version
+docker compose version
+.\mvnw.cmd --version
+```
+
+Java 21 et Node.js 24 sont les versions majeures de référence. Les correctifs de npm, Docker et Compose dépendent du poste et ne sont pas figés par le dépôt. Hibernate résolu par Maven est en 6.6.53.Final. Spring Data JPA suit le BOM Spring Boot du projet. BCrypt est fourni par Spring Security Crypto 6.5.11, sans version indépendante dans le dépôt. Les versions frontend exactes proviennent du lockfile. La spécification OpenAPI est accessible dans le JSON servi par Springdoc.
+
+### Installation neuve ou existante
+
+Pour une installation neuve, créer un volume vide explicitement dédié, configurer les secrets localement puis démarrer PostgreSQL. Charger le DDL uniquement dans une base vide :
+
+```powershell
+$env:TRANSPORT_DB_VOLUME = Read-Host 'Nom du NOUVEAU volume de validation'
+$env:DB_PASSWORD = (New-Object System.Net.NetworkCredential('', (Read-Host 'Mot de passe PostgreSQL' -AsSecureString))).Password
+docker volume create $env:TRANSPORT_DB_VOLUME
+if ($LASTEXITCODE -ne 0) { throw 'Creation du volume impossible.' }
+docker compose up -d postgres
+docker exec gestiontransport-db pg_isready -U transport -d transportService
+# Attendre que pg_isready confirme la disponibilite.
+Get-Content -Raw scripts/schema-transport.sql | docker exec -i gestiontransport-db psql -X -U transport -d transportService -v ON_ERROR_STOP=1 -1
+if ($LASTEXITCODE -ne 0) { throw 'Initialisation echouee.' }
+```
+
+Ce schéma ne contient aucun compte. La création de données de démonstration relève du profil `dev` sur une base isolée explicitement nommée, avec des mots de passe choisis localement. Sur un poste existant, sélectionner le volume déjà utilisé et vérifier les types avant de démarrer la nouvelle version. Une base en double précision exige la migration monétaire validée sur copie.
+
+### Connexion depuis IntelliJ, pgAdmin et DBeaver
+
+1. Dans IntelliJ IDEA Ultimate, ouvrir **View → Tool Windows → Database**.
+2. Choisir **+ → Data Source → PostgreSQL**.
+3. Renseigner Host `localhost`, Port `5440`, Database `transportService` et User `transport`.
+4. Saisir le mot de passe localement. Télécharger le pilote JDBC si IntelliJ le propose.
+5. Cliquer sur **Test Connection**, sélectionner le schéma `public`, puis vérifier les neuf tables.
+
+Dans pgAdmin, enregistrer un serveur et renseigner les mêmes paramètres dans **Connection**. Dans DBeaver, créer une connexion PostgreSQL, saisir les mêmes valeurs, puis tester la connexion. La sauvegarde des mots de passe dépend du coffre local du client.
+
+### Commandes Docker et PostgreSQL
+
+```powershell
+docker compose config --quiet
+docker compose up -d postgres
+docker compose ps
+docker ps
+docker compose logs -f postgres
+docker compose stop postgres
+docker compose start postgres
+docker compose restart postgres
+docker compose down
+docker exec -it gestiontransport-db psql -U transport -d transportService
+```
+
+`stop` arrête le conteneur. `down` retire les conteneurs et le réseau Compose. Le volume du projet est déclaré externe et reste géré séparément. **`docker compose down -v` peut supprimer les volumes et les données des configurations qui les gèrent. Ne jamais l’utiliser sur une base métier sans sauvegarde et autorisation.** Une suppression manuelle du volume externe détruit également les données.
+
+Dans `psql` :
+
+```sql
+SELECT current_database(), current_user;
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+ORDER BY table_name;
+SELECT table_name, column_name, data_type, numeric_precision, numeric_scale
+FROM information_schema.columns
+WHERE table_schema = 'public'
+AND (table_name, column_name) IN (
+ ('paiements','montant'), ('trajets','prix_total'),
+ ('trajets','prix_par_passager'), ('vehicules','prix'), ('voyageurs','solde'))
+ORDER BY table_name, column_name;
+```
+
+```text
+\dt public.*
+\dn
+\d voyageurs
+\d trajets
+\q
+```
+
+### Sauvegarde, restauration isolée et retour arrière
+
+Créer les sauvegardes hors de Git et les traiter comme des données privées. Réaliser le dump final pendant une fenêtre de maintenance avec arrêt des écritures.
+
+```powershell
+$backupDir = Join-Path $env:LOCALAPPDATA 'GestionTransport\Sauvegardes'
+[void][IO.Directory]::CreateDirectory($backupDir)
+$stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8)
+$backup = Join-Path $backupDir "transportService-$stamp.dump"
+$remoteDump = "/tmp/transportService-$stamp.dump"
+docker exec gestiontransport-db pg_dump -U transport -d transportService -Fc -f $remoteDump
+if ($LASTEXITCODE -ne 0) { throw 'Sauvegarde echouee.' }
+docker cp "gestiontransport-db:$remoteDump" $backup
+if ($LASTEXITCODE -ne 0) { throw 'Copie echouee.' }
+Get-FileHash -LiteralPath $backup -Algorithm SHA256
+$copy = 'transport-restore-check-' + [guid]::NewGuid().ToString('N').Substring(0,8)
+docker run -d --name $copy --network none -e POSTGRES_USER=validation -e POSTGRES_DB=validation -e POSTGRES_HOST_AUTH_METHOD=trust postgres:15
+if ($LASTEXITCODE -ne 0) { throw 'Conteneur isole indisponible.' }
+$ready = $false
+for ($i=0; $i -lt 30; $i++) {
+    docker exec $copy pg_isready -U validation -d validation *> $null
+    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    Start-Sleep 1
+}
+if (!$ready) { throw 'PostgreSQL non disponible.' }
+docker cp $backup "${copy}:/tmp/reference.dump"
+if ($LASTEXITCODE -ne 0) { throw 'Copie isolee echouee.' }
+docker exec $copy pg_restore --exit-on-error --no-owner --no-acl -U validation -d validation /tmp/reference.dump
+if ($LASTEXITCODE -ne 0) { throw 'Restauration echouee.' }
+```
+
+Le mode trust ci-dessus est limité au conteneur sans réseau. Vérifier les effectifs, contraintes et montants restaurés. Pour répéter la conversion, copier la migration existante dans ce conteneur et l’appliquer uniquement à cette copie, après contrôle des cinq colonnes. Comparer les valeurs par identifiant avant/après, ainsi que les champs non monétaires, les neuf tables et les treize FK. La migration refuse les fractions de centime et les dépassements.
+
+Une erreur avant `COMMIT` provoque le rollback de la transaction de migration. Si un retour arrière est nécessaire après commit, garder la maintenance, restaurer le dump vérifié dans une nouvelle instance ou un nouveau volume et repointer l’ancienne application. Préserver la base migrée pour examen. Si des écritures ont repris, réconcilier ces données avant toute reprise. Le basculement de la base métier exige une autorisation distincte.
+
+### Commandes backend, JAR et IntelliJ
+
+| Commande à la racine | Rôle |
+| --- | --- |
+| `.\mvnw.cmd clean` | Supprimer les sorties Maven |
+| `.\mvnw.cmd clean compile` | Compiler Java 21 |
+| `.\mvnw.cmd test` | Exécuter les tests disponibles dans l’environnement |
+| `.\mvnw.cmd clean package` | Tester et assembler le JAR |
+| `.\mvnw.cmd clean verify` | Exécuter le cycle de validation |
+| `.\mvnw.cmd spring-boot:run` | Démarrer Spring Boot sur 8080 |
+
+Les tests PostgreSQL conditionnels nécessitent les bases isolées et variables préparées par `scripts/test-all.ps1`. Une livraison exige ces contrôles et les tests frontend.
+
+Dans IntelliJ, choisir le JDK 21 du projet et de Maven, importer `pom.xml`, puis utiliser **Build Project**. Dans la classe `com.transport.gestiontransport.GestionTransportApplication`, cliquer sur la flèche verte. Configurer les variables DB et JWT dans cette configuration. Le profil local par défaut suffit pour une base existante. Le profil `production` utilise les paramètres du tableau de configuration.
+
+Après assemblage, avec le même environnement :
+
+```powershell
+java -jar .\target\gestiontransport-multiple-0.0.1-SNAPSHOT.jar
+docker build --tag gestiontransport:local .
+```
+
+Le Dockerfile construit uniquement le backend avec Java 21 et copie son JAR vers `/app/gestiontransport.jar`, exécuté par un utilisateur non privilégié. Il désactive les tests dans son étape de construction. La CI valide les tests séparément avant la livraison. Le frontend reste une construction distincte.
+
+### Commandes frontend
+
+Depuis la racine :
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd test
+npm.cmd start
+```
+
+`ci` installe les versions du lockfile. Le build utilise la configuration production et produit `frontend/dist/frontend/browser`. Le script postbuild configure l’API de production. `test` exécute Vitest et `start` utilise le proxy local. Les scripts `npm.cmd run start:4200`, `npm.cmd run test:watch` et `npm.cmd run watch` existent. Aucun script `lint` n’est déclaré. En cas de dépendance manquante, confirmer Node.js 24 et réexécuter `npm.cmd ci` en conservant le lockfile.
+
+### Tableau central des commandes
+
+| Action | Dossier | Commande |
+| --- | --- | --- |
+| Démarrer PostgreSQL | Racine | `docker compose up -d postgres` |
+| Vérifier Docker | Racine | `docker compose ps` |
+| Compiler le backend | Racine | `.\mvnw.cmd clean compile` |
+| Tester le backend | Racine | `.\mvnw.cmd test` |
+| Construire le backend | Racine | `.\mvnw.cmd clean package` |
+| Démarrer Spring Boot | Racine | `.\mvnw.cmd spring-boot:run` |
+| Installer Angular | frontend | `npm.cmd ci` |
+| Compiler Angular | frontend | `npm.cmd run build` |
+| Tester Angular | frontend | `npm.cmd test` |
+| Démarrer Angular | frontend | `npm.cmd start` |
+
+### Démarrage en trois terminaux
+
+Configurer le volume et les secrets avant les lancements, comme décrit dans la section d’installation. Chaque terminal a son propre environnement.
+
+**Terminal 1**, à la racine, avec les variables Compose :
+
+```powershell
+docker compose up -d postgres
+docker compose ps
+```
+
+**Terminal 2**, à la racine, avec DB_PASSWORD, JWT_SECRET et les paramètres DB :
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+**Terminal 3**, à la racine :
+
+```powershell
+Set-Location frontend
+npm.cmd start
+```
+
+### Scripts PowerShell publiés
+
+| Script | Usage et paramètres |
+| --- | --- |
+| `scripts/test-all.ps1` | Tests PostgreSQL isolés puis Maven. `-PrepareOnly` prépare les bases, `-NoIdeConfig` évite la configuration IntelliJ personnelle. Docker et Java 21 requis. |
+| `scripts/reset-and-verify-demo.ps1` | Commande de référence. `-VerifyOnly` vérifie sans modifier. `-Backup <chemin>` fournit le dump privé pour une réinitialisation. `-UseIntelliJDatabaseConfig` utilise la configuration locale. `-ResetAdminDemoAccounts` ajoute explicitement les deux administrateurs à la réinitialisation. |
+| `scripts/reset-demo-passwords.ps1` | Outil interne de réinitialisation transactionnelle, avec sauvegarde obligatoire, `-VoyageursOnly` et option `-IncludePenalise`. Saisies masquées et cible locale contrôlée. Préférer la commande de référence. |
+| `scripts/verify-login.ps1` | Vérification BCrypt et HTTP, `-AllDemoAccounts` parcourt les cinq comptes. Nécessite DB_PASSWORD et les serveurs démarrés. |
+| `scripts/valider-schema-transport.ps1` | Validation sur copie, avec `-BackupFile <chemin> -DatabaseUser <role>` ou `-SourceContainer <nom> -SourceDatabase <base> -DatabaseUser <role>`. Docker requis. |
+| `scripts/configure-intellij-validation.ps1` | Prépare les paramètres de validation IntelliJ, voir les paramètres déclarés dans son code. |
+| `scripts/configure-intellij-jwt.ps1` | Configure localement la clé JWT IntelliJ. Lancer dans un environnement privé et examiner les paramètres du script. |
+
+`start-local.ps1` et `commandes.ps1` ne sont pas présents sur cette version de master. Le démarrage en trois terminaux et la configuration IntelliJ ci-dessus constituent les chemins documentés.
+
+### Accès complémentaires, transactions et démonstration
+
+[Swagger UI](http://localhost:8080/swagger-ui/index.html) et [OpenAPI](http://localhost:8080/v3/api-docs) décrivent les opérations disponibles. [Actuator Health](http://localhost:8080/actuator/health) est public dans la configuration de sécurité. Le profil production expose uniquement cet endpoint de gestion, sans détail de santé.
+
+Les PK sont des identifiants `id`. Les FK, contrôles des catégories, unicités du matricule et de l’e-mail administrateur, paiement unique par réservation et index partiel des demandes actives complètent les contrôles métier. Les services transactionnels et les verrous pessimistes des repositories protègent la capacité, les confirmations et les traitements concurrents.
+
+Une réservation commence en attente. Le paiement simulé peut la confirmer, puis une annulation ou expiration suit les conditions métier. Les états des réservations sont `EN_ATTENTE`, `CONFIRMEE`, `ANNULEE` et `EXPIREE`. Les paiements utilisent `EN_ATTENTE`, `PAYE`, `REMBOURSE` et `ANNULE`. Les transitions sont contrôlées dans les services et ne sont pas des écritures SQL à réaliser manuellement.
+
+Pour une démonstration TFE, utiliser une base dédiée avec les comptes de démonstration, présenter l’accueil et un profil de chaque catégorie, proposer un trajet, réserver et confirmer un paiement simulé, puis montrer les droits de l’administrateur d’agence et la documentation OpenAPI. Préparer les scénarios de sanction dans cet environnement séparé.
+
+Pour une mise à jour locale, créer un nouvel arbre de travail Git depuis la branche publiée et l’ouvrir dans IntelliJ. Préserver le dossier fonctionnel et ses modifications. Valider le schéma et la migration sur copie avant de faire pointer cette nouvelle application vers une base existante.
+
+### Dépannage détaillé
+
+| Problème | Cause probable | Action |
+| --- | --- | --- |
+| Docker indisponible | Docker Desktop arrêté | Démarrer Docker Desktop puis vérifier `docker ps` |
+| Port 5440 occupé | Instance PostgreSQL existante | Identifier le processus ou conteneur, conserver le volume de référence |
+| Port 8080 occupé | Backend déjà démarré | Utiliser l’instance active ou un port local distinct |
+| Port 4200 occupé | Angular déjà démarré | Identifier le terminal actif avant un second lancement |
+| PostgreSQL inaccessible | Conteneur arrêté ou port incorrect | `docker compose ps`, journaux et `pg_isready` |
+| Mot de passe PostgreSQL incorrect | Variable différente du volume existant | Retrouver la configuration locale, tester dans le client SQL |
+| JWT_SECRET absent | Environnement JVM incomplet | Définir la clé localement avant lancement |
+| Schema-validation | Mauvaise base ou types incompatibles | Vérifier les colonnes, utiliser la copie et le plan de migration |
+| HTTP 400 | DTO invalide | Vérifier les champs et contraintes |
+| HTTP 401 | Identifiants refusés ou JWT invalide | Vérifier la connexion ou renouveler la session |
+| HTTP 403 | Rôle ou périmètre insuffisant | Vérifier l’agence et les droits de la ressource |
+| HTTP 404 | Route inexistante | Comparer avec OpenAPI et les routes Angular |
+| CORS | Origine non autorisée | Utiliser le proxy local ou configurer les origines du profil production |
+| Proxy inaccessible | Backend arrêté ou mauvaise cible | Vérifier 8080 et `proxy.conf.json` |
+| Swagger inaccessible | Backend non démarré ou démarrage JPA refusé | Contrôler les journaux, puis `/v3/api-docs` |
+| Maven échoue | JDK, compilation ou tests | Vérifier Java 21 et la première erreur Maven |
+| npm échoue | Node incompatible ou dépendances incomplètes | Vérifier Node.js 24, installer avec `npm.cmd ci` |
+| double precision / numeric | Base antérieure au candidat | Répéter la migration sur copie avant intervention autorisée |
+
+Le message **Angular is running in development mode** est une information normale du serveur de développement. Les commandes de suppression de volume et les migrations métier nécessitent une sauvegarde et une autorisation explicite. Aucun paiement bancaire réel n’est implémenté.
