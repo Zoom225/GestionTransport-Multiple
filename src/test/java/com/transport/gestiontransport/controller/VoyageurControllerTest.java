@@ -81,7 +81,7 @@ class VoyageurControllerTest {
         voyageurRequest.setNom("Doe");
         voyageurRequest.setPrenom("John");
         voyageurRequest.setPassword("OnlyForThisTest123!");
-        voyageurRequest.setTypeVoyageur(TypeVoyageur.VIP);
+        voyageurRequest.setTypeVoyageur(TypeVoyageur.GLOBAL);
 
         voyageurResponse = new VoyageurResponse();
         voyageurResponse.setId(1L);
@@ -194,5 +194,22 @@ class VoyageurControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.matricule").value("L12345"))
                 .andExpect(jsonPath("$.token").value("mocked-jwt-token"));
+    }
+
+    @Test
+    void loginVoyageur_RejectsInvalidCredentialsWith401() throws Exception {
+        when(voyageurService.authenticate("G9999", "wrong"))
+                .thenThrow(new org.springframework.security.authentication.BadCredentialsException("Identifiants invalides."));
+        mockMvc.perform(post("/api/voyageurs/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new VoyageurLoginRequest("G9999", "wrong"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Identifiants invalides."));
+    }
+
+    @Test
+    void loginVoyageur_RejectsIncompleteRequestWith400() throws Exception {
+        mockMvc.perform(post("/api/voyageurs/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new VoyageurLoginRequest("", ""))))
+                .andExpect(status().isBadRequest());
     }
 }

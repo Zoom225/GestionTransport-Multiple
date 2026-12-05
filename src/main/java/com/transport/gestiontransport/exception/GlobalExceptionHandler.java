@@ -14,6 +14,10 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.security.authentication.BadCredentialsException.class)
+    public ResponseEntity<ErrorResponse> handleBadCredentials() {
+        return erreur(HttpStatus.UNAUTHORIZED, "Identifiants invalides.");
+    }
     @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleMissingRoute() {
         return erreur(HttpStatus.NOT_FOUND, "Ressource introuvable.");

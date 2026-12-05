@@ -31,6 +31,7 @@ jobs:
       DB_USER: transport
       DB_PASSWORD: transport_ci_only
       DEMO_DATA_ENABLED: "false"
+      APP_SCHEDULING_ENABLED: "false"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +41,8 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - run: mvn -B -ntp verify
+      - name: Préparer le schéma PostgreSQL de test
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -X -U transport -d issue1_validation_ci -v ON_ERROR_STOP=1 -1 < scripts/schema-transport.sql
       - name: Vérifier migration et mappings sur copie PostgreSQL
         env:
           PGPASSWORD: transport_ci_only
@@ -65,11 +67,7 @@ jobs:
           pg15 psql -U transport -d transport_schema_copy_ci -v ON_ERROR_STOP=1 -c 'DROP TABLE sites'
           pg15 psql -U transport -d transport_schema_copy_ci -At < scripts/migrations/issue-3-empreintes.sql > /tmp/schema-refusal.txt
           cmp /tmp/schema-after.txt /tmp/schema-refusal.txt
-          for migration in scripts/migrations/issue-8-organisateur-penalite.sql \
-                           scripts/migrations/issue-9-suspension-168h.sql \
-                           scripts/migrations/issue-10-auteur-annulation.sql; do
-            pg15 psql -U transport -d transport_schema_copy_ci -v ON_ERROR_STOP=1 < "$migration"
-          done
+          # Le DDL de référence contient les colonnes d'organisation, de sanction et d'annulation.
           # Vérifier une conversion réelle de flottants sur une fixture synthétique.
           pg15 createdb -U transport transport_decimal_ci
           decimal_psql() { pg15 psql -X -U transport -d transport_decimal_ci -v ON_ERROR_STOP=1 "$@"; }
@@ -84,7 +82,7 @@ jobs:
             decimal_psql < src/test/resources/verification-montants.sql
           done
           pg15 psql -X -U transport -d transport_schema_copy_ci -v ON_ERROR_STOP=1 < scripts/migrations/issue-45-montants-bigdecimal.sql
-          mvn -B -ntp -Dtest=TransportSchemaValidationTest test
+          mvn -B -ntp verify
 
   frontend:
     runs-on: ubuntu-latest

@@ -35,7 +35,9 @@ class TransportSchemaValidationTest {
 
     @Test
     void lesMappingsTransportLisEntLesDonneesRestaureesSansTablesParalleles() {
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename IN ('sites','terrains','matches','membres','penalites','jours_fermeture')", Long.class)).isZero();
+        assertThat(jdbc.queryForList("SELECT tablename FROM pg_tables WHERE schemaname='public'", String.class))
+                .containsExactlyInAnyOrder("administrateurs", "agences", "indisponibilites_service", "paiements",
+                        "reservations", "restrictions", "trajets", "vehicules", "voyageurs");
         assertThat(trajets.count()).isEqualTo(jdbc.queryForObject("SELECT count(*) FROM trajets", Long.class));
         assertThat(voyageurs.count()).isEqualTo(jdbc.queryForObject("SELECT count(*) FROM voyageurs", Long.class));
         assertThat(reservations.count()).isEqualTo(jdbc.queryForObject("SELECT count(*) FROM reservations", Long.class));

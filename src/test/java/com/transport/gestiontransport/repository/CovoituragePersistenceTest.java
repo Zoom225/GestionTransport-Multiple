@@ -34,7 +34,7 @@ class CovoituragePersistenceTest {
                 .dureeTrajetMinutes(60).dureeEntreTrajetMinutes(15).anneeCivile(2026).build());
         Vehicule vehicule = vehicules.saveAndFlush(Vehicule.builder().nom("Voiture").agence(agence).build());
         Voyageur chauffeur = voyageurs.saveAndFlush(Voyageur.builder().matricule(UUID.randomUUID().toString())
-                .nom("Test").prenom("Chauffeur").typeVoyageur(TypeVoyageur.VIP)
+                .nom("Test").prenom("Chauffeur").typeVoyageur(TypeVoyageur.GLOBAL)
                 .peutProposerTrajet(true).solde(new BigDecimal("0.00")).build());
         LocalDateTime depart = LocalDateTime.now().plusDays(1);
         return Trajet.builder().chauffeur(chauffeur).vehicule(vehicule)

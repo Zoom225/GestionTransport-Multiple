@@ -61,7 +61,7 @@ class VoyageurServiceTest {
                 .nom("Martin")
                 .prenom("Lucas")
                 .email("lucas@email.com")
-                .typeVoyageur(TypeVoyageur.VIP)
+                .typeVoyageur(TypeVoyageur.GLOBAL)
                 .solde(new BigDecimal("0.00"))
                 .passwordHash("$2a$10$somehashedpassword") // Added a password hash for tests
                 .build();
@@ -71,7 +71,7 @@ class VoyageurServiceTest {
                 .nom("Bernard")
                 .prenom("Tom")
                 .email("tom@email.com")
-                .typeVoyageur(TypeVoyageur.LOCAL)
+                .typeVoyageur(TypeVoyageur.AGENCE)
                 .solde(new BigDecimal("0.00"))
                 .agence(agence)
                 .passwordHash("$2a$10$somehashedpassword") // Added a password hash for tests
@@ -106,7 +106,7 @@ class VoyageurServiceTest {
 
             assertThat(result).isNotNull();
             assertThat(result.getMatricule()).isEqualTo("G1001");
-            assertThat(result.getTypeVoyageur()).isEqualTo(TypeVoyageur.VIP);
+            assertThat(result.getTypeVoyageur()).isEqualTo(TypeVoyageur.GLOBAL);
             assertThat(result.getSolde()).isEqualByComparingTo("0.00");
             verify(voyageurRepository, times(1)).save(voyageurGlobal);
         }
@@ -119,7 +119,7 @@ class VoyageurServiceTest {
                     .nom("Martin")
                     .prenom("Lucas")
                     .email("lucas@email.com")
-                    .typeVoyageur(TypeVoyageur.VIP)
+                    .typeVoyageur(TypeVoyageur.GLOBAL)
                     .solde(new BigDecimal("0.00"))
                     .passwordHash("$2a$10$somehashedpassword")
                     .build();
@@ -144,7 +144,7 @@ class VoyageurServiceTest {
 
             Voyageur result = voyageurService.create(voyageurAgence);
 
-            assertThat(result.getTypeVoyageur()).isEqualTo(TypeVoyageur.LOCAL);
+            assertThat(result.getTypeVoyageur()).isEqualTo(TypeVoyageur.AGENCE);
             assertThat(result.getAgence()).isNotNull();
             assertThat(result.getAgence().getNom()).isEqualTo("Agence Lyon");
         }
@@ -193,7 +193,7 @@ class VoyageurServiceTest {
                     .matricule("S10002")
                     .nom("Test")
                     .prenom("Test")
-                    .typeVoyageur(TypeVoyageur.LOCAL)
+                    .typeVoyageur(TypeVoyageur.AGENCE)
                     .solde(new BigDecimal("0.00"))
                     .agence(null) // ← pas de agence
                     .build();
@@ -210,7 +210,7 @@ class VoyageurServiceTest {
         void shouldThrowWhenGlobalMatriculeFormatIsWrong() {
             Voyageur badVoyageur = Voyageur.builder()
                     .matricule("G12") // ← trop court, doit être G + 4 chiffres
-                    .typeVoyageur(TypeVoyageur.VIP)
+                    .typeVoyageur(TypeVoyageur.GLOBAL)
                     .solde(new BigDecimal("0.00"))
                     .build();
 
@@ -224,7 +224,7 @@ class VoyageurServiceTest {
         void shouldThrowWhenAgenceMatriculeFormatIsWrong() {
             Voyageur badVoyageur = Voyageur.builder()
                     .matricule("S123") // ← doit être S + 5 chiffres
-                    .typeVoyageur(TypeVoyageur.LOCAL)
+                    .typeVoyageur(TypeVoyageur.AGENCE)
                     .solde(new BigDecimal("0.00"))
                     .agence(agence)
                     .build();
@@ -347,7 +347,7 @@ class VoyageurServiceTest {
             when(passwordEncoder.matches("wrong-password", voyageurGlobal.getPasswordHash())).thenReturn(false);
 
             assertThatThrownBy(() -> voyageurService.authenticate("G1001", "wrong-password"))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class)
                     .hasMessageContaining("Identifiants invalides.");
         }
 
@@ -357,7 +357,7 @@ class VoyageurServiceTest {
             when(voyageurRepository.findByMatriculeIgnoreCase("G9999")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> voyageurService.authenticate("G9999", "Voyageur1234!"))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class)
                     .hasMessageContaining("Identifiants invalides.");
         }
 
@@ -368,7 +368,7 @@ class VoyageurServiceTest {
             when(voyageurRepository.findByMatriculeIgnoreCase("G1001")).thenReturn(Optional.of(voyageurGlobal));
 
             assertThatThrownBy(() -> voyageurService.authenticate("G1001", "Voyageur1234!"))
-                    .isInstanceOf(BusinessException.class)
+                    .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class)
                     .hasMessageContaining("Identifiants invalides.");
         }
 

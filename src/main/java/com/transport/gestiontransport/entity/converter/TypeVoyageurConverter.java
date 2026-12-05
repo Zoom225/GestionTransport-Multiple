@@ -4,15 +4,15 @@ import com.transport.gestiontransport.entity.enums.TypeVoyageur;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
-/** Exposes VIP/LOCAL while preserving the existing GLOBAL/SITE SQL values. */
+/** Maps the API's GLOBAL and AGENCE categories to GLOBAL and AGENCE in storage. */
 @Converter
 public class TypeVoyageurConverter implements AttributeConverter<TypeVoyageur, String> {
     @Override
     public String convertToDatabaseColumn(TypeVoyageur type) {
         if (type == null) return null;
         return switch (type) {
-            case VIP -> "GLOBAL";
-            case LOCAL -> "SITE";
+            case GLOBAL -> "GLOBAL";
+            case AGENCE -> "AGENCE";
             case LIBRE -> "LIBRE";
         };
     }
@@ -21,8 +21,8 @@ public class TypeVoyageurConverter implements AttributeConverter<TypeVoyageur, S
     public TypeVoyageur convertToEntityAttribute(String value) {
         if (value == null) return null;
         return switch (value) {
-            case "GLOBAL" -> TypeVoyageur.VIP;
-            case "SITE", "AGENCE" -> TypeVoyageur.LOCAL;
+            case "GLOBAL" -> TypeVoyageur.GLOBAL;
+            case "AGENCE" -> TypeVoyageur.AGENCE;
             default -> TypeVoyageur.valueOf(value);
         };
     }

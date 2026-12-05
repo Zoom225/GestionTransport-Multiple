@@ -1,8 +1,8 @@
 # Modèle de covoiturage — issues #2 et #3
 
 Le chantier `refactor/issue-3-schema-transport` réutilise les neuf entités métier
-existantes. Les mappings Transport et la migration sont vérifiés sur copie ;
-leur application à la base métier reste soumise à validation distincte.
+existantes. Les mappings Transport ont été validés sur copie puis appliqués à
+`transportService` le 29 novembre 2026.
 Aucun nouveau service d'utilisateurs ni table Conducteur, Zone, Route ou Billet.
 
 ## Classes et cardinalités
@@ -56,6 +56,8 @@ classDiagram
     Trajet "1" <-- "0..*" Reservation : concerne
     Reservation "1" -- "0..1" Paiement : simulation
     Voyageur "1" <-- "0..*" Restriction : concerne
+    Voyageur "0..1" <-- "0..*" Trajet : organise
+    Trajet "0..1" -- "0..1" Restriction : origine
     Administrateur "0..1" <-- "0..*" Reservation : declareAbsence
     Agence "0..1" <-- "0..*" IndisponibiliteService : perimetre
 ```
@@ -66,8 +68,8 @@ ou `annulation-chauffeur:id` ; elles ne constituent pas deux nouvelles associati
 La réservation conserve `absence_declaree_le`, `motif_absence` et sa FK nullable
 `absence_admin_id`. Le trajet conserve la date effective de son annulation.
 Par exemple, dateDebut/dateFin existants portent le départ et l'arrivée estimée.
-L'association organisateur actuelle devient le conducteur autorisé : un seul
-lien JPA, pas deux liens contenant le même utilisateur.
+Le chauffeur est obligatoire. L'organisateur est une association distincte et
+facultative pour les trajets historiques.
 
 Le tarif total de référence est 100 €, le prix client 25 €, le maximum quatre
 clients. Ce maximum est une règle centrale, pas une colonne supplémentaire par
@@ -76,9 +78,8 @@ Le paiement conserve son montant historique, sans recalcul rétroactif.
 
 ## Modèle relationnel et correspondance physique
 
-Le renommage SQL conserve les objets, identifiants, lignes, contraintes et index.
-Un garde avant Hibernate refuse un schéma historique ou ambigu : `update` ne
-doit jamais créer de tables parallèles à la place d'une migration explicite.
+Sur le schéma mixte, la consolidation réaffecte les identifiants historiques
+en conflit et leurs références. Hibernate vérifie le résultat avec `validate`.
 
 | Table cible après migration | Origine et entité réutilisée |
 | --- | --- |
@@ -113,65 +114,132 @@ erDiagram
     agences o|--o{ administrateurs : agence_id
     agences o|--o{ indisponibilites_service : agence_id
     voyageurs ||--o{ trajets : chauffeur_id
+    voyageurs o|--o{ trajets : voyageur_organisateur_id
     vehicules ||--o{ trajets : vehicule_id
     trajets ||--o{ reservations : trajet_id
     voyageurs ||--o{ reservations : voyageur_id
     reservations ||--o| paiements : reservation_id_unique
     voyageurs ||--o{ restrictions : voyageur_id
+    trajets o|--o| restrictions : trajet_origine_id_unique
     administrateurs o|--o{ reservations : absence_admin_id
-    agences {
-      bigint id PK
-    }
-    vehicules {
-      bigint id PK
-      bigint agence_id FK
-    }
-    voyageurs {
-      bigint id PK
-      varchar matricule UK
-      bigint agence_id FK
-      varchar type_voyageur
-    }
     administrateurs {
-      bigint id PK
-      varchar matricule UK
-      varchar email UK
-      bigint agence_id FK
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      varchar email UK "character varying(255) NOT NULL"
+      varchar matricule UK "character varying(255) NOT NULL"
+      varchar nom "character varying(255) NOT NULL"
+      varchar password_hash "character varying(255) NOT NULL"
+      varchar prenom "character varying(255) NOT NULL"
+      varchar type_administrateur "character varying(255) NOT NULL"
+      bigint agence_id FK "bigint NULL"
     }
-    trajets {
-      bigint id PK
-      bigint chauffeur_id FK
-      bigint vehicule_id FK
-      timestamp date_debut
-      timestamp date_fin
-    }
-    reservations {
-      bigint id PK
-      bigint trajet_id FK
-      bigint voyageur_id FK
-      bigint absence_admin_id FK
-    }
-    paiements {
-      bigint id PK
-      bigint reservation_id FK,UK
-      float montant
-    }
-    restrictions {
-      bigint id PK
-      bigint voyageur_id FK
-      varchar source_evenement UK
+    agences {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      varchar adresse "character varying(255) NOT NULL"
+      integer annee_civile "integer NOT NULL"
+      integer duree_entre_trajet_minutes "integer NOT NULL"
+      integer duree_trajet_minutes "integer NOT NULL"
+      time heure_fermeture "time(6) without time zone NOT NULL"
+      time heure_ouverture "time(6) without time zone NOT NULL"
+      varchar nom "character varying(255) NOT NULL"
     }
     indisponibilites_service {
-      bigint id PK
-      bigint agence_id FK
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      date date "date NOT NULL"
+      boolean global "boolean NOT NULL"
+      varchar raison "character varying(255) NULL"
+      bigint agence_id FK "bigint NULL"
+    }
+    paiements {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      timestamp date_paiement "timestamp(6) without time zone NULL"
+      numeric montant "numeric(19,2) NOT NULL"
+      varchar statut "character varying(255) NOT NULL"
+      bigint reservation_id FK,UK "bigint NOT NULL"
+    }
+    reservations {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      varchar statut "character varying(255) NOT NULL"
+      bigint trajet_id FK "bigint NOT NULL"
+      bigint voyageur_id FK "bigint NOT NULL"
+      timestamp absence_declaree_le "timestamp(6) without time zone NULL"
+      varchar motif_absence "character varying(500) NULL"
+      bigint absence_admin_id FK "bigint NULL"
+    }
+    restrictions {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      date date_debut "date NULL"
+      date date_fin "date NOT NULL"
+      varchar motif "character varying(255) NOT NULL"
+      varchar source_evenement UK "character varying(255) NULL"
+      bigint voyageur_id FK "bigint NOT NULL"
+      timestamptz debut_suspension "timestamp with time zone NULL"
+      timestamptz fin_suspension "timestamp with time zone NULL"
+      bigint trajet_origine_id FK,UK "bigint NULL"
+      numeric montant_sanction "numeric(12,2) NULL"
+    }
+    trajets {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      timestamp date_annulation "timestamp(6) without time zone NULL"
+      timestamp date_conversion_public "timestamp(6) without time zone NULL"
+      timestamp date_debut "timestamp(6) without time zone NOT NULL"
+      timestamp date_fin "timestamp(6) without time zone NOT NULL"
+      integer nb_passagers_actuels "integer NOT NULL"
+      numeric prix_par_passager "numeric(19,2) NOT NULL"
+      numeric prix_total "numeric(19,2) NOT NULL"
+      boolean publication_automatique_autorisee "boolean NOT NULL"
+      varchar statut "character varying(255) NOT NULL"
+      varchar type_trajet "character varying(255) NOT NULL"
+      varchar ville_arrivee "character varying(255) NULL"
+      varchar ville_depart "character varying(255) NULL"
+      bigint chauffeur_id FK "bigint NOT NULL"
+      bigint vehicule_id FK "bigint NOT NULL"
+      bigint voyageur_organisateur_id FK "bigint NULL"
+      timestamp sanction_incomplet_imputee_le "timestamp without time zone NULL"
+      timestamp sanction_incomplet_payee_le "timestamp without time zone NULL"
+      bigint annule_par_voyageur_id "bigint NULL"
+    }
+    vehicules {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      boolean disponible "boolean NOT NULL"
+      varchar nom "character varying(255) NOT NULL"
+      numeric prix "numeric(19,2) NULL"
+      bigint agence_id FK "bigint NOT NULL"
+    }
+    voyageurs {
+      bigint id PK "bigint NOT NULL"
+      timestamp created_at "timestamp(6) without time zone NULL"
+      timestamp updated_at "timestamp(6) without time zone NULL"
+      varchar email "character varying(255) NULL"
+      varchar matricule UK "character varying(255) NOT NULL"
+      varchar nom "character varying(255) NOT NULL"
+      varchar password_hash "character varying(255) NULL"
+      boolean peut_proposer_trajet "boolean NOT NULL"
+      varchar prenom "character varying(255) NOT NULL"
+      numeric solde "numeric(19,2) NOT NULL"
+      varchar type_voyageur "character varying(255) NOT NULL"
+      bigint agence_id FK "bigint NULL"
     }
 ```
 
 Les FK nullable sont indiquées par `o|`. L'unicité partielle des demandes actives
 porte sur `(trajet_id,voyageur_id)` pour EN_ATTENTE/CONFIRMEE ; plusieurs anciennes
-réservations annulées restent possibles. Les noms opaques des contraintes et
-des séquences historiques sont conservés : le renommage de leurs tables/colonnes
-préserve les dépendances PostgreSQL. La clé de chaque table reste `id`.
+réservations annulées restent possibles. Les neuf séquences portent les noms des tables consolidées. Les contraintes actives peuvent conserver des noms attribués par Hibernate. La clé de chaque table reste `id`.
 Le montant SQL flottant historique n'est pas converti : les nouveaux calculs
 restent centralisés en BigDecimal dans les services, sans réécrire les encaissements.
 

@@ -46,7 +46,7 @@ public class VoyageurServiceImpl implements VoyageurService {
             throw new BusinessException("L'email existe déjà : " + voyageur.getEmail());
         }
         // Regle metier : un voyageur AGENCE doit etre rattache a une agence.
-        if (voyageur.getTypeVoyageur() == TypeVoyageur.LOCAL && voyageur.getAgence() == null) {
+        if (voyageur.getTypeVoyageur() == TypeVoyageur.AGENCE && voyageur.getAgence() == null) {
             throw new BusinessException("Un voyageur AGENCE doit être lié à une agence.");
         }
 
@@ -120,12 +120,12 @@ public class VoyageurServiceImpl implements VoyageurService {
     public Voyageur authenticate(String matricule, String password) {
         String normalizedMatricule = normalizeMatricule(matricule);
         Voyageur voyageur = voyageurRepository.findByMatriculeIgnoreCase(normalizedMatricule)
-                .orElseThrow(() -> new BusinessException("Identifiants invalides."));
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException("Identifiants invalides."));
 
         if (!StringUtils.hasText(password)
                 || !StringUtils.hasText(voyageur.getPasswordHash())
                 || !passwordEncoder.matches(password, voyageur.getPasswordHash())) {
-            throw new BusinessException("Identifiants invalides.");
+            throw new org.springframework.security.authentication.BadCredentialsException("Identifiants invalides.");
         }
 
         return voyageur;
@@ -157,8 +157,8 @@ public class VoyageurServiceImpl implements VoyageurService {
 
     private void validateMatricule(String matricule, TypeVoyageur type) {
         boolean valid = switch (type) {
-            case VIP -> matricule.matches("^[VG]\\d{4}$");
-            case LOCAL -> matricule.matches("^[LS]\\d{5}$");
+            case GLOBAL -> matricule.matches("^[VG]\\d{4}$");
+            case AGENCE -> matricule.matches("^[LS]\\d{5}$");
             case LIBRE  -> matricule.matches("^[FL]\\d{5}$");
         };
         // Regle metier : un matricule doit respecter le format du type de voyageur.

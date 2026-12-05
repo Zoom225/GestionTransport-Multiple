@@ -43,8 +43,8 @@ public class Trajet extends BaseEntity {
     @JoinColumn(name = "voyageur_organisateur_id")
     private Voyageur organisateur;
 
-    private LocalDateTime penaliteIncompletImputeeLe;
-    private LocalDateTime penaliteIncompletPayeeLe;
+    private LocalDateTime sanctionIncompletImputeeLe;
+    private LocalDateTime sanctionIncompletPayeeLe;
 
     public boolean estResponsable(Long voyageurId) {
         return organisateur != null ? organisateur.getId().equals(voyageurId)

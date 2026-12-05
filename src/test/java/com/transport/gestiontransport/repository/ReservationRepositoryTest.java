@@ -72,7 +72,7 @@ class ReservationRepositoryTest {
                 .nom("Martin")
                 .prenom("Lucas")
                 .email(matricule.toLowerCase() + "@example.com")
-                .typeVoyageur(TypeVoyageur.VIP)
+                .typeVoyageur(TypeVoyageur.GLOBAL)
                 .solde(new BigDecimal("0.00"))
                 .build();
     }

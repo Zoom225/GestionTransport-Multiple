@@ -63,12 +63,12 @@ class PaiementServiceTest {
 
         organisateur = Voyageur.builder()
                 .matricule("G1001").nom("Martin").prenom("Lucas")
-                .typeVoyageur(TypeVoyageur.VIP).solde(new BigDecimal("0.00")).build();
+                .typeVoyageur(TypeVoyageur.GLOBAL).solde(new BigDecimal("0.00")).build();
         organisateur.setId(1L);
 
         passager = Voyageur.builder()
                 .matricule("G1002").nom("Dupont").prenom("Julie")
-                .typeVoyageur(TypeVoyageur.VIP).solde(new BigDecimal("0.00")).build();
+                .typeVoyageur(TypeVoyageur.GLOBAL).solde(new BigDecimal("0.00")).build();
         passager.setId(2L);
 
         // Correction : Utiliser uniquement dateDebut et dateFin

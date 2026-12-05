@@ -47,8 +47,8 @@ public class TrajetMapper {
                 agence != null ? agence.getId() : null,
                 trajet.getChauffeur() != null ? trajet.getChauffeur().getId() : null,
                 trajet.getChauffeur() != null ? trajet.getChauffeur().getPrenom() + " " + trajet.getChauffeur().getNom() : null,
-                trajet.getPenaliteIncompletImputeeLe(),
-                trajet.getPenaliteIncompletPayeeLe()
+                trajet.getSanctionIncompletImputeeLe(),
+                trajet.getSanctionIncompletPayeeLe()
         );
     }
 }

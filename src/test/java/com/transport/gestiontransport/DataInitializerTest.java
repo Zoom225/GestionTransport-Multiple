@@ -71,23 +71,31 @@ class DataInitializerTest {
     @Test
     void demonstrationUtiliseLesTroisComptesTransportEtDesMotsDePasseDistinctsParRole() {
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5541/transport_demo_connexions");
-        when(passwordEncoder.encode("Admin1234!")).thenReturn("hash-admin");
-        when(passwordEncoder.encode("Voyage1234!")).thenReturn("hash-voyageur");
+        String adminFixture = "TestOnly-Admin-Placeholder";
+        String voyageurFixture = "TestOnly-Voyageur-Placeholder";
+        ReflectionTestUtils.setField(dataInitializer, "demoAdminPassword", adminFixture);
+        ReflectionTestUtils.setField(dataInitializer, "demoVoyageurPassword", voyageurFixture);
+        when(passwordEncoder.encode(adminFixture)).thenReturn("hash-admin");
+        when(passwordEncoder.encode(voyageurFixture)).thenReturn("hash-voyageur");
         when(agenceRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(vehiculeRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(voyageurRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(restrictionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         dataInitializer.run();
-        for (String email : new String[]{"admin@transp.com", "admin.lyon@transp.com", "admin.paris@transp.com"}) {
+        for (String email : new String[]{"admin@transport.com", "admin.lyon@transport.com", "admin.paris@transport.com"}) {
             verify(administrateurRepository).save(argThat(a -> email.equals(a.getEmail()) && "hash-admin".equals(a.getPasswordHash())));
         }
-        verify(voyageurRepository, times(5)).save(argThat(v -> "hash-voyageur".equals(v.getPasswordHash())));
+        verify(voyageurRepository, times(4)).save(argThat(v -> "hash-voyageur".equals(v.getPasswordHash())));
+        verify(voyageurRepository).save(argThat(v -> "G1001".equals(v.getMatricule()) && v.getTypeVoyageur() == com.transport.gestiontransport.entity.enums.TypeVoyageur.GLOBAL));
+        verify(voyageurRepository).save(argThat(v -> "S10001".equals(v.getMatricule()) && v.getTypeVoyageur() == com.transport.gestiontransport.entity.enums.TypeVoyageur.AGENCE));
+        verify(voyageurRepository).save(argThat(v -> "L10001".equals(v.getMatricule()) && v.getTypeVoyageur() == com.transport.gestiontransport.entity.enums.TypeVoyageur.LIBRE));
         verify(restrictionRepository).save(any());
     }
 
     @Test
     void demonstrationPenaliseOrganisateurF10002AvecChauffeurDistinctSansDette() {
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5542/transport_demo_coherence");
+        ReflectionTestUtils.setField(dataInitializer, "demoPassword", "TestOnly-Demonstration-Placeholder");
         when(passwordEncoder.encode(any())).thenReturn("hash-demo");
         when(agenceRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(vehiculeRepository.save(any())).thenAnswer(i -> i.getArgument(0));
@@ -97,15 +105,15 @@ class DataInitializerTest {
         var capteur = org.mockito.ArgumentCaptor.forClass(Trajet.class);
         verify(trajetRepository, times(9)).save(capteur.capture());
         var penalises = capteur.getAllValues().stream()
-                .filter(t -> t.getPenaliteIncompletImputeeLe() != null).toList();
+                .filter(t -> t.getSanctionIncompletImputeeLe() != null).toList();
         assertThat(penalises).hasSize(1);
         Trajet prive = penalises.getFirst();
         assertThat(prive.getOrganisateur()).isNotSameAs(prive.getChauffeur());
         assertThat(prive.getOrganisateur().getMatricule()).isEqualTo("F10002");
         assertThat(prive.getOrganisateur().getSolde()).isEqualByComparingTo("100.00");
-        assertThat(prive.getChauffeur().getMatricule()).isEqualTo("V1001");
+        assertThat(prive.getChauffeur().getMatricule()).isEqualTo("G1001");
         assertThat(prive.getChauffeur().getSolde()).isZero();
-        assertThat(prive.getPenaliteIncompletPayeeLe()).isNull();
+        assertThat(prive.getSanctionIncompletPayeeLe()).isNull();
         assertThat(prive.getTypeTrajet()).isEqualTo(com.transport.gestiontransport.entity.enums.TypeTrajet.PRIVE);
         assertThat(prive.getDateDebut()).isBefore(java.time.LocalDateTime.now());
         assertThat(capteur.getAllValues()).allSatisfy(t -> assertThat(t.getOrganisateur()).isNotNull());
@@ -131,9 +139,9 @@ class DataInitializerTest {
                 Administrateur.builder().email("admin@anciens-comptes.example.test").build(),
                 Administrateur.builder().email("admin.lyon@anciens-comptes.example.test").build(),
                 Administrateur.builder().email("admin.paris@anciens-comptes.example.test").build()));
-        Voyageur ancien = Voyageur.builder().matricule("G1001").typeVoyageur(com.transport.gestiontransport.entity.enums.TypeVoyageur.VIP).build();
+        Voyageur ancien = Voyageur.builder().matricule("G1001").typeVoyageur(com.transport.gestiontransport.entity.enums.TypeVoyageur.GLOBAL).build();
         ancien.setId(1L);
-        Voyageur nouveau = Voyageur.builder().matricule("V1001").typeVoyageur(com.transport.gestiontransport.entity.enums.TypeVoyageur.VIP).build();
+        Voyageur nouveau = Voyageur.builder().matricule("V1001").typeVoyageur(com.transport.gestiontransport.entity.enums.TypeVoyageur.GLOBAL).build();
         nouveau.setId(2L);
         when(voyageurRepository.findAll()).thenReturn(java.util.List.of(ancien, nouveau));
         assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class).hasMessageContaining("doublon");
@@ -148,7 +156,7 @@ class DataInitializerTest {
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://127.0.0.1:5541/transport_schema_copy_test");
         ReflectionTestUtils.setField(dataInitializer, "previousAdminDomain", "anciens-comptes.example.test");
         Administrateur global = Administrateur.builder().email("admin@anciens-comptes.example.test").build();
-        Administrateur lyon = Administrateur.builder().email("admin.lyon@transp.com").build();
+        Administrateur lyon = Administrateur.builder().email("admin.lyon@transport.com").build();
         Administrateur paris = Administrateur.builder().email("admin.paris@anciens-comptes.example.test").build();
         Administrateur autre = Administrateur.builder().email("admin@externe.example.test").build();
         when(administrateurRepository.findAll()).thenReturn(java.util.List.of(global, lyon, paris, autre));
@@ -157,9 +165,9 @@ class DataInitializerTest {
         ReflectionTestUtils.setField(dataInitializer, "previousAdminDomain", "");
         dataInitializer.run();
 
-        assertThat(global.getEmail()).isEqualTo("admin@transp.com");
-        assertThat(lyon.getEmail()).isEqualTo("admin.lyon@transp.com");
-        assertThat(paris.getEmail()).isEqualTo("admin.paris@transp.com");
+        assertThat(global.getEmail()).isEqualTo("admin@transport.com");
+        assertThat(lyon.getEmail()).isEqualTo("admin.lyon@transport.com");
+        assertThat(paris.getEmail()).isEqualTo("admin.paris@transport.com");
         assertThat(autre.getEmail()).isEqualTo("admin@externe.example.test");
         verify(administrateurRepository, times(2)).saveAllAndFlush(java.util.List.of(global, lyon, paris));
     }

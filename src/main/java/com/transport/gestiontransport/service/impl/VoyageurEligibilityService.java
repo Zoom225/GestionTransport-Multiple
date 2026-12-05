@@ -42,17 +42,17 @@ public class VoyageurEligibilityService {
         for (Restriction restriction : restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(id)) {
             Trajet trajet = restriction.getTrajetOrigine();
             Long trajetId = trajet == null ? null : trajet.getId();
-            LocalDateTime reglement = trajet == null ? null : trajet.getPenaliteIncompletPayeeLe();
+            LocalDateTime reglement = trajet == null ? null : trajet.getSanctionIncompletPayeeLe();
             if (trajetId != null) trajetsAvecSanction.add(trajetId);
             historique.add(new Sanction(restriction.getId(), trajetId, restriction.getMotif(),
-                    restriction.getDebutSuspension(), restriction.getFinSuspension(), restriction.getMontantPenalite(),
+                    restriction.getDebutSuspension(), restriction.getFinSuspension(), restriction.getMontantSanction(),
                     reglement != null, estActive(restriction), reglement));
         }
         // Historical penalties have a trip marker but no restriction linked to the trip.
-        for (Trajet trajet : trajets.findByOrganisateurIdAndPenaliteIncompletImputeeLeIsNotNullOrderByPenaliteIncompletImputeeLeDesc(id)) {
+        for (Trajet trajet : trajets.findByOrganisateurIdAndSanctionIncompletImputeeLeIsNotNullOrderBySanctionIncompletImputeeLeDesc(id)) {
             if (trajetsAvecSanction.contains(trajet.getId())) continue;
-            LocalDateTime reglement = trajet.getPenaliteIncompletPayeeLe();
-            historique.add(new Sanction(-trajet.getId(), trajet.getId(), "Pénalité historique pour trajet privé incomplet",
+            LocalDateTime reglement = trajet.getSanctionIncompletPayeeLe();
+            historique.add(new Sanction(-trajet.getId(), trajet.getId(), "Sanction historique pour trajet privé incomplet",
                     null, null, TrajetService.PRIX_TRAJET_EUROS, reglement != null, false, reglement));
         }
         return historique;
@@ -92,20 +92,20 @@ public class VoyageurEligibilityService {
             String message = impaye
                     ? "Votre compte est suspendu jusqu'au " + afficher(fin)
                             + " à la suite d'un trajet privé incomplet. Vous ne pouvez actuellement ni créer ni rejoindre un trajet."
-                    : "Votre pénalité de 100 € est réglée. Votre suspension reste toutefois active jusqu'au " + afficher(fin) + ".";
+                    : "Votre sanction de 100 € est réglée. Votre suspension reste toutefois active jusqu'au " + afficher(fin) + ".";
             return new Statut(false, true, fin, dette, "VOYAGEUR_SUSPENDU", message, debut, impaye, false, false, motif);
         }
         if (ancienneRestriction) return new Statut(false, true, null, dette, "VOYAGEUR_SUSPENDU",
                 "Vous avez une restriction active et ne pouvez pas créer ou rejoindre un trajet.",
                 null, impaye, false, false, "Restriction de participation");
         Instant derniereFin = derniere == null ? null : derniere.getFinSuspension();
-        if (impaye) return new Statut(false, false, derniereFin, dette, "PENALITE_IMPAYEE",
+        if (impaye) return new Statut(false, false, derniereFin, dette, "SANCTION_IMPAYEE",
                 derniere == null ? "Vous avez un solde impayé. Réglez-le avant de pouvoir participer."
                         : "Votre suspension est terminée. Vous devez régler votre solde dû avant de pouvoir participer à nouveau.",
                 debut, true, false, false, motif);
         return new Statut(true, false, derniereFin, dette, null,
                 derniere == null ? "Vous pouvez participer aux trajets."
-                        : "Votre suspension est terminée et votre pénalité est réglée. Vous pouvez à nouveau créer et rejoindre des trajets.",
+                        : "Votre suspension est terminée et votre sanction est réglée. Vous pouvez à nouveau créer et rejoindre des trajets.",
                 debut, false, Boolean.TRUE.equals(voyageur.getPeutProposerTrajet()), true, null);
     }
 

@@ -33,13 +33,16 @@ $sqlPath = "/tmp/transport-migration-$stamp.sql"
 $baseline = "issue1_validation_$stamp"
 $schema = "transport_schema_copy_$stamp"
 Docker-Checked @('exec',$container,'createdb','-U','transport_test',$baseline) | Out-Null
-$names = @('POSTGRES_BASELINE_URL','TRANSPORT_SCHEMA_URL','DB_USER','DB_PASSWORD')
+Docker-Checked @('cp','scripts/schema-transport.sql',"${container}:/tmp/test-schema-transport.sql") | Out-Null
+Docker-Checked @('exec',$container,'psql','-X','-U','transport_test','-d',$baseline,'-1','-f','/tmp/test-schema-transport.sql') | Out-Null
+$names = @('POSTGRES_BASELINE_URL','TRANSPORT_SCHEMA_URL','DB_USER','DB_PASSWORD','APP_SCHEDULING_ENABLED')
 $saved = @{}
 foreach ($name in $names) { $saved[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
 try {
     $env:POSTGRES_BASELINE_URL = "jdbc:postgresql://127.0.0.1:$port/$baseline"
     $env:DB_USER = 'transport_test'
     $env:DB_PASSWORD = 'transport_test_local_only'
+    $env:APP_SCHEDULING_ENABLED = 'false'
     & .\mvnw.cmd -B '-Dtest=PostgresBaselineTest' test
     if ($LASTEXITCODE -ne 0) { throw 'Tests PostgreSQL echoues ; preparation interrompue.' }
     Docker-Checked @('exec',$container,'pg_dump','-U','transport_test','-Fc','-f',$dumpPath,$baseline) | Out-Null

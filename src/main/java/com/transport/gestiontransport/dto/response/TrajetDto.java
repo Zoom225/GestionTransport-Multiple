@@ -28,8 +28,8 @@ public record TrajetDto(
         Long agenceId,
         Long chauffeurId,
         String chauffeurNom,
-        LocalDateTime penaliteImputeeLe,
-        LocalDateTime penalitePayeeLe
+        LocalDateTime sanctionImputeeLe,
+        LocalDateTime sanctionPayeeLe
 ) {
     // Backward-compatible constructor for historical trips and existing clients.
     public TrajetDto(Long id, Long vehiculeId, String vehiculeNom, String agenceNom,

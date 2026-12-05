@@ -42,23 +42,23 @@ class PenaliteOrganisateurTest {
     }
 
     @Test void factureCentEurosAOrganisateurSansEffacerDetteExistanteNiDebiterChauffeur() {
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         assertThat(organisateur.getSolde()).isEqualByComparingTo("125.00");
         assertThat(chauffeur.getSolde()).isZero();
-        assertThat(trajet.getPenaliteIncompletImputeeLe()).isNotNull();
+        assertThat(trajet.getSanctionIncompletImputeeLe()).isNotNull();
         verify(voyageurs, times(1)).save(organisateur);
     }
 
     @Test void sanctionAtomiqueContientOrigineMontantEtExactement168Heures() {
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         var capture = ArgumentCaptor.forClass(Restriction.class);
         verify(restrictionRepository).save(capture.capture());
         Restriction restriction = capture.getValue();
         assertThat(restriction.getVoyageur()).isSameAs(organisateur);
         assertThat(restriction.getTrajetOrigine()).isSameAs(trajet);
-        assertThat(restriction.getMontantPenalite()).isEqualByComparingTo("100.00");
+        assertThat(restriction.getMontantSanction()).isEqualByComparingTo("100.00");
         assertThat(java.time.Duration.between(restriction.getDebutSuspension(), restriction.getFinSuspension()))
                 .isEqualTo(java.time.Duration.ofHours(168));
         assertThat(restriction.getSourceEvenement()).isEqualTo("trajet-prive-incomplet:10");
@@ -66,47 +66,47 @@ class PenaliteOrganisateurTest {
 
     @Test void ancienTrajetSansOrganisateurNeDebiteJamaisLeChauffeur() {
         trajet.setOrganisateur(null);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         assertThat(chauffeur.getSolde()).isZero();
-        assertThat(trajet.getPenaliteIncompletImputeeLe()).isNull();
+        assertThat(trajet.getSanctionIncompletImputeeLe()).isNull();
         verifyNoInteractions(voyageurs);
     }
 
     @Test void paiementSimuleRetireCentEurosUneSeuleFoisSansEffacerAutreDette() {
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
-        service.payerPenalite(10L, organisateur.getId());
-        service.payerPenalite(10L, organisateur.getId());
+        service.imputerSanctionTrajetPriveIncomplet(10L);
+        service.payerSanction(10L, organisateur.getId());
+        service.payerSanction(10L, organisateur.getId());
         assertThat(organisateur.getSolde()).isEqualByComparingTo("25.00");
         assertThat(chauffeur.getSolde()).isZero();
-        assertThat(trajet.getPenaliteIncompletPayeeLe()).isNotNull();
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        assertThat(trajet.getSanctionIncompletPayeeLe()).isNotNull();
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         assertThat(organisateur.getSolde()).isEqualByComparingTo("25.00");
     }
 
     @Test void chauffeurNePeutPasPayerLaPenaliteDUnAutreVoyageur() {
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
-        assertThatThrownBy(() -> service.payerPenalite(10L, chauffeur.getId()))
+        service.imputerSanctionTrajetPriveIncomplet(10L);
+        assertThatThrownBy(() -> service.payerSanction(10L, chauffeur.getId()))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
         assertThat(organisateur.getSolde()).isEqualByComparingTo("125.00");
     }
 
     @Test void neFactureNiTrajetCompletNiPublicNiAnnuleNiTropTotNiPasseNiPublicationConsentante() {
         trajet.setNbPassagersActuels(4);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         trajet.setNbPassagersActuels(0);
         trajet.setTypeTrajet(TypeTrajet.PUBLIC);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         trajet.setTypeTrajet(TypeTrajet.PRIVE);
         trajet.setStatut(StatutTrajet.ANNULE);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         trajet.setStatut(StatutTrajet.PLANIFIE);
         trajet.setDateDebut(LocalDateTime.now().plusHours(25));
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         trajet.setDateDebut(LocalDateTime.now().minusHours(1));
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         trajet.setDateDebut(LocalDateTime.now().plusHours(12));
         trajet.setPublicationAutomatiqueAutorisee(true);
-        service.imputerPenaliteTrajetPriveIncomplet(10L);
+        service.imputerSanctionTrajetPriveIncomplet(10L);
         verifyNoInteractions(voyageurs);
     }
 }

@@ -141,7 +141,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .filter(t -> depart == null || t.getVilleDepart() == depart)
                 .filter(t -> arrivee == null || t.getVilleArrivee() == arrivee)
                 .filter(t -> date == null || t.getDateDebut().toLocalDate().equals(date))
-                .filter(t -> voyageur == null || voyageur.getTypeVoyageur() != TypeVoyageur.LOCAL
+                .filter(t -> voyageur == null || voyageur.getTypeVoyageur() != TypeVoyageur.AGENCE
                         || (voyageur.getAgence() != null && voyageur.getAgence().getId().equals(t.getVehicule().getAgence().getId())))
                 .map(trajetMapper::toTrajetDto).toList();
     }
@@ -193,7 +193,7 @@ public class TrajetServiceImpl implements TrajetService {
                 && !reservationRepository.existsByTrajetIdAndVoyageurId(trajetId, voyageur.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Ce trajet privé nécessite une invitation.");
         }
-        if (voyageur.getTypeVoyageur() == TypeVoyageur.LOCAL && (voyageur.getAgence() == null
+        if (voyageur.getTypeVoyageur() == TypeVoyageur.AGENCE && (voyageur.getAgence() == null
                 || !voyageur.getAgence().getId().equals(trajet.getVehicule().getAgence().getId()))) {
             throw new org.springframework.security.access.AccessDeniedException("Ce trajet se situe hors de votre zone autorisée.");
         }
@@ -270,18 +270,18 @@ public class TrajetServiceImpl implements TrajetService {
         trajets24h.stream()
                 .filter(t -> t.getTypeTrajet() == TypeTrajet.PRIVE && !t.isPublicationAutomatiqueAutorisee())
                 .filter(t -> t.getNbPassagersActuels() < Trajet.MAX_CLIENTS)
-                .forEach(t -> imputerPenaliteTrajetPriveIncomplet(t.getId()));
+                .forEach(t -> imputerSanctionTrajetPriveIncomplet(t.getId()));
     }
 
     @Override
     @Transactional
-    public void imputerPenaliteTrajetPriveIncomplet(Long trajetId) {
+    public void imputerSanctionTrajetPriveIncomplet(Long trajetId) {
         Trajet trajet = getTrajetEntityById(trajetId);
         entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(trajet);
         java.time.Instant instantSanction = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         LocalDateTime maintenant = LocalDateTime.ofInstant(instantSanction, java.time.ZoneId.systemDefault());
-        if (trajet.getOrganisateur() == null || trajet.getPenaliteIncompletImputeeLe() != null
+        if (trajet.getOrganisateur() == null || trajet.getSanctionIncompletImputeeLe() != null
                 || trajet.getTypeTrajet() != TypeTrajet.PRIVE || trajet.isPublicationAutomatiqueAutorisee()
                 || trajet.getStatut() != StatutTrajet.PLANIFIE || !trajet.getDateDebut().isAfter(maintenant)
                 || trajet.getDateDebut().isAfter(maintenant.plusHours(24))
@@ -297,26 +297,26 @@ public class TrajetServiceImpl implements TrajetService {
         restrictionRepository.save(Restriction.builder().voyageur(organisateur).trajetOrigine(trajet)
                 .sourceEvenement("trajet-prive-incomplet:" + trajetId)
                 .motif("Suspension automatique de 168 heures : trajet privé incomplet")
-                .montantPenalite(PRIX_TRAJET_EUROS)
+                .montantSanction(PRIX_TRAJET_EUROS)
                 .debutSuspension(instantSanction).finSuspension(finSuspension)
                 .dateDebut(java.time.LocalDate.ofInstant(instantSanction, java.time.ZoneOffset.UTC))
                 .dateFin(java.time.LocalDate.ofInstant(finSuspension, java.time.ZoneOffset.UTC)).build());
-        trajet.setPenaliteIncompletImputeeLe(maintenant);
+        trajet.setSanctionIncompletImputeeLe(maintenant);
         voyageurRepository.save(organisateur);
         trajetRepository.save(trajet);
     }
 
     @Override
     @Transactional
-    public void payerPenalite(Long trajetId, Long voyageurId) {
+    public void payerSanction(Long trajetId, Long voyageurId) {
         Trajet trajet = getTrajetEntityById(trajetId);
         entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(trajet);
         if (trajet.getOrganisateur() == null || !trajet.getOrganisateur().getId().equals(voyageurId)) {
-            throw new org.springframework.security.access.AccessDeniedException("Seul l'organisateur peut regler cette penalite.");
+            throw new org.springframework.security.access.AccessDeniedException("Seul l'organisateur peut regler cette sanction.");
         }
-        if (trajet.getPenaliteIncompletImputeeLe() == null) throw new BusinessException("Aucune penalite a regler.");
-        if (trajet.getPenaliteIncompletPayeeLe() != null) return;
+        if (trajet.getSanctionIncompletImputeeLe() == null) throw new BusinessException("Aucune sanction a regler.");
+        if (trajet.getSanctionIncompletPayeeLe() != null) return;
         Voyageur organisateur = voyageurRepository.findByIdForUpdate(voyageurId)
                 .orElseThrow(() -> new ResourceNotFoundException("Organisateur introuvable."));
         entityManager.refresh(organisateur);
@@ -324,7 +324,7 @@ public class TrajetServiceImpl implements TrajetService {
             throw new BusinessException("Solde incoherent : regularisation necessaire.");
         }
         organisateur.setSolde(organisateur.getSolde().subtract(PRIX_TRAJET_EUROS));
-        trajet.setPenaliteIncompletPayeeLe(LocalDateTime.ofInstant(clock.instant(), java.time.ZoneId.systemDefault()));
+        trajet.setSanctionIncompletPayeeLe(LocalDateTime.ofInstant(clock.instant(), java.time.ZoneId.systemDefault()));
         voyageurRepository.save(organisateur);
         trajetRepository.save(trajet);
     }
@@ -389,7 +389,7 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     private void validateAgenceAccessForOrganizer(Voyageur organisateur, Vehicule vehicule) {
-        if (organisateur.getTypeVoyageur() == TypeVoyageur.LOCAL) {
+        if (organisateur.getTypeVoyageur() == TypeVoyageur.AGENCE) {
             // Regle metier : un voyageur AGENCE ne peut creer un trajet que sur sa propre agence.
             if (organisateur.getAgence() == null || !organisateur.getAgence().getId().equals(vehicule.getAgence().getId())) {
                 throw new BusinessException("Un voyageur AGENCE ne peut créer un trajet que sur sa propre agence.");

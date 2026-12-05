@@ -38,5 +38,5 @@ public class Restriction extends BaseEntity {
     private Trajet trajetOrigine;
 
     @Column(precision = 12, scale = 2)
-    private java.math.BigDecimal montantPenalite;
+    private java.math.BigDecimal montantSanction;
 }

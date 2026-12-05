@@ -36,18 +36,18 @@ public class ReservationServiceImpl implements ReservationService {
     @Value("${transport.reservation.delai-paiement:PT30M}")
     private Duration delaiPaiement = Duration.ofMinutes(30);
 
-    @Value("${transport.penalites.annulation-tardive.active:false}") private boolean annulationTardiveActive;
-    @Value("${transport.penalites.annulation-tardive.seuil-heures:0}") private int seuilAnnulationHeures;
-    @Value("${transport.penalites.absence.active:false}") private boolean absenceActive;
-    @Value("${transport.penalites.chauffeur.active:false}") private boolean annulationChauffeurActive;
-    @Value("${transport.penalites.chauffeur.seuil-nombre:0}") private int seuilAnnulationsChauffeur;
-    @Value("${transport.penalites.chauffeur.fenetre-jours:0}") private int fenetreChauffeurJours;
+    @Value("${transport.sanctions.annulation-tardive.active:false}") private boolean annulationTardiveActive;
+    @Value("${transport.sanctions.annulation-tardive.seuil-heures:0}") private int seuilAnnulationHeures;
+    @Value("${transport.sanctions.absence.active:false}") private boolean absenceActive;
+    @Value("${transport.sanctions.chauffeur.active:false}") private boolean annulationChauffeurActive;
+    @Value("${transport.sanctions.chauffeur.seuil-nombre:0}") private int seuilAnnulationsChauffeur;
+    @Value("${transport.sanctions.chauffeur.fenetre-jours:0}") private int fenetreChauffeurJours;
 
     @jakarta.annotation.PostConstruct
     void verifierDelaiPaiement() {
         if ((annulationTardiveActive && seuilAnnulationHeures < 1)
                 || (annulationChauffeurActive && (seuilAnnulationsChauffeur < 1 || fenetreChauffeurJours < 1))) {
-            throw new IllegalStateException("Les seuils des pénalités activées doivent être explicitement configurés et positifs.");
+            throw new IllegalStateException("Les seuils des sanctions activées doivent être explicitement configurés et positifs.");
         }
         if (delaiPaiement.isZero() || delaiPaiement.isNegative()) {
             throw new IllegalStateException("Le délai de paiement doit être strictement positif.");
@@ -233,7 +233,7 @@ public class ReservationServiceImpl implements ReservationService {
      * - Autorisation : Seul l'organisateur responsable ou le chauffeur affecté peut annuler le trajet entier.
      * - Horaire : L'annulation est strictement interdite dès l'horaire de départ, même si le trajet est vide.
      * - Réservations : Toutes les réservations actives passent à ANNULEE et les paiements confirmés sont marqués REMBOURSE.
-     * - Dettes / pénalités : Aucune dette préexistante n'est supprimée ou modifiée.
+     * - Dettes / sanctions : Aucune dette préexistante n'est supprimée ou modifiée.
      * - Traçabilité : La date et l'identifiant de l'auteur de l'annulation sont enregistrés dans l'entité.
      */
     @Override
@@ -331,13 +331,13 @@ public class ReservationServiceImpl implements ReservationService {
             throw new BusinessException("Le trajet est déjà complet.");
         }
         if (!trajet.getDateDebut().isAfter(LocalDateTime.now())) throw new BusinessException("Le départ doit être futur.");
-        int maximum = switch (voyageur.getTypeVoyageur()) { case VIP -> 21; case LOCAL -> 14; case LIBRE -> 5; };
+        int maximum = switch (voyageur.getTypeVoyageur()) { case GLOBAL -> 21; case AGENCE -> 14; case LIBRE -> 5; };
         long jours = ChronoUnit.DAYS.between(LocalDate.now(), trajet.getDateDebut().toLocalDate());
         if (jours > maximum) throw new BusinessException("Ce profil ne peut réserver plus de " + maximum + " jours à l'avance.");
         Agence agence = trajet.getVehicule().getAgence() != null ? trajet.getVehicule().getAgence() : trajet.getChauffeur().getAgence();
-        if (voyageur.getTypeVoyageur() == TypeVoyageur.LOCAL && (voyageur.getAgence() == null || agence == null
+        if (voyageur.getTypeVoyageur() == TypeVoyageur.AGENCE && (voyageur.getAgence() == null || agence == null
                 || !voyageur.getAgence().getId().equals(agence.getId()))) {
-            throw new BusinessException("Un voyageur LOCAL ne peut réserver que dans son agence autorisée.");
+            throw new BusinessException("Un voyageur AGENCE ne peut réserver que dans son agence autorisée.");
         }
     }
 

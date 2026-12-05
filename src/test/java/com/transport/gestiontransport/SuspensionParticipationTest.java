@@ -70,15 +70,15 @@ class SuspensionParticipationTest {
     }
     Voyageur voyageur() {
         return voyageurs.saveAndFlush(Voyageur.builder().matricule(UUID.randomUUID().toString())
-                .nom("Test").prenom("Participation").typeVoyageur(TypeVoyageur.VIP).solde(new BigDecimal("0.00")).peutProposerTrajet(true).build());
+                .nom("Test").prenom("Participation").typeVoyageur(TypeVoyageur.GLOBAL).solde(new BigDecimal("0.00")).peutProposerTrajet(true).build());
     }
     Trajet trajet(Voyageur organisateur, TypeTrajet type, LocalDateTime depart) {
         return trajets.saveAndFlush(Trajet.builder().organisateur(organisateur).chauffeur(chauffeur).vehicule(voiture)
                 .typeTrajet(type).statut(StatutTrajet.PLANIFIE).villeDepart(VilleBelge.MONS).villeArrivee(VilleBelge.BRUXELLES)
                 .dateDebut(depart).dateFin(depart.plusMinutes(90)).nbPassagersActuels(0).prixParPassager(new BigDecimal("25.00")).prixTotal(new BigDecimal("100.00")).build());
     }
-    void sanctionner() { trajetService.imputerPenaliteTrajetPriveIncomplet(prive.getId()); }
-    void regler() { trajetService.payerPenalite(prive.getId(), client.getId()); }
+    void sanctionner() { trajetService.imputerSanctionTrajetPriveIncomplet(prive.getId()); }
+    void regler() { trajetService.payerSanction(prive.getId(), client.getId()); }
     Restriction sanction() { return restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId()).getFirst(); }
     CreateTrajetRequest demandeCreation(String type) {
         return new CreateTrajetRequest(voiture.getId(), LocalDateTime.now().plusDays(10).withHour(10), type,
@@ -87,14 +87,14 @@ class SuspensionParticipationTest {
 
     @Test
     void jwtAuthentifieLeVoyageurEtDistingueLesRefus() throws Exception {
-        String tokenVoyageur = jwtConfig.generateToken(client.getMatricule(), "VIP");
+        String tokenVoyageur = jwtConfig.generateToken(client.getMatricule(), TypeVoyageur.GLOBAL.name());
         mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer " + tokenVoyageur))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/trajets").header("Authorization", "Bearer " + tokenVoyageur))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer format-invalide"))
                 .andExpect(status().isUnauthorized());
-        String tokenRoleIncoherent = jwtConfig.generateToken(client.getMatricule(), "LOCAL");
+        String tokenRoleIncoherent = jwtConfig.generateToken(client.getMatricule(), TypeVoyageur.AGENCE.name());
         mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer " + tokenRoleIncoherent))
                 .andExpect(status().isUnauthorized());
     }
@@ -105,7 +105,7 @@ class SuspensionParticipationTest {
         assertThat(r.getDebutSuspension()).isEqualTo(debut);
         assertThat(r.getFinSuspension()).isEqualTo(debut.plus(Duration.ofHours(168)));
         assertThat(r.getTrajetOrigine().getId()).isEqualTo(prive.getId());
-        assertThat(r.getMontantPenalite()).isEqualByComparingTo("100.00");
+        assertThat(r.getMontantSanction()).isEqualByComparingTo("100.00");
     }
     @Test void T03_creationPriveeRefusee() {
         sanctionner(); assertThatThrownBy(() -> trajetService.createTrajet(demandeCreation("PRIVE"), client.getMatricule())).hasMessageContaining("suspendu");
@@ -145,7 +145,7 @@ class SuspensionParticipationTest {
     }
     @Test void T09_expirationAvecDetteBloque() {
         sanctionner(); clock.instant = debut.plus(Duration.ofHours(168));
-        assertThat(eligibility.statut(client.getId()).code()).isEqualTo("PENALITE_IMPAYEE");
+        assertThat(eligibility.statut(client.getId()).code()).isEqualTo("SANCTION_IMPAYEE");
     }
     @Test void T10_expirationAvecDetteRegleeAutoriseSansRedemarrage() {
         sanctionner(); regler(); clock.instant = debut.plus(Duration.ofHours(168));
@@ -166,7 +166,7 @@ class SuspensionParticipationTest {
     @Test void T13_deuxSanctionsConserventHistoriqueEtFinLaPlusTardive() {
         sanctionner(); clock.instant = debut.plusSeconds(3600);
         Trajet second = trajet(client, TypeTrajet.PRIVE, LocalDateTime.now().plusHours(13));
-        trajetService.imputerPenaliteTrajetPriveIncomplet(second.getId());
+        trajetService.imputerSanctionTrajetPriveIncomplet(second.getId());
         assertThat(restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId())).hasSize(2);
         assertThat(eligibility.statut(client.getId()).finSuspension()).isEqualTo(clock.instant.plus(Duration.ofHours(168)));
         assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("200.00");
@@ -174,7 +174,7 @@ class SuspensionParticipationTest {
     @Test void T14_messageFrancaisEtCodeStables() {
         sanctionner(); regler();
         assertThat(eligibility.statut(client.getId()).code()).isEqualTo("VOYAGEUR_SUSPENDU");
-        assertThat(eligibility.statut(client.getId()).message()).contains("pénalité de 100 € est réglée", "suspension reste toutefois active", "jusqu'au");
+        assertThat(eligibility.statut(client.getId()).message()).contains("sanction de 100 € est réglée", "suspension reste toutefois active", "jusqu'au");
     }
     @Test void T15_consultationEtReglementAccessibles() throws Exception {
         sanctionner();
@@ -192,11 +192,11 @@ class SuspensionParticipationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].trajetId").value(prive.getId()))
                 .andExpect(jsonPath("$[0].motif").value("Suspension automatique de 168 heures : trajet privé incomplet"));
-        mvc.perform(post("/api/trajets/" + prive.getId() + "/penalite/pay").with(user(client.getMatricule()).roles("VOYAGEUR")))
+        mvc.perform(post("/api/trajets/" + prive.getId() + "/sanction/pay").with(user(client.getMatricule()).roles("VOYAGEUR")))
                 .andExpect(status().isNoContent());
         assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isZero();
         assertThat(eligibility.statut(client.getId()).suspensionActive()).isTrue();
-        mvc.perform(post("/api/trajets/" + prive.getId() + "/penalite/pay").with(user(client.getMatricule()).roles("VOYAGEUR")))
+        mvc.perform(post("/api/trajets/" + prive.getId() + "/sanction/pay").with(user(client.getMatricule()).roles("VOYAGEUR")))
                 .andExpect(status().isNoContent());
         clock.instant = debut.plus(Duration.ofHours(168));
         mvc.perform(get("/api/voyageurs/me").with(user(client.getMatricule()).roles("VOYAGEUR")))
@@ -206,7 +206,7 @@ class SuspensionParticipationTest {
     }
     @Test void T18_paiementHTTPReserveAuProprietaireEtHistoriquePrive() throws Exception {
         sanctionner(); Voyageur autre = voyageur();
-        String url = "/api/trajets/" + prive.getId() + "/penalite/pay";
+        String url = "/api/trajets/" + prive.getId() + "/sanction/pay";
         mvc.perform(post(url).with(user(autre.getMatricule()).roles("VOYAGEUR"))).andExpect(status().isForbidden());
         mvc.perform(post(url).with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         mvc.perform(post(url)).andExpect(status().isUnauthorized());
@@ -246,8 +246,8 @@ class SuspensionParticipationTest {
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VOYAGEUR_SUSPENDU"));
         }
         var organisateur = voyageur();
-        Trajet autreMatch = trajet(organisateur, TypeTrajet.PRIVE, LocalDateTime.now().plusDays(12));
-        String invitation = json.writeValueAsString(Map.of("trajetId", autreMatch.getId(),
+        Trajet autreTrajet = trajet(organisateur, TypeTrajet.PRIVE, LocalDateTime.now().plusDays(12));
+        String invitation = json.writeValueAsString(Map.of("trajetId", autreTrajet.getId(),
                 "inviteeMatricules", List.of(organisateurScenario.getMatricule())));
         for (Voyageur auteur : List.of(organisateur, chauffeur)) {
             mvc.perform(post("/api/reservations/private-invites").with(user(auteur.getMatricule()).roles("VOYAGEUR"))
@@ -257,7 +257,7 @@ class SuspensionParticipationTest {
         mvc.perform(post("/api/reservations/private-invites").with(user(voyageur().getMatricule()).roles("VOYAGEUR"))
                 .contentType("application/json").content(invitation)).andExpect(status().isForbidden());
 
-        mvc.perform(post("/api/trajets/" + trajetCree.id() + "/penalite/pay").with(principal))
+        mvc.perform(post("/api/trajets/" + trajetCree.id() + "/sanction/pay").with(principal))
                 .andExpect(status().isNoContent());
         String inscription = json.writeValueAsString(Map.of("trajetId", publicTrajet.getId(), "voyageurId", organisateurScenario.getId()));
         mvc.perform(post("/api/reservations").with(principal).contentType("application/json").content(inscription))

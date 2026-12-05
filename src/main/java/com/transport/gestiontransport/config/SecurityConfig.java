@@ -38,7 +38,11 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        // Avoid a second secured servlet dispatch to /error for a forbidden request.
+                        .accessDeniedHandler((request, response, denied) ->
+                                response.setStatus(HttpStatus.FORBIDDEN.value())))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(SWAGGER_WHITELIST).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
@@ -50,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/trajets/public", "/api/trajets/villes").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/trajets").hasAnyRole("VOYAGEUR", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/trajets/*/penalite/pay").hasRole("VOYAGEUR")
+                        .requestMatchers(HttpMethod.POST, "/api/trajets/*/sanction/pay").hasRole("VOYAGEUR")
                         .requestMatchers(HttpMethod.GET, "/api/trajets/organisateur/**").hasRole("VOYAGEUR")
                         .requestMatchers(HttpMethod.GET, "/api/trajets").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/trajets/agence/**").hasRole("ADMIN")
