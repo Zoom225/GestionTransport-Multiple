@@ -67,7 +67,7 @@ flowchart LR
 | --- | --- |
 | Frontend | Angular 21.2.26, Angular CLI 21.2.30, Angular Material 21.2.14, Tailwind CSS 3.4.19 |
 | Langage et tests frontend | TypeScript 5.9.3, RxJS 7.8.2, Vitest 4.1.12 |
-| Backend | Java 21, Spring Boot 3.5.16, Spring Security 6.5.11, Spring Data JPA, Hibernate |
+| Backend | Java 21, Spring Boot 3.5.16, Spring Security 6.5.11, Spring Data JPA 3.5.13, Hibernate 6.6.53.Final |
 | Authentification et API | JWT avec JJWT 0.12.5, BCrypt, Springdoc OpenAPI 2.8.8 |
 | Persistance et outillage | PostgreSQL 15, Docker Compose, Maven Wrapper 3.9.16, Node.js 24 en CI, npm |
 
