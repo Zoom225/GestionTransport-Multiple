@@ -160,7 +160,7 @@ docker compose ps postgres
 | `DB_URL` | URL JDBC. Configuration locale : `jdbc:postgresql://localhost:5440/transportService` |
 | `DB_USER` | Rôle PostgreSQL local : `transport` |
 | `DB_PASSWORD` | Mot de passe local PostgreSQL fourni par l’environnement |
-| `JWT_SECRET` | Clé privée de signature. Pour ce projet, fournir une valeur Base64 issue d’au moins 32 octets aléatoires |
+| `JWT_SECRET` | Secret HMAC utilisé comme texte UTF-8. Exige au moins 32 octets et 16 caractères distincts. Une valeur aléatoire encodée en Base64 convient |
 | `DEMO_DATA_ENABLED` | Activation explicite de l’initialisation de démonstration isolée |
 | `DEMO_ADMIN_PASSWORD`, `DEMO_VOYAGEUR_PASSWORD` | Paramètres locaux pour le peuplement initial isolé |
 | `APP_SCHEDULING_ENABLED` | Active ou suspend les tâches planifiées de l’application |
@@ -251,7 +251,7 @@ Le backend assemblé a démarré sur la copie migrée avec `ddl-auto=validate`. 
 | --- | --- |
 | Docker Compose refuse de démarrer | Vérifier Docker Desktop, le service `postgres`, le nom du volume externe et l’occupation de 5440 |
 | Hibernate refuse le schéma | Vérifier la base ciblée et la compatibilité de ses tables et types avec la révision démarrée |
-| Démarrage ou signature JWT en erreur | Vérifier la présence de `JWT_SECRET`, son format et la longueur de la clé décodée |
+| Démarrage ou signature JWT en erreur | Vérifier la présence de `JWT_SECRET`, ses 32 octets UTF-8 minimum et ses 16 caractères distincts |
 | HTTP 400 à la connexion | Vérifier les champs attendus et les contraintes de validation |
 | HTTP 401 à la connexion | Vérifier l’identifiant saisi et le mot de passe, puis utiliser le mode `-VerifyOnly` pour les comptes de démonstration |
 | HTTP 403 sur une route protégée | Vérifier le rôle, l’agence et le périmètre de la ressource |
@@ -498,7 +498,7 @@ npm.cmd start
 | `scripts/reset-demo-passwords.ps1` | Outil interne de réinitialisation transactionnelle, avec sauvegarde obligatoire, `-VoyageursOnly` et option `-IncludePenalise`. Saisies masquées et cible locale contrôlée. Préférer la commande de référence. |
 | `scripts/verify-login.ps1` | Vérification BCrypt et HTTP, `-AllDemoAccounts` parcourt les cinq comptes. Nécessite DB_PASSWORD et les serveurs démarrés. |
 | `scripts/valider-schema-transport.ps1` | Validation sur copie, avec `-BackupFile <chemin> -DatabaseUser <role>` ou `-SourceContainer <nom> -SourceDatabase <base> -DatabaseUser <role>`. Docker requis. |
-| `scripts/configure-intellij-validation.ps1` | Prépare les paramètres de validation IntelliJ, voir les paramètres déclarés dans son code. |
+| `scripts/configure-intellij-validation.ps1` | Prépare les paramètres de validation IntelliJ. `-Database transport_schema_copy_<suffixe>` obligatoire, `-Port` (5541 par défaut), `-DatabaseUser` (transport par défaut). |
 | `scripts/configure-intellij-jwt.ps1` | Configure localement la clé JWT IntelliJ. Lancer dans un environnement privé et examiner les paramètres du script. |
 
 `start-local.ps1` et `commandes.ps1` ne sont pas présents sur cette version de master. Le démarrage en trois terminaux et la configuration IntelliJ ci-dessus constituent les chemins documentés.
