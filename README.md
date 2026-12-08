@@ -592,7 +592,7 @@ Pour une mise à jour locale, créer un nouvel arbre de travail Git depuis la br
 | Docker indisponible | Docker Desktop arrêté | Démarrer Docker Desktop puis vérifier `docker ps` |
 | Port 5440 occupé | Instance PostgreSQL existante | Identifier le processus ou conteneur, conserver le volume de référence |
 | Port 8080 occupé | Backend déjà démarré | Utiliser l’instance active ou un port local distinct |
-| Port 4200 occupé | Angular déjà démarré | Identifier le terminal actif avant un second lancement |
+| Port 4200 occupé | Angular déjà démarré | Réutiliser `http://localhost:4200` ; un second serveur sur un port aléatoire nécessite une origine CORS explicitement autorisée |
 | PostgreSQL inaccessible | Conteneur arrêté ou port incorrect | `docker compose ps`, journaux et `pg_isready` |
 | Mot de passe PostgreSQL incorrect | Variable différente du volume existant | Retrouver la configuration locale, tester dans le client SQL |
 | JWT_SECRET absent | Environnement JVM incomplet | Définir la clé localement avant lancement |
@@ -600,6 +600,7 @@ Pour une mise à jour locale, créer un nouvel arbre de travail Git depuis la br
 | HTTP 400 | DTO invalide | Vérifier les champs et contraintes |
 | HTTP 401 | Identifiants refusés ou JWT invalide | Vérifier la connexion ou renouveler la session |
 | HTTP 403 | Rôle ou périmètre insuffisant | Vérifier l’agence et les droits de la ressource |
+| HTTP 403 à la connexion avec `Invalid CORS request` | Frontend ouvert sur un autre port, par exemple `56660` | Ouvrir `http://localhost:4200/admin/login` ou `http://localhost:4200/voyageur` ; les origines locales configurées par défaut utilisent le port `4200` |
 | HTTP 404 | Route inexistante | Comparer avec OpenAPI et les routes Angular |
 | CORS | Origine non autorisée | Utiliser le proxy local ou configurer les origines du profil production |
 | Proxy inaccessible | Backend arrêté ou mauvaise cible | Vérifier 8080 et `proxy.conf.json` |
