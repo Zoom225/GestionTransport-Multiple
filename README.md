@@ -10,8 +10,56 @@ Application full-stack développée dans le cadre d’un travail de fin d’étu
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
 ![PostgreSQL 15](https://img.shields.io/badge/PostgreSQL-15-4169E1)
 
+## Commandes directes : Docker, backend et frontend
+
+Exécuter ces commandes dans PowerShell, à la racine du dépôt, avec Java 21, Node.js 24 et Docker Desktop démarré. Configurer d’abord le volume PostgreSQL et les variables `DB_PASSWORD` et `JWT_SECRET` comme indiqué dans [l’installation locale](#5-installation-locale-sous-windows). Chaque terminal possède son propre environnement ; le fichier `.env` de Docker Compose ne fournit pas les variables au backend lancé avec Maven.
+
+### Docker : démarrer PostgreSQL et construire l’image backend
+
+```powershell
+docker compose pull postgres
+docker compose up -d postgres
+docker compose ps postgres
+docker build --tag gestiontransport:local .
+```
+
+Compose démarre PostgreSQL sur `localhost:5440`. La commande `docker build` compile le backend dans une image Java 21 nommée `gestiontransport:local` ; elle ne démarre pas le serveur. Le frontend se compile séparément avec npm.
+
+### Backend : compiler, créer le JAR et démarrer Spring Boot
+
+Dans un terminal à la racine, avec les variables de connexion et JWT configurées :
+
+```powershell
+.\mvnw.cmd clean package
+.\mvnw.cmd spring-boot:run
+```
+
+`clean package` compile Java, exécute les tests disponibles et produit `target/gestiontransport-multiple-0.0.1-SNAPSHOT.jar`. Pour compiler uniquement : `.\mvnw.cmd clean compile`. Pour exécuter également les 20 tests PostgreSQL conditionnels, utiliser `.\scripts\test-all.ps1` avec Docker démarré.
+
+### Frontend : installer, compiler et démarrer Angular
+
+Dans un autre terminal ouvert à la racine :
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd run start:4200
+```
+
+La compilation produit `frontend/dist/frontend/browser`. Le serveur de développement Angular utilise le proxy local vers le backend.
+
+| Accès après démarrage | URL |
+| --- | --- |
+| Frontend Angular | [http://localhost:4200](http://localhost:4200) |
+| Backend Spring Boot | [http://localhost:8080](http://localhost:8080) |
+| Swagger UI | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) |
+| Description OpenAPI JSON | [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs) |
+| Santé du backend | [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) |
+
 ## Sommaire
 
+- [Commandes directes : Docker, backend et frontend](#commandes-directes--docker-backend-et-frontend)
 - [1. Présentation et objectifs](#1-présentation-et-objectifs)
 - [2. Fonctionnalités et règles métier](#2-fonctionnalités-et-règles-métier)
 - [3. Architecture et technologies](#3-architecture-et-technologies)
@@ -196,7 +244,7 @@ npm.cmd run start:4200
 | Portail voyageur | http://localhost:4200/voyageur |
 | Portail administrateur | http://localhost:4200/admin/login |
 | API Spring Boot | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Swagger UI | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) |
 | OpenAPI JSON | http://localhost:8080/v3/api-docs |
 
 Le [proxy Angular](frontend/proxy.conf.json) achemine `/api` vers `localhost:8080`. Le message « Angular is running in development mode » est attendu lors d’un lancement local.
@@ -205,15 +253,36 @@ Le [proxy Angular](frontend/proxy.conf.json) achemine `/api` vers `localhost:808
 
 Le voyageur envoie son matricule à `POST /api/voyageurs/login`. L’administrateur envoie son adresse e-mail à `POST /api/auth/login`. Le serveur compare le mot de passe à son empreinte BCrypt puis émet un JWT signé. Angular conserve la session et transmet le jeton aux routes protégées. Le backend contrôle les droits, notamment le rattachement à une agence.
 
+### Mots de passe choisis pour la démonstration
+
+| Comptes retenus pour la présentation | Mot de passe de démonstration | Variable à configurer |
+| --- | --- | --- |
+| Administrateurs : `admin@transport.com`, `admin.lyon@transport.com` | `Admin1234!` | `DEMO_ADMIN_PASSWORD` |
+| Voyageurs : `G1001`, `S10001`, `L10001`, `F10002` | `Voyageur1234!` | `DEMO_VOYAGEUR_PASSWORD` |
+
+Dans le terminal qui lancera le backend sur une **base de démonstration isolée et vide** :
+
+```powershell
+$env:DEMO_ADMIN_PASSWORD = 'Admin1234!'
+$env:DEMO_VOYAGEUR_PASSWORD = 'Voyageur1234!'
+```
+
+L'initialisation nécessite le profil `dev` et `DEMO_DATA_ENABLED=true`. Laisser `DEMO_PASSWORD` non définie : cette variable commune remplacerait les deux valeurs ci-dessus. Ces mots de passe sont publics et réservés à la démonstration. Les ajouter à la documentation ou à l'environnement ne réinitialise pas les comptes déjà présents ; leurs mots de passe actuels restent stockés sous forme de hachages BCrypt.
+
+### Les six comptes de la présentation
+
 | Identifiant validé sur la base de démonstration locale | Profil |
 | --- | --- |
 | `G1001` | Voyageur GLOBAL |
 | `S10001` | Voyageur AGENCE |
 | `L10001` | Voyageur LIBRE |
+| `F10002` | Voyageur LIBRE pénalisé — solde impayé de 100 € |
 | `admin@transport.com` | Administrateur GLOBAL |
 | `admin.lyon@transport.com` | Administrateur AGENCE |
 
-`admin.paris@transport.com` existe comme administrateur AGENCE dans la base locale observée. Il est hors périmètre de la réinitialisation et des cinq connexions testées.
+Ces six comptes constituent le parcours de démonstration. `F10002` est conservé pour présenter le cas d'un voyageur pénalisé : son solde impayé de 100 € et son historique de restriction sont préservés. Une restriction datée peut être expirée ; le solde impayé reste distinct de la période de suspension.
+
+Le 8 décembre 2026, les mots de passe ci-dessus ont été appliqués aux comptes locaux présentés, puis les six connexions ont été vérifiées sur le backend (`8080`) et via le proxy Angular (`4200`) : HTTP 200 avec le bon mot de passe, HTTP 401 avec un mauvais mot de passe et contrôle des accès selon le rôle.
 
 Dans le terminal PowerShell d’IntelliJ, à la racine du projet :
 
@@ -456,6 +525,7 @@ npm.cmd start
 | --- | --- | --- |
 | Démarrer PostgreSQL | Racine | `docker compose up -d postgres` |
 | Vérifier Docker | Racine | `docker compose ps` |
+| Construire l’image Docker du backend | Racine | `docker build --tag gestiontransport:local .` |
 | Compiler le backend | Racine | `.\mvnw.cmd clean compile` |
 | Tester le backend | Racine | `.\mvnw.cmd test` |
 | Construire le backend | Racine | `.\mvnw.cmd clean package` |

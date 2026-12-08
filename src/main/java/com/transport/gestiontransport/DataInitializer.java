@@ -33,6 +33,13 @@ import java.util.Map;
  * | admin.lyon@transport.com  | Administrateur AGENCE   | DEMO_ADMIN_PASSWORD          |
  * | admin.paris@transport.com | Administrateur AGENCE   | DEMO_ADMIN_PASSWORD          |
  * </pre>
+ * Mots de passe publics choisis pour une nouvelle base de démonstration vide :
+ * <pre>
+ * DEMO_ADMIN_PASSWORD=Admin1234!
+ * DEMO_VOYAGEUR_PASSWORD=Voyageur1234!
+ * </pre>
+ * Ces valeurs doivent être fournies par l'environnement, sans DEMO_PASSWORD.
+ * Les documenter ne modifie pas les mots de passe des comptes existants.
  * F10002 possède un solde débiteur de 100 € et une restriction de sept jours.
  * DEMO_PASSWORD, lorsqu'il est défini, remplace les mots de passe par catégorie.
  * Ces valeurs de démonstration peuvent différer de celles de la base métier.
