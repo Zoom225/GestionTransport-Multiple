@@ -10,6 +10,41 @@ Application full-stack développée dans le cadre d’un travail de fin d’étu
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
 ![PostgreSQL 15](https://img.shields.io/badge/PostgreSQL-15-4169E1)
 
+## Démonstration rapide du projet TFE
+
+Préparer Docker Desktop, Java 21 (via JAVA_HOME), Node.js 24 et npm. Exécuter les commandes dans PowerShell à la racine du dépôt.
+
+~~~powershell
+.\demo.ps1 Prepare
+.\demo.ps1 Start
+.\demo.ps1 Test
+.\demo.ps1 Open -Identifiants
+~~~
+
+Start peut aussi préparer un volume neuf. Le lanceur utilise PostgreSQL sur 127.0.0.1:5544 avec le volume dédié gestiontransport-tfe_postgres-demo. Les données sont fictives et la base métier transportService reste accessible séparément sur 5440. Les mots de passe générés sont protégés par le compte Windows qui a lancé Prepare.
+
+| Écran | Adresse |
+| --- | --- |
+| Accueil et recherche de trajets | [http://localhost:4200](http://localhost:4200) |
+| Espace voyageur | [http://localhost:4200/voyageur](http://localhost:4200/voyageur) |
+| Espace administrateur | [http://localhost:4200/admin/login](http://localhost:4200/admin/login) |
+| Swagger | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) |
+
+| Action | Commande PowerShell |
+| --- | --- |
+| Voir les services | `.\demo.ps1 Status` |
+| Arrêter les services du lanceur | `.\demo.ps1 Stop` |
+| Sauvegarder l’état après l’arrêt | `.\demo.ps1 Backup` |
+| Restaurer un état après l’arrêt | `.\demo.ps1 Restore -BackupFile <chemin-du-dump>` |
+| Préparer un nouveau jeu après l’arrêt | `.\demo.ps1 Reset` puis confirmer |
+| Répéter les parcours avec écritures | `.\demo.ps1 Test -Parcours` sur un jeu fraîchement préparé |
+
+Si un port est occupé, Start indique le PID du serveur concerné. Arrêter ce serveur depuis son lanceur avant de reprendre. Ouvrir Angular sur 4200 pour conserver l’origine CORS prévue.
+
+Prepare initialise les dates en heure de Bruxelles. Reset crée un nouveau jeu et recalcule les dates et le délai des réservations en attente. Restore conserve exactement les dates de la sauvegarde. Le délai de paiement reste de 30 minutes même quand les tâches planifiées sont suspendues. Pour la présentation, préparer le jeu avec Reset, lancer Start, puis exécuter Test sans -Parcours pour conserver le paiement à montrer. Le scénario expiré et le remboursement simulé restent visibles dans les historiques.
+
+Les six comptes, la répétition et les résultats attendus sont décrits dans le [guide de démonstration TFE](docs/demo/guide-demonstration-tfe.md).
+
 ## Commandes directes : Docker, backend et frontend
 
 Exécuter ces commandes dans PowerShell, à la racine du dépôt, avec Java 21, Node.js 24 et Docker Desktop démarré. Configurer d’abord le volume PostgreSQL et les variables `DB_PASSWORD` et `JWT_SECRET` comme indiqué dans [l’installation locale](#5-installation-locale-sous-windows). Chaque terminal possède son propre environnement ; le fichier `.env` de Docker Compose ne fournit pas les variables au backend lancé avec Maven.
@@ -59,6 +94,7 @@ La compilation produit `frontend/dist/frontend/browser`. Le serveur de développ
 
 ## Sommaire
 
+- [Démonstration rapide du projet TFE](#démonstration-rapide-du-projet-tfe)
 - [Commandes directes : Docker, backend et frontend](#commandes-directes--docker-backend-et-frontend)
 - [1. Présentation et objectifs](#1-présentation-et-objectifs)
 - [2. Fonctionnalités et règles métier](#2-fonctionnalités-et-règles-métier)
@@ -253,21 +289,7 @@ Le [proxy Angular](frontend/proxy.conf.json) achemine `/api` vers `localhost:808
 
 Le voyageur envoie son matricule à `POST /api/voyageurs/login`. L’administrateur envoie son adresse e-mail à `POST /api/auth/login`. Le serveur compare le mot de passe à son empreinte BCrypt puis émet un JWT signé. Angular conserve la session et transmet le jeton aux routes protégées. Le backend contrôle les droits, notamment le rattachement à une agence.
 
-### Mots de passe choisis pour la démonstration
-
-| Comptes retenus pour la présentation | Mot de passe de démonstration | Variable à configurer |
-| --- | --- | --- |
-| Administrateurs : `admin@transport.com`, `admin.lyon@transport.com` | `Admin1234!` | `DEMO_ADMIN_PASSWORD` |
-| Voyageurs : `G1001`, `S10001`, `L10001`, `F10002` | `Voyageur1234!` | `DEMO_VOYAGEUR_PASSWORD` |
-
-Dans le terminal qui lancera le backend sur une **base de démonstration isolée et vide** :
-
-```powershell
-$env:DEMO_ADMIN_PASSWORD = 'Admin1234!'
-$env:DEMO_VOYAGEUR_PASSWORD = 'Voyageur1234!'
-```
-
-L'initialisation nécessite le profil `dev` et `DEMO_DATA_ENABLED=true`. Laisser `DEMO_PASSWORD` non définie : cette variable commune remplacerait les deux valeurs ci-dessus. Ces mots de passe sont publics et réservés à la démonstration. Les ajouter à la documentation ou à l'environnement ne réinitialise pas les comptes déjà présents ; leurs mots de passe actuels restent stockés sous forme de hachages BCrypt.
+Consulter les mots de passe fictifs sur le poste de démonstration avec `.\demo.ps1 Open -Identifiants`.
 
 ### Les six comptes de la présentation
 
@@ -282,9 +304,9 @@ L'initialisation nécessite le profil `dev` et `DEMO_DATA_ENABLED=true`. Laisser
 
 Ces six comptes constituent le parcours de démonstration. `F10002` est conservé pour présenter le cas d'un voyageur pénalisé : son solde impayé de 100 € et son historique de restriction sont préservés. Une restriction datée peut être expirée ; le solde impayé reste distinct de la période de suspension.
 
-Le 8 décembre 2026, les mots de passe ci-dessus ont été appliqués aux comptes locaux présentés, puis les six connexions ont été vérifiées sur le backend (`8080`) et via le proxy Angular (`4200`) : HTTP 200 avec le bon mot de passe, HTTP 401 avec un mauvais mot de passe et contrôle des accès selon le rôle.
+Le lanceur TFE fournit un jeu fictif autonome pour ces six comptes. Les contrôles HTTP sont disponibles avec `.\demo.ps1 Test`.
 
-### Simulations de trajets pour la présentation
+### Ancienne préparation sur une copie de la base historique
 
 Le jeu de présentation conserve les quatre trajets historiques et leurs huit réservations et paiements. Il ajoute six trajets à venir et un trajet privé historique associé à la pénalité de `F10002`, soit **11 trajets et 15 réservations avec leurs paiements**. Les villes manquantes de l'historique sont renseignées et les véhicules portent des noms de modèles automobiles.
 

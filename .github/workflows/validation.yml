@@ -84,6 +84,24 @@ jobs:
           pg15 psql -X -U transport -d transport_schema_copy_ci -v ON_ERROR_STOP=1 < scripts/migrations/issue-45-montants-bigdecimal.sql
           mvn -B -ntp verify
 
+      - name: Vérifier la reconstruction du jeu TFE
+        run: |
+          set -euo pipefail
+          container="${{ job.services.postgres.id }}"
+          database=transport_demo_tfe_000000000001
+          export TFE_POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          docker compose -f compose.demo.yml config --quiet
+          docker exec "$container" psql -X -U transport -d postgres -v ON_ERROR_STOP=1 -c 'CREATE ROLE transport_demo LOGIN SUPERUSER'
+          docker exec "$container" createdb -U transport_demo "$database"
+          {
+            printf '\\set demo_admin %s\n' "$(openssl rand -hex 24)"
+            printf '\\set demo_voyageur %s\n' "$(openssl rand -hex 24)"
+            cat scripts/schema-transport.sql scripts/demo-fixture.sql
+          } | docker exec -i "$container" psql -Xq -U transport_demo -d "$database" -v ON_ERROR_STOP=1 -1 -f -
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.table_constraints WHERE constraint_schema='public' AND constraint_type='FOREIGN KEY'")" = 13
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM paiements WHERE montant=25.00")" = 11
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM restrictions WHERE montant_sanction=100.00 AND fin_suspension>now()")" = 1
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

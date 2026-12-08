@@ -1,0 +1,117 @@
+﻿param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
+$ErrorActionPreference = 'Stop'
+$base = 'http://localhost:4200'
+$backend = 'http://localhost:8080'
+
+function Assert($Condition, [string]$Message) {
+    if (!$Condition) { throw $Message }
+}
+
+function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, $Payload, [hashtable]$ExtraHeaders) {
+    $headers = @{ Origin = $base }
+    if ($Token) { $headers.Authorization = "Bearer $Token" }
+    if ($ExtraHeaders) { foreach ($key in $ExtraHeaders.Keys) { $headers[$key] = $ExtraHeaders[$key] } }
+    $arguments = @{ UseBasicParsing=$true; Method=$Method; Uri=$Url; Headers=$headers; TimeoutSec=15 }
+    if ($null -ne $Payload) { $arguments.ContentType='application/json'; $arguments.Body=$Payload | ConvertTo-Json -Compress }
+    try { $response = Invoke-WebRequest @arguments }
+    catch {
+        $http = $_.Exception.Response
+        if ($http -and [int]$http.StatusCode -in $Status) { return }
+        if ($http) { throw "$Method $Url : HTTP $([int]$http.StatusCode), attendu $Status." }
+        throw "$Method $Url : serveur indisponible."
+    }
+    Assert ([int]$response.StatusCode -in $Status) "$Method $Url : HTTP $($response.StatusCode), attendu $Status."
+    $response
+}
+
+function Json($Response) { ConvertFrom-Json -InputObject $Response.Content }
+
+$cors = Request OPTIONS "$backend/api/voyageurs/me" 200 '' $null @{
+    'Access-Control-Request-Method'='GET'; 'Access-Control-Request-Headers'='Authorization'
+}
+Assert ($cors.Headers['Access-Control-Allow-Origin'] -eq $base) 'Origine CORS locale absente.'
+Request OPTIONS "$backend/api/voyageurs/me" 403 '' $null @{
+    Origin='http://localhost:56660'; 'Access-Control-Request-Method'='GET'
+} | Out-Null
+Request GET "$backend/swagger-ui/index.html" 200 | Out-Null
+$api = Json (Request GET "$backend/v3/api-docs" 200)
+Assert ($api.paths.'/api/trajets/public' -and $api.paths.'/api/paiements/reservation/{reservationId}/pay') 'Contrat OpenAPI incomplet.'
+Request GET "$base/api/voyageurs/me" 401 | Out-Null
+
+$sessions = @{}
+$accounts = [ordered]@{
+    G1001='GLOBAL'; S10001='AGENCE'; L10001='LIBRE'; F10002='LIBRE'
+    'admin@transport.com'='GLOBAL'; 'admin.lyon@transport.com'='AGENCE'
+}
+foreach ($account in $accounts.Keys) {
+    $admin = $account.Contains('@')
+    $field = if ($admin) { 'email' } else { 'matricule' }
+    $path = if ($admin) { 'auth/login' } else { 'voyageurs/login' }
+    $password = if ($admin) { $AdminPassword } else { $VoyageurPassword }
+    $body = @{ $field=$account; password=$password }
+    $session = Json (Request POST "$base/api/$path" 200 '' $body)
+    $category = if ($admin) { $session.role } else { $session.typeVoyageur }
+    Assert ($session.token -and $category -eq $accounts[$account]) "JWT ou profil invalide pour $account."
+    $body.password = [guid]::NewGuid().ToString()
+    Request POST "$base/api/$path" 401 '' $body | Out-Null
+    $allowed = if ($admin) { 'voyageurs' } else { 'voyageurs/me' }
+    $denied = if ($admin) { 'voyageurs/me' } else { 'voyageurs' }
+    Request GET "$base/api/$allowed" 200 $session.token | Out-Null
+    Request GET "$base/api/$denied" 403 $session.token | Out-Null
+    $sessions[$account] = $session
+    Write-Output "$account OK (200, 401, JWT, profil et 403)"
+}
+
+$globalAdmin = $sessions['admin@transport.com'].token
+$localAdmin = $sessions['admin.lyon@transport.com'].token
+$globalTrips = @(Json (Request GET "$base/api/trajets" 200 $globalAdmin))
+$localTrips = @(Json (Request GET "$base/api/trajets" 200 $localAdmin))
+Assert ($localTrips.Count -gt 0 -and $globalTrips.Count -gt $localTrips.Count) 'Périmètre des administrateurs invalide.'
+Request GET "$base/api/trajets/agence/2" 403 $localAdmin | Out-Null
+$trip = @(Json (Request GET "$base/api/trajets/public?depart=MONS&arrivee=BRUXELLES" 200))
+Assert ($trip.Count -eq 1 -and $trip[0].id -eq 1 -and $trip[0].prixParPassager -eq 25) 'Trajet de référence absent.'
+$penalise = $sessions['F10002']
+$sanctions = @(Json (Request GET "$base/api/voyageurs/me/sanctions" 200 $penalise.token))
+Assert ($sanctions.Count -eq 1 -and $sanctions[0].motif -and $sanctions[0].debut -and $sanctions[0].fin -and $sanctions[0].montant -eq 100) 'Historique de sanction incomplet.'
+Write-Output 'CORS, proxy, Swagger, OpenAPI, agences, recherche et sanction OK.'
+
+if (!$Parcours) { return }
+$libre = $sessions['L10001']
+$agence = $sessions['S10001']
+$reservations = @(Json (Request GET "$base/api/reservations/voyageur/$($libre.id)" 200 $libre.token))
+$pending = $reservations | Where-Object { $_.trajetId -eq 1 -and $_.statut -eq 'EN_ATTENTE' }
+Assert ($pending -and $pending.paiement.montant -eq 25) 'Lancer Reset pour préparer le paiement temporaire.'
+Assert (@($reservations | Where-Object statut -eq 'EXPIREE').Count -eq 1) 'Historique expiré absent.'
+
+Request POST "$base/api/reservations" 400 $penalise.token @{trajetId=1; voyageurId=$penalise.id} | Out-Null
+Request POST "$base/api/reservations" 400 $agence.token @{trajetId=3; voyageurId=$agence.id} | Out-Null
+Request POST "$base/api/reservations" 400 $libre.token @{trajetId=3; voyageurId=$libre.id} | Out-Null
+Request POST "$base/api/reservations" 400 $agence.token @{trajetId=5; voyageurId=$agence.id} | Out-Null
+$stale = @(Json (Request GET "$base/api/reservations/voyageur/$($agence.id)" 200 $agence.token)) |
+    Where-Object { $_.trajetId -eq 10 -and $_.statut -eq 'EN_ATTENTE' }
+Assert ($stale) 'Réservation de contrôle du délai absente.'
+Request POST "$base/api/paiements/reservation/$($stale.id)/pay" 400 $agence.token @{} | Out-Null
+
+$payment = Json (Request POST "$base/api/paiements/reservation/$($pending.id)/pay" 200 $libre.token @{})
+Assert ($payment.statut -eq 'PAYE' -and $payment.montant -eq 25) 'Paiement simulé non validé.'
+$after = Json (Request GET "$base/api/reservations/$($pending.id)" 200 $libre.token)
+Assert ($after.statut -eq 'CONFIRMEE') 'Réservation non confirmée.'
+Request POST "$base/api/paiements/reservation/$($pending.id)/pay" 400 $libre.token @{} | Out-Null
+Request PATCH "$base/api/reservations/$($pending.id)/cancel" @(200,204) $libre.token @{} | Out-Null
+$after = Json (Request GET "$base/api/reservations/$($pending.id)" 200 $libre.token)
+Assert ($after.statut -eq 'ANNULEE' -and $after.paiement.statut -eq 'REMBOURSE') 'Remboursement simulé absent.'
+$created = Json (Request POST "$base/api/reservations" 201 $agence.token @{trajetId=1; voyageurId=$agence.id})
+Assert ($created.statut -eq 'EN_ATTENTE' -and $created.paiement.montant -eq 25) 'Nouvelle réservation incohérente.'
+Request PATCH "$base/api/reservations/$($created.id)/cancel" @(200,204) $agence.token @{} | Out-Null
+
+$localDate = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Romance Standard Time').Date
+$newTrip = @{vehiculeId=4; trajetDate=$localDate.AddDays(2).AddHours(13).ToString('s')
+    trajetType='PUBLIC'; villeDepart='CHARLEROI'; villeArrivee='MONS'}
+Request POST "$base/api/trajets" 400 $penalise.token $newTrip | Out-Null
+Request POST "$base/api/trajets" 201 $sessions['G1001'].token $newTrip | Out-Null
+
+Request POST "$base/api/trajets/8/sanction/pay" @(200,204) $penalise.token @{} | Out-Null
+$after = @(Json (Request GET "$base/api/voyageurs/me/sanctions" 200 $penalise.token))
+Assert ($after[0].payee -and $after[0].active) 'La régularisation doit conserver la suspension en cours.'
+Request POST "$base/api/reservations" 400 $penalise.token @{trajetId=1; voyageurId=$penalise.id} | Out-Null
+Write-Output 'Réservation, paiement à 25 EUR, refus de doublon, confirmation, annulation, remboursement, création et régularisation OK.'
