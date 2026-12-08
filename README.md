@@ -284,6 +284,36 @@ Ces six comptes constituent le parcours de démonstration. `F10002` est conserv�
 
 Le 8 décembre 2026, les mots de passe ci-dessus ont été appliqués aux comptes locaux présentés, puis les six connexions ont été vérifiées sur le backend (`8080`) et via le proxy Angular (`4200`) : HTTP 200 avec le bon mot de passe, HTTP 401 avec un mauvais mot de passe et contrôle des accès selon le rôle.
 
+### Simulations de trajets pour la présentation
+
+Le jeu de présentation conserve les quatre trajets historiques et leurs huit réservations et paiements. Il ajoute six trajets à venir et un trajet privé historique associé à la pénalité de `F10002`, soit **11 trajets et 15 réservations avec leurs paiements**. Les villes manquantes de l'historique sont renseignées et les véhicules portent des noms de modèles automobiles.
+
+| Voyageur | Scénarios à montrer |
+| --- | --- |
+| `G1001` | Trajets proposés Mons → Bruxelles, Bruxelles → Anvers et Liège → Namur ; réservation confirmée Bruxelles → Namur |
+| `S10001` | Trajets proposés Bruxelles → Namur et Gand → Louvain ; organisation du trajet privé Namur → Liège ; réservation Mons → Bruxelles |
+| `L10001` | Réservations confirmées Bruxelles → Namur, Namur → Liège et Liège → Namur ; paiement en attente Mons → Bruxelles |
+| `F10002` | Trajet privé historique Mons → Bruxelles incomplet ; impayé de 100 € conservé et historique de restriction |
+
+Les nouveaux trajets commencent entre J+2 et J+6, durent 90 minutes et utilisent les tarifs actuels : 100 € par trajet et 25 € par passager. Les dates et les montants des anciens trajets, réservations et paiements sont conservés. Les tâches planifiées sont suspendues dans le serveur de présentation pour stabiliser les scénarios, notamment le paiement en attente.
+
+Le script [demo-trajets-presentation.sql](scripts/demo-trajets-presentation.sql) prépare ce jeu sur une **copie fraîche**, nommée `transport_demo_presentation_<horodatage>`, du jeu local historique à quatre trajets. Il refuse toute autre cible et toute réapplication. Avec les variables DB et JWT configurées comme dans la section d'installation, depuis la racine :
+
+```powershell
+$demoDatabase = 'transport_demo_presentation_' + (Get-Date -Format 'yyyyMMddHHmmss')
+docker exec gestiontransport-db pg_dump -U transport -d transportService -Fc -f /tmp/demo-presentation-source.dump
+docker exec gestiontransport-db createdb -U transport $demoDatabase
+docker exec gestiontransport-db pg_restore -U transport -d $demoDatabase --no-owner --no-acl --exit-on-error /tmp/demo-presentation-source.dump
+docker cp scripts/demo-trajets-presentation.sql gestiontransport-db:/tmp/demo-trajets-presentation.sql
+docker exec gestiontransport-db psql -X -U transport -d $demoDatabase -v ON_ERROR_STOP=1 -f /tmp/demo-trajets-presentation.sql
+$env:DB_URL = "jdbc:postgresql://localhost:5440/$demoDatabase"
+$env:DEMO_DATA_ENABLED = 'false'
+$env:APP_SCHEDULING_ENABLED = 'false'
+.\mvnw.cmd spring-boot:run
+```
+
+Chaque commande Docker doit terminer avec un code de sortie 0 avant de passer à la suivante. Arrêter le serveur backend existant avant de lancer celui de présentation sur le port 8080. Sur le poste préparé, la configuration IntelliJ personnelle **GestionTransport - Demo trajets** pointe vers cette copie. L'interface reste accessible sur `http://localhost:4200`.
+
 Dans le terminal PowerShell d’IntelliJ, à la racine du projet :
 
 ```powershell
