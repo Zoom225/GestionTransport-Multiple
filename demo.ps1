@@ -147,11 +147,11 @@ function Start-Server([string]$Service, [string]$Executable, [string]$Arguments,
 }
 
 function Wait-Http([string]$Url, [string]$Service) {
-    $deadline = (Get-Date).AddSeconds(120)
+    $deadline = (Get-Date).AddSeconds(300)
     do {
         if (!(Get-ManagedProcess $Service)) { throw "$service arrêté. Consulter .local-validation/tfe-demo." }
         try {
-            $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 3
+            $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 5
             if ($response.StatusCode -eq 200) { return }
         } catch { Start-Sleep -Seconds 1 }
     } while ((Get-Date) -lt $deadline)
@@ -227,6 +227,7 @@ function Start-App {
     }
     Wait-Http "$backendUrl/actuator/health" backend
     Wait-Http "$backendUrl/swagger-ui/index.html" backend
+    Wait-Http "$backendUrl/v3/api-docs" backend
     if (!(Get-ManagedProcess frontend)) {
         Build-Frontend
         Start-Server frontend $node 'scripts/serve-demo.cjs' $root
