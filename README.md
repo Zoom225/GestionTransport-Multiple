@@ -412,6 +412,19 @@ Le mode trust ci-dessus est limité au conteneur sans réseau. Vérifier les eff
 
 Une erreur avant `COMMIT` provoque le rollback de la transaction de migration. Si un retour arrière est nécessaire après commit, garder la maintenance, restaurer le dump vérifié dans une nouvelle instance ou un nouveau volume et repointer l’ancienne application. Préserver la base migrée pour examen. Si des écritures ont repris, réconcilier ces données avant toute reprise. Le basculement de la base métier exige une autorisation distincte.
 
+### Renommer les libellés hérités des véhicules
+
+Le script [issue-109-libelles-vehicules.sql](scripts/migrations/issue-109-libelles-vehicules.sql) remplace les cinq anciens libellés par Renault Clio, Peugeot 308, Citroën C3, Volkswagen Golf et Toyota Yaris. Il accepte les variantes de casse, d'espacement, de tirets et de traits de soulignement. La transaction contrôle les identifiants, les prix et les rattachements. Une réexécution conserve les noms déjà corrigés.
+
+Après sauvegarde de la base ciblée, depuis la racine du dépôt :
+
+```powershell
+docker cp scripts/migrations/issue-109-libelles-vehicules.sql gestiontransport-db:/tmp/issue-109-libelles-vehicules.sql
+docker exec gestiontransport-db psql -X -U transport -d transportService -v ON_ERROR_STOP=1 -f /tmp/issue-109-libelles-vehicules.sql
+```
+
+Vérifier le code de sortie de chaque commande. Ce script s'applique explicitement à une base existante. Les nouveaux jeux fictifs utilisent déjà les noms automobiles.
+
 ### Commandes backend, JAR et IntelliJ
 
 | Commande à la racine | Rôle |
