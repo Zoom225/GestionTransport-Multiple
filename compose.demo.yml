@@ -1,0 +1,23 @@
+name: gestiontransport-tfe
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: transport_demo
+      POSTGRES_PASSWORD: ${TFE_POSTGRES_PASSWORD:?Lancer demo.ps1}
+    ports:
+      - "127.0.0.1:5544:5432"
+    volumes:
+      - postgres-demo:/var/lib/postgresql/data
+    labels:
+      be.gestiontransport.environment: tfe-demo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transport_demo -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-demo:

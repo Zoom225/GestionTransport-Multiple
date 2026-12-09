@@ -10,8 +10,94 @@ Application full-stack développée dans le cadre d’un travail de fin d’étu
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031)
 ![PostgreSQL 15](https://img.shields.io/badge/PostgreSQL-15-4169E1)
 
+## Démonstration rapide du projet TFE
+
+Préparer Docker Desktop, Java 21 (via JAVA_HOME), Node.js 24 et npm. Exécuter les commandes dans PowerShell à la racine du dépôt.
+
+~~~powershell
+.\demo.ps1 Prepare
+.\demo.ps1 Start
+.\demo.ps1 Test
+.\demo.ps1 Open -Identifiants
+~~~
+
+Start peut aussi préparer un volume neuf. Le lanceur utilise PostgreSQL sur 127.0.0.1:5544 avec le volume dédié gestiontransport-tfe_postgres-demo. Les données sont fictives et la base métier transportService reste accessible séparément sur 5440. Les mots de passe générés sont protégés par le compte Windows qui a lancé Prepare.
+
+Le lanceur sert la compilation de production Angular sur 4200 et transmet les appels `/api` au backend sur 8080. Il réutilise les compilations lorsque leurs sources sont inchangées. Aucun serveur Angular supplémentaire n’est nécessaire.
+
+| Écran | Adresse |
+| --- | --- |
+| Accueil et recherche de trajets | [http://localhost:4200](http://localhost:4200) |
+| Espace voyageur | [http://localhost:4200/voyageur](http://localhost:4200/voyageur) |
+| Espace administrateur | [http://localhost:4200/admin/login](http://localhost:4200/admin/login) |
+| Swagger | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) |
+
+| Action | Commande PowerShell |
+| --- | --- |
+| Voir les services | `.\demo.ps1 Status` |
+| Arrêter les services du lanceur | `.\demo.ps1 Stop` |
+| Sauvegarder l’état après l’arrêt | `.\demo.ps1 Backup` |
+| Restaurer un état après l’arrêt | `.\demo.ps1 Restore -BackupFile <chemin-du-dump>` |
+| Préparer un nouveau jeu après l’arrêt | `.\demo.ps1 Reset` puis confirmer |
+| Répéter les parcours avec écritures | `.\demo.ps1 Test -Parcours` sur un jeu fraîchement préparé |
+
+Si un port est occupé, Start indique le PID du serveur concerné. Arrêter ce serveur depuis son lanceur avant de reprendre. Ouvrir Angular sur 4200 pour conserver l’origine CORS prévue.
+
+Prepare initialise les dates en heure de Bruxelles. Reset crée un nouveau jeu et recalcule les dates et le délai des réservations en attente. Restore conserve exactement les dates de la sauvegarde. Le délai de paiement reste de 30 minutes même quand les tâches planifiées sont suspendues. Pour la présentation, préparer le jeu avec Reset, lancer Start, puis exécuter Test sans -Parcours pour conserver le paiement à montrer. Le scénario expiré et le remboursement simulé restent visibles dans les historiques.
+
+Les six comptes, la répétition et les résultats attendus sont décrits dans le [guide de démonstration TFE](docs/demo/guide-demonstration-tfe.md).
+
+## Commandes directes : Docker, backend et frontend
+
+Exécuter ces commandes dans PowerShell, à la racine du dépôt, avec Java 21, Node.js 24 et Docker Desktop démarré. Configurer d’abord le volume PostgreSQL et les variables `DB_PASSWORD` et `JWT_SECRET` comme indiqué dans [l’installation locale](#5-installation-locale-sous-windows). Chaque terminal possède son propre environnement ; le fichier `.env` de Docker Compose ne fournit pas les variables au backend lancé avec Maven.
+
+### Docker : démarrer PostgreSQL et construire l’image backend
+
+```powershell
+docker compose pull postgres
+docker compose up -d postgres
+docker compose ps postgres
+docker build --tag gestiontransport:local .
+```
+
+Compose démarre PostgreSQL sur `localhost:5440`. La commande `docker build` compile le backend dans une image Java 21 nommée `gestiontransport:local` ; elle ne démarre pas le serveur. Le frontend se compile séparément avec npm.
+
+### Backend : compiler, créer le JAR et démarrer Spring Boot
+
+Dans un terminal à la racine, avec les variables de connexion et JWT configurées :
+
+```powershell
+.\mvnw.cmd clean package
+.\mvnw.cmd spring-boot:run
+```
+
+`clean package` compile Java, exécute les tests disponibles et produit `target/gestiontransport-multiple-0.0.1-SNAPSHOT.jar`. Pour compiler uniquement : `.\mvnw.cmd clean compile`. Pour exécuter également les 20 tests PostgreSQL conditionnels, utiliser `.\scripts\test-all.ps1` avec Docker démarré.
+
+### Frontend : installer, compiler et démarrer Angular
+
+Dans un autre terminal ouvert à la racine :
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd run start:4200
+```
+
+La compilation produit `frontend/dist/frontend/browser`. Le serveur de développement Angular utilise le proxy local vers le backend.
+
+| Accès après démarrage | URL |
+| --- | --- |
+| Frontend Angular | [http://localhost:4200](http://localhost:4200) |
+| Backend Spring Boot | [http://localhost:8080](http://localhost:8080) |
+| Swagger UI | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) |
+| Description OpenAPI JSON | [http://localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs) |
+| Santé du backend | [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) |
+
 ## Sommaire
 
+- [Démonstration rapide du projet TFE](#démonstration-rapide-du-projet-tfe)
+- [Commandes directes : Docker, backend et frontend](#commandes-directes--docker-backend-et-frontend)
 - [1. Présentation et objectifs](#1-présentation-et-objectifs)
 - [2. Fonctionnalités et règles métier](#2-fonctionnalités-et-règles-métier)
 - [3. Architecture et technologies](#3-architecture-et-technologies)
@@ -196,7 +282,7 @@ npm.cmd run start:4200
 | Portail voyageur | http://localhost:4200/voyageur |
 | Portail administrateur | http://localhost:4200/admin/login |
 | API Spring Boot | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui.html |
+| Swagger UI | [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html) |
 | OpenAPI JSON | http://localhost:8080/v3/api-docs |
 
 Le [proxy Angular](frontend/proxy.conf.json) achemine `/api` vers `localhost:8080`. Le message « Angular is running in development mode » est attendu lors d’un lancement local.
@@ -205,15 +291,52 @@ Le [proxy Angular](frontend/proxy.conf.json) achemine `/api` vers `localhost:808
 
 Le voyageur envoie son matricule à `POST /api/voyageurs/login`. L’administrateur envoie son adresse e-mail à `POST /api/auth/login`. Le serveur compare le mot de passe à son empreinte BCrypt puis émet un JWT signé. Angular conserve la session et transmet le jeton aux routes protégées. Le backend contrôle les droits, notamment le rattachement à une agence.
 
+Consulter les mots de passe fictifs sur le poste de démonstration avec `.\demo.ps1 Open -Identifiants`.
+
+### Les six comptes de la présentation
+
 | Identifiant validé sur la base de démonstration locale | Profil |
 | --- | --- |
 | `G1001` | Voyageur GLOBAL |
 | `S10001` | Voyageur AGENCE |
 | `L10001` | Voyageur LIBRE |
+| `F10002` | Voyageur LIBRE pénalisé — solde impayé de 100 € |
 | `admin@transport.com` | Administrateur GLOBAL |
 | `admin.lyon@transport.com` | Administrateur AGENCE |
 
-`admin.paris@transport.com` existe comme administrateur AGENCE dans la base locale observée. Il est hors périmètre de la réinitialisation et des cinq connexions testées.
+Ces six comptes constituent le parcours de démonstration. `F10002` est conservé pour présenter le cas d'un voyageur pénalisé : son solde impayé de 100 € et son historique de restriction sont préservés. Une restriction datée peut être expirée ; le solde impayé reste distinct de la période de suspension.
+
+Le lanceur TFE fournit un jeu fictif autonome pour ces six comptes. Les contrôles HTTP sont disponibles avec `.\demo.ps1 Test`.
+
+### Ancienne préparation sur une copie de la base historique
+
+Le jeu de présentation conserve les quatre trajets historiques et leurs huit réservations et paiements. Il ajoute six trajets à venir et un trajet privé historique associé à la pénalité de `F10002`, soit **11 trajets et 15 réservations avec leurs paiements**. Les villes manquantes de l'historique sont renseignées et les véhicules portent des noms de modèles automobiles.
+
+| Voyageur | Scénarios à montrer |
+| --- | --- |
+| `G1001` | Trajets proposés Mons → Bruxelles, Bruxelles → Anvers et Liège → Namur ; réservation confirmée Bruxelles → Namur |
+| `S10001` | Trajets proposés Bruxelles → Namur et Gand → Louvain ; organisation du trajet privé Namur → Liège ; réservation Mons → Bruxelles |
+| `L10001` | Réservations confirmées Bruxelles → Namur, Namur → Liège et Liège → Namur ; paiement en attente Mons → Bruxelles |
+| `F10002` | Trajet privé historique Mons → Bruxelles incomplet ; impayé de 100 € conservé et historique de restriction |
+
+Les nouveaux trajets commencent entre J+2 et J+6, durent 90 minutes et utilisent les tarifs actuels : 100 € par trajet et 25 € par passager. Les dates et les montants des anciens trajets, réservations et paiements sont conservés. Les tâches planifiées sont suspendues dans le serveur de présentation ; le contrôle des 30 minutes au moment du paiement reste actif. Cette ancienne procédure exige une copie historique locale ; privilégier le lanceur TFE autonome décrit en début de document.
+
+Le script [demo-trajets-presentation.sql](scripts/demo-trajets-presentation.sql) prépare ce jeu sur une **copie fraîche**, nommée `transport_demo_presentation_<horodatage>`, du jeu local historique à quatre trajets. Il refuse toute autre cible et toute réapplication. Avec les variables DB et JWT configurées comme dans la section d'installation, depuis la racine :
+
+```powershell
+$demoDatabase = 'transport_demo_presentation_' + (Get-Date -Format 'yyyyMMddHHmmss')
+docker exec gestiontransport-db pg_dump -U transport -d transportService -Fc -f /tmp/demo-presentation-source.dump
+docker exec gestiontransport-db createdb -U transport $demoDatabase
+docker exec gestiontransport-db pg_restore -U transport -d $demoDatabase --no-owner --no-acl --exit-on-error /tmp/demo-presentation-source.dump
+docker cp scripts/demo-trajets-presentation.sql gestiontransport-db:/tmp/demo-trajets-presentation.sql
+docker exec gestiontransport-db psql -X -U transport -d $demoDatabase -v ON_ERROR_STOP=1 -f /tmp/demo-trajets-presentation.sql
+$env:DB_URL = "jdbc:postgresql://localhost:5440/$demoDatabase"
+$env:DEMO_DATA_ENABLED = 'false'
+$env:APP_SCHEDULING_ENABLED = 'false'
+.\mvnw.cmd spring-boot:run
+```
+
+Chaque commande Docker doit terminer avec un code de sortie 0 avant de passer à la suivante. Arrêter le serveur backend existant avant de lancer celui de présentation sur le port 8080. Sur le poste préparé, la configuration IntelliJ personnelle **GestionTransport - Demo trajets** pointe vers cette copie. L'interface reste accessible sur `http://localhost:4200`.
 
 Dans le terminal PowerShell d’IntelliJ, à la racine du projet :
 
@@ -469,6 +592,7 @@ npm.cmd start
 | --- | --- | --- |
 | Démarrer PostgreSQL | Racine | `docker compose up -d postgres` |
 | Vérifier Docker | Racine | `docker compose ps` |
+| Construire l’image Docker du backend | Racine | `docker build --tag gestiontransport:local .` |
 | Compiler le backend | Racine | `.\mvnw.cmd clean compile` |
 | Tester le backend | Racine | `.\mvnw.cmd test` |
 | Construire le backend | Racine | `.\mvnw.cmd clean package` |
@@ -535,7 +659,7 @@ Pour une mise à jour locale, créer un nouvel arbre de travail Git depuis la br
 | Docker indisponible | Docker Desktop arrêté | Démarrer Docker Desktop puis vérifier `docker ps` |
 | Port 5440 occupé | Instance PostgreSQL existante | Identifier le processus ou conteneur, conserver le volume de référence |
 | Port 8080 occupé | Backend déjà démarré | Utiliser l’instance active ou un port local distinct |
-| Port 4200 occupé | Angular déjà démarré | Identifier le terminal actif avant un second lancement |
+| Port 4200 occupé | Angular déjà démarré | Réutiliser `http://localhost:4200` ; un second serveur sur un port aléatoire nécessite une origine CORS explicitement autorisée |
 | PostgreSQL inaccessible | Conteneur arrêté ou port incorrect | `docker compose ps`, journaux et `pg_isready` |
 | Mot de passe PostgreSQL incorrect | Variable différente du volume existant | Retrouver la configuration locale, tester dans le client SQL |
 | JWT_SECRET absent | Environnement JVM incomplet | Définir la clé localement avant lancement |
@@ -543,6 +667,7 @@ Pour une mise à jour locale, créer un nouvel arbre de travail Git depuis la br
 | HTTP 400 | DTO invalide | Vérifier les champs et contraintes |
 | HTTP 401 | Identifiants refusés ou JWT invalide | Vérifier la connexion ou renouveler la session |
 | HTTP 403 | Rôle ou périmètre insuffisant | Vérifier l’agence et les droits de la ressource |
+| HTTP 403 à la connexion avec `Invalid CORS request` | Frontend ouvert sur un autre port, par exemple `56660` | Ouvrir `http://localhost:4200/admin/login` ou `http://localhost:4200/voyageur` ; les origines locales configurées par défaut utilisent le port `4200` |
 | HTTP 404 | Route inexistante | Comparer avec OpenAPI et les routes Angular |
 | CORS | Origine non autorisée | Utiliser le proxy local ou configurer les origines du profil production |
 | Proxy inaccessible | Backend arrêté ou mauvaise cible | Vérifier 8080 et `proxy.conf.json` |
