@@ -25,6 +25,8 @@ Start peut aussi préparer un volume neuf. Le lanceur utilise PostgreSQL sur 127
 
 Le lanceur sert la compilation de production Angular sur 4200 et transmet les appels `/api` au backend sur 8080. Il réutilise les compilations lorsque leurs sources sont inchangées. Aucun serveur Angular supplémentaire n’est nécessaire.
 
+Le premier démarrage peut être long sur un poste chargé. Après compilation, le lanceur attend jusqu’à cinq minutes la disponibilité HTTP du service et prépare OpenAPI avant d’afficher les liens. Préparer l’installation et la compilation avant l’arrivée du jury.
+
 | Écran | Adresse |
 | --- | --- |
 | Accueil et recherche de trajets | [http://localhost:4200](http://localhost:4200) |
