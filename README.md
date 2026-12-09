@@ -49,6 +49,8 @@ Prepare initialise les dates en heure de Bruxelles. Reset crée un nouveau jeu e
 
 Les six comptes, la répétition et les résultats attendus sont décrits dans le [guide de démonstration TFE](docs/demo/guide-demonstration-tfe.md).
 
+L'[audit final des règles métier](docs/audit-final-tfe.md) relie les règles RM01 à RM25 aux méthodes, aux tests et aux preuves de soutenance, en distinguant la release stable du candidat corrigé.
+
 ## Commandes directes : Docker, backend et frontend
 
 Exécuter ces commandes dans PowerShell, à la racine du dépôt, avec Java 21, Node.js 24 et Docker Desktop démarré. Configurer d’abord le volume PostgreSQL et les variables `DB_PASSWORD` et `JWT_SECRET` comme indiqué dans [l’installation locale](#5-installation-locale-sous-windows). Chaque terminal possède son propre environnement ; le fichier `.env` de Docker Compose ne fournit pas les variables au backend lancé avec Maven.
