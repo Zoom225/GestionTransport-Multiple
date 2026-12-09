@@ -33,6 +33,8 @@ import java.util.Map;
  * | admin.lyon@transport.com  | Administrateur AGENCE   | DEMO_ADMIN_PASSWORD          |
  * | admin.paris@transport.com | Administrateur AGENCE   | DEMO_ADMIN_PASSWORD          |
  * </pre>
+ * Le lanceur demo.ps1 installe son propre jeu fictif et génère ses identifiants
+ * localement. Pour cet initialiseur, fournir les deux variables d'environnement.
  * F10002 possède un solde débiteur de 100 € et une restriction de sept jours.
  * DEMO_PASSWORD, lorsqu'il est défini, remplace les mots de passe par catégorie.
  * Ces valeurs de démonstration peuvent différer de celles de la base métier.
