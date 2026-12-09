@@ -8,7 +8,7 @@ Contrôle complémentaire du 9 décembre 2026, heures de Bruxelles/Paris. Issue 
 - La [release stable](https://github.com/Zoom225/GestionTransport-Multiple/releases/tag/v1.0.0-tfe) reste inchangée. Sa [CI](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/48394318741) avait validé **238 tests backend, 97 tests frontend**, la compilation et l'image Docker. Ces résultats existants sont réutilisés pour le socle inchangé.
 - Le candidat `fix/issue-114-audit-final-tfe` corrige deux cas limites de trajet et la chronologie de la sanction fictive, décrits plus bas. Ne pas attribuer ces corrections à la release initiale tant que le candidat n'est pas intégré et publié dans une nouvelle version.
 - Les configurations IntelliJ habituelles pointent encore vers la base métier ou l'ancienne copie de présentation. Cela ne change pas la version des sources, mais change les données utilisées. Pour le jury, utiliser `demo.ps1`, qui sélectionne exclusivement sa base TFE sur **5544**. Le port **5440** appartient à la base métier.
-- Les consultations de la base métier et de l'ancienne copie ont été exécutées dans des transactions `READ ONLY`. Les écritures de répétition concernent uniquement une nouvelle base `transport_demo_tfe_*` et les bases de tests identifiées.
+- Les recherches de libellés dans la base métier et l'ancienne copie ont été protégées par des transactions `READ ONLY`. Le contrôle confidentiel d'authentification a uniquement lu les empreintes par `SELECT`, sans écriture. Les écritures de répétition concernent uniquement une nouvelle base `transport_demo_tfe_*` et les bases de tests identifiées.
 
 Les numéros de ligne peuvent évoluer ; les chemins et noms de méthodes ci-dessous sont les références principales.
 
