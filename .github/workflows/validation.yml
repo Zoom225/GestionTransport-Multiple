@@ -119,6 +119,24 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Vérifier le serveur de démonstration
+        run: |
+          node --check ../scripts/serve-demo.cjs
+          node ../scripts/serve-demo.cjs > /tmp/serve-demo.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for attempt in {1..20}; do curl --silent --fail http://127.0.0.1:4200/ >/dev/null && break; sleep 1; done
+          curl --silent --fail http://127.0.0.1:4200/voyageur/profile | grep -q '<app-root'
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://127.0.0.1:4200/absent.js)" = 404
+          test "$(curl --silent -o /dev/null -w '%{http_code}' http://127.0.0.1:4200/api/trajets/public)" = 502
+      - name: Vérifier la syntaxe PowerShell
+        shell: pwsh
+        run: |
+          foreach ($file in @('../demo.ps1', '../scripts/test-demo.ps1')) {
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
+          }
 
   image:
     runs-on: ubuntu-latest

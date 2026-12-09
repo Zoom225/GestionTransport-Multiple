@@ -228,13 +228,38 @@ function Start-App {
     Wait-Http "$backendUrl/actuator/health" backend
     Wait-Http "$backendUrl/swagger-ui/index.html" backend
     if (!(Get-ManagedProcess frontend)) {
-        Install-Frontend
-        Start-Server frontend $node 'node_modules/@angular/cli/bin/ng.js serve --proxy-config proxy.conf.json --host localhost --port 4200' (Join-Path $root 'frontend')
+        Build-Frontend
+        Start-Server frontend $node 'scripts/serve-demo.cjs' $root
     }
     Wait-Http "$baseUrl/api/trajets/public" frontend
     Show-Links
     $future = Invoke-Sql $container $database "SELECT count(*) FROM trajets WHERE date_debut>now() AT TIME ZONE 'Europe/Brussels' AND type_trajet='PUBLIC' AND statut='PLANIFIE'"
     if ([int]$future -eq 0) { Write-Warning 'Plus de trajet public à venir. Arrêter la démo, puis lancer Reset.' }
+}
+
+function Build-Frontend {
+    $sources = @(Get-ChildItem frontend/src,frontend/scripts -File -Recurse) +
+        @(Get-ChildItem frontend -File | Where-Object Extension -in @('.json','.js','.cjs','.mjs'))
+    $inputHash = ((Get-FileHash -LiteralPath ($sources | Sort-Object FullName).FullName).Hash -join '')
+    $stamp = Join-Path $local 'frontend-build.txt'
+    if ((Test-Path frontend/dist/frontend/browser/index.html) -and (Test-Path $stamp) -and
+        (Get-Content -Raw $stamp) -eq $inputHash -and
+        (Get-Content -Raw frontend/dist/frontend/browser/index.html).Contains('<meta name="transport-api-base-url" content="/api">')) { return }
+    Install-Frontend
+    $previousApi = $env:TRANSPORT_API_BASE_URL
+    $previousVercel = $env:VERCEL_ENV
+    Push-Location frontend
+    try {
+        $env:TRANSPORT_API_BASE_URL = $null
+        $env:VERCEL_ENV = $null
+        & npm.cmd run build
+        if ($LASTEXITCODE) { throw 'Compilation Angular échouée.' }
+    } finally {
+        $env:TRANSPORT_API_BASE_URL = $previousApi
+        $env:VERCEL_ENV = $previousVercel
+        Pop-Location
+    }
+    [IO.File]::WriteAllText($stamp,$inputHash)
 }
 
 function Get-Fingerprint([string]$Container, [string]$Database) {

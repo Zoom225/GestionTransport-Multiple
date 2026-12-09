@@ -23,6 +23,8 @@ Préparer Docker Desktop, Java 21 (via JAVA_HOME), Node.js 24 et npm. Exécuter 
 
 Start peut aussi préparer un volume neuf. Le lanceur utilise PostgreSQL sur 127.0.0.1:5544 avec le volume dédié gestiontransport-tfe_postgres-demo. Les données sont fictives et la base métier transportService reste accessible séparément sur 5440. Les mots de passe générés sont protégés par le compte Windows qui a lancé Prepare.
 
+Le lanceur sert la compilation de production Angular sur 4200 et transmet les appels `/api` au backend sur 8080. Il réutilise les compilations lorsque leurs sources sont inchangées. Aucun serveur Angular supplémentaire n’est nécessaire.
+
 | Écran | Adresse |
 | --- | --- |
 | Accueil et recherche de trajets | [http://localhost:4200](http://localhost:4200) |

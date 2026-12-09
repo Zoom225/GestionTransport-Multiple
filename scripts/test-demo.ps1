@@ -24,7 +24,7 @@ function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, 
     $response
 }
 
-function Json($Response) { ConvertFrom-Json -InputObject $Response.Content }
+function Json($Response) { ConvertFrom-Json -InputObject $Response.Content | ForEach-Object { $_ } }
 
 $cors = Request OPTIONS "$backend/api/voyageurs/me" 200 '' $null @{
     'Access-Control-Request-Method'='GET'; 'Access-Control-Request-Headers'='Authorization'
@@ -67,7 +67,8 @@ $localAdmin = $sessions['admin.lyon@transport.com'].token
 $globalTrips = @(Json (Request GET "$base/api/trajets" 200 $globalAdmin))
 $localTrips = @(Json (Request GET "$base/api/trajets" 200 $localAdmin))
 Assert ($localTrips.Count -gt 0 -and $globalTrips.Count -gt $localTrips.Count) 'Périmètre des administrateurs invalide.'
-Request GET "$base/api/trajets/agence/2" 403 $localAdmin | Out-Null
+# Le périmètre d'agence est contrôlé par une exception métier (HTTP 400).
+Request GET "$base/api/trajets/agence/2" 400 $localAdmin | Out-Null
 $trip = @(Json (Request GET "$base/api/trajets/public?depart=MONS&arrivee=BRUXELLES" 200))
 Assert ($trip.Count -eq 1 -and $trip[0].id -eq 1 -and $trip[0].prixParPassager -eq 25) 'Trajet de référence absent.'
 $penalise = $sessions['F10002']
