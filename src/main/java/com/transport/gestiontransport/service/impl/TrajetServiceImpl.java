@@ -102,7 +102,7 @@ public class TrajetServiceImpl implements TrajetService {
         validateAgenceAccessForOrganizer(chauffeur, vehicule);
         LocalDateTime fin = debut.plusMinutes(vehicule.getAgence().getDureeTrajetMinutes());
         validateAgenceNotClosed(vehicule, debut.toLocalDate());
-        validateAgenceOpeningHours(vehicule, debut.toLocalTime(), fin.toLocalTime());
+        validateAgenceOpeningHours(vehicule, debut, fin);
         if (!isSlotAvailable(vehicule, debut, fin)) {
             throw new BusinessException("Ce créneau est déjà réservé sur le vehicule : " + vehicule.getId());
         }
@@ -224,12 +224,14 @@ public class TrajetServiceImpl implements TrajetService {
         Vehicule vehicule = vehiculeService.getById(request.getVehiculeId());
         entityManager.lock(vehicule, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(vehicule);
+        validateAgenceAccessForOrganizer(organisateur, vehicule);
+        validateAgenceAccessForOrganizer(trajet.getChauffeur(), vehicule);
         LocalDateTime dateDebut = request.getDate().atTime(request.getHeureDebut());
         if (Boolean.FALSE.equals(vehicule.getDisponible())) throw new BusinessException("Ce véhicule est indisponible.");
         LocalDateTime dateFin = dateDebut.plusMinutes(vehicule.getAgence().getDureeTrajetMinutes());
 
         validateAgenceNotClosed(vehicule, dateDebut.toLocalDate());
-        validateAgenceOpeningHours(vehicule, dateDebut.toLocalTime(), dateFin.toLocalTime());
+        validateAgenceOpeningHours(vehicule, dateDebut, dateFin);
 
         // Regle metier : la modification ne doit pas creer de chevauchement de creneau.
         if (!isSlotAvailableExcluding(vehicule, dateDebut, dateFin, trajetId)) {
@@ -379,11 +381,12 @@ public class TrajetServiceImpl implements TrajetService {
         }
     }
         //methode les horaires d'ouverture propre pour une agence
-    private void validateAgenceOpeningHours(Vehicule vehicule, LocalTime heureDebut, LocalTime heureFin) {
+    private void validateAgenceOpeningHours(Vehicule vehicule, LocalDateTime debut, LocalDateTime fin) {
         LocalTime openingTime = vehicule.getAgence().getHeureOuverture();
         LocalTime closingTime = vehicule.getAgence().getHeureFermeture();
         // Regle metier : le trajet doit respecter les horaires d'ouverture de cette agence.
-        if (heureDebut.isBefore(openingTime) || heureFin.isAfter(closingTime)) {
+        if (!debut.toLocalDate().equals(fin.toLocalDate())
+                || debut.toLocalTime().isBefore(openingTime) || fin.toLocalTime().isAfter(closingTime)) {
             throw new BusinessException("Le trajet est en dehors des heures d'ouverture de cette agence (" + openingTime + " - " + closingTime + ").");
         }
     }

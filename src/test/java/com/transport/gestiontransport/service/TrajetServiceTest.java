@@ -137,6 +137,61 @@ class TrajetServiceTest {
         );
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {90, 180})
+    void refuseUnTrajetQuiDepasseLaJourneeOuLesHorairesDeAgence(int dureeMinutes) {
+        agence.setDureeTrajetMinutes(dureeMinutes);
+        LocalTime depart = dureeMinutes == 90 ? LocalTime.of(23, 30) : LocalTime.of(21, 30);
+        var demande = new CreateTrajetRequest(vehicule.getId(), LocalDate.now().plusDays(1).atTime(depart),
+                "PUBLIC", com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
+                com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null);
+        when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
+        when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
+
+        assertThrows(BusinessException.class, () -> trajetService.createTrajet(demande, "user123"));
+        verify(trajetRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void modificationRespecteAgenceDuResponsableEtDuChauffeur(boolean responsableAgence) {
+        organisateur.setTypeVoyageur(responsableAgence ? TypeVoyageur.AGENCE : TypeVoyageur.GLOBAL);
+        organisateur.setAgence(agence);
+        Voyageur chauffeur = Voyageur.builder().agence(agence)
+                .typeVoyageur(responsableAgence ? TypeVoyageur.GLOBAL : TypeVoyageur.AGENCE).build();
+        chauffeur.setId(2L);
+        Agence autreAgence = Agence.builder().dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15)
+                .heureOuverture(LocalTime.of(8, 0)).heureFermeture(LocalTime.of(22, 0)).build();
+        autreAgence.setId(2L);
+        Vehicule autreVehicule = Vehicule.builder().agence(autreAgence).disponible(true).build();
+        autreVehicule.setId(2L);
+        Trajet trajet = Trajet.builder().organisateur(organisateur).chauffeur(chauffeur)
+                .vehicule(vehicule).typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE).build();
+        trajet.setId(10L);
+        when(trajetRepository.findById(10L)).thenReturn(Optional.of(trajet));
+        when(vehiculeService.getById(2L)).thenReturn(autreVehicule);
+        TrajetRequest demande = TrajetRequest.builder().organisateurId(organisateur.getId()).vehiculeId(2L)
+                .date(LocalDate.now().plusDays(1)).heureDebut(LocalTime.of(10, 0)).typeTrajet(TypeTrajet.PRIVE).build();
+
+        assertThrows(BusinessException.class, () -> trajetService.updateTrajet(10L, demande));
+        assertEquals(vehicule, trajet.getVehicule());
+        verify(trajetRepository, never()).save(any());
+    }
+
+    @Test
+    void autoriseUnTrajetSeTerminantExactementALaFermeture() {
+        var demande = new CreateTrajetRequest(vehicule.getId(), LocalDate.now().plusDays(1).atTime(20, 30),
+                "PUBLIC", com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
+                com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null);
+        when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
+        when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
+        when(trajetRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(trajetMapper.toTrajetDto(any())).thenReturn(trajetDto);
+
+        assertNotNull(trajetService.createTrajet(demande, "user123"));
+        verify(trajetRepository).save(argThat(trajet -> trajet.getDateFin().toLocalTime().equals(LocalTime.of(22, 0))));
+    }
+
     @Test
     void refuseDeuxVillesIdentiquesAvantVerrouillageOuEnregistrement() {
         var ville = com.transport.gestiontransport.entity.enums.VilleBelge.MONS;

@@ -101,6 +101,7 @@ jobs:
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.table_constraints WHERE constraint_schema='public' AND constraint_type='FOREIGN KEY'")" = 13
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM paiements WHERE montant=25.00")" = 11
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM restrictions WHERE montant_sanction=100.00 AND fin_suspension>now()")" = 1
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM restrictions r JOIN trajets t ON t.id=r.trajet_origine_id WHERE r.fin_suspension-r.debut_suspension=interval '168 hours' AND r.debut_suspension=(t.sanction_incomplet_imputee_le AT TIME ZONE 'Europe/Brussels') AND r.debut_suspension<(t.date_debut AT TIME ZONE 'Europe/Brussels') AND t.date_debut-t.sanction_incomplet_imputee_le<=interval '24 hours'")" = 1
 
   frontend:
     runs-on: ubuntu-latest
