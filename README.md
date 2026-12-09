@@ -319,7 +319,7 @@ Le jeu de présentation conserve les quatre trajets historiques et leurs huit r�
 | `L10001` | Réservations confirmées Bruxelles → Namur, Namur → Liège et Liège → Namur ; paiement en attente Mons → Bruxelles |
 | `F10002` | Trajet privé historique Mons → Bruxelles incomplet ; impayé de 100 € conservé et historique de restriction |
 
-Les nouveaux trajets commencent entre J+2 et J+6, durent 90 minutes et utilisent les tarifs actuels : 100 € par trajet et 25 € par passager. Les dates et les montants des anciens trajets, réservations et paiements sont conservés. Les tâches planifiées sont suspendues dans le serveur de présentation pour stabiliser les scénarios, notamment le paiement en attente.
+Les nouveaux trajets commencent entre J+2 et J+6, durent 90 minutes et utilisent les tarifs actuels : 100 € par trajet et 25 € par passager. Les dates et les montants des anciens trajets, réservations et paiements sont conservés. Les tâches planifiées sont suspendues dans le serveur de présentation ; le contrôle des 30 minutes au moment du paiement reste actif. Cette ancienne procédure exige une copie historique locale ; privilégier le lanceur TFE autonome décrit en début de document.
 
 Le script [demo-trajets-presentation.sql](scripts/demo-trajets-presentation.sql) prépare ce jeu sur une **copie fraîche**, nommée `transport_demo_presentation_<horodatage>`, du jeu local historique à quatre trajets. Il refuse toute autre cible et toute réapplication. Avec les variables DB et JWT configurées comme dans la section d'installation, depuis la racine :
 

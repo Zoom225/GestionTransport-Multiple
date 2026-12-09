@@ -119,6 +119,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-production
+          path: frontend/dist/frontend/browser
+          retention-days: 7
       - name: Vérifier le serveur de démonstration
         run: |
           node --check ../scripts/serve-demo.cjs
