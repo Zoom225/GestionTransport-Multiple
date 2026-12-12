@@ -1,12 +1,12 @@
--- Uniquement nouvelle d?monstration ou base de tests isol?e. Aucun UPDATE m?tier.
+-- Uniquement nouvelle démonstration ou base de tests isolée. Aucun UPDATE métier.
 BEGIN;
 DO $$
 BEGIN
  IF current_database() !~ '^(transport_demo_ci_[0-9a-f]{12}|issue1_validation_[a-z0-9_]+|transport_schema_copy_[a-z0-9_]+)$' THEN
-  RAISE EXCEPTION 'Base ivoirienne neuve ou base de test isol?e obligatoire';
+  RAISE EXCEPTION 'Base ivoirienne neuve ou base de test isolée obligatoire';
  END IF;
  IF EXISTS (SELECT 1 FROM trajets WHERE ville_depart NOT IN ('ABIDJAN','YAMOUSSOUKRO','BOUAKE','SAN_PEDRO','KORHOGO','DALOA','MAN','GAGNOA','ABENGOUROU','BONDOUKOU','ODIENNE','SEGUELA','DIVO','SOUBRE','AGBOVILLE','GRAND_BASSAM','DABOU','ADZOPE','ABOISSO','FERKESSEDOUGOU','TOUBA','BOUNA','DUEKOUE','SINFRA','ISSIA','BINGERVILLE','ANYAMA','SONGON','JACQUEVILLE','ASSINIE_MAFIA','ABOBO','ADJAME','ATTECOUBE','COCODY','KOUMASSI','MARCORY','PLATEAU','PORT_BOUET','TREICHVILLE','YOPOUGON') OR ville_arrivee NOT IN ('ABIDJAN','YAMOUSSOUKRO','BOUAKE','SAN_PEDRO','KORHOGO','DALOA','MAN','GAGNOA','ABENGOUROU','BONDOUKOU','ODIENNE','SEGUELA','DIVO','SOUBRE','AGBOVILLE','GRAND_BASSAM','DABOU','ADZOPE','ABOISSO','FERKESSEDOUGOU','TOUBA','BOUNA','DUEKOUE','SINFRA','ISSIA','BINGERVILLE','ANYAMA','SONGON','JACQUEVILLE','ASSINIE_MAFIA','ABOBO','ADJAME','ATTECOUBE','COCODY','KOUMASSI','MARCORY','PLATEAU','PORT_BOUET','TREICHVILLE','YOPOUGON')) THEN
-  RAISE EXCEPTION 'Destinations historiques d?tect?es : conversion interdite';
+  RAISE EXCEPTION 'Destinations historiques détectées : conversion interdite';
  END IF;
 END $$;
 ALTER TABLE trajets DROP CONSTRAINT IF EXISTS trajets_ville_depart_check;

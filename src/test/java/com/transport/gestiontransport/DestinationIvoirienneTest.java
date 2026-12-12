@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DestinationIvoirienneTest {
  @Test void catalogueStableEtAccentue() {
   assertEquals(40, DestinationIvoirienne.values().length);
-  assertEquals("Bouak?", DestinationIvoirienne.BOUAKE.getLibelle());
+  assertEquals("Bouaké", DestinationIvoirienne.BOUAKE.getLibelle());
   assertEquals(40, DestinationIvoirienne.options().stream().map(DestinationIvoirienne.Option::code).distinct().count());
   assertTrue(DestinationIvoirienne.options().stream().anyMatch(o -> o.code().equals("COCODY") && o.nature().equals("COMMUNE") && o.groupe().equals("ABIDJAN")));
  }
