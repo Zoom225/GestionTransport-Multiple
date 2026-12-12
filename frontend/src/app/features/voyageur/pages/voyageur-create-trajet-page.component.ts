@@ -76,7 +76,7 @@ const formatDateForInput = (date: Date): string => {
               ><mat-label>{{ language.t('transport.departure') }}</mat-label
               ><mat-select formControlName="villeDepart">
                 @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
-<mat-optgroup [label]="groupe === 'ABIDJAN' ? 'Abidjan et communes' : 'Autres destinations ivoiriennes'">
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
 @for (ville of villes(); track ville.code) {
 @if ((ville.groupe ?? 'AUTRES') === groupe) {
                   <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.villeArrivee.value">{{ ville.libelle }}</mat-option>
@@ -90,7 +90,7 @@ const formatDateForInput = (date: Date): string => {
               ><mat-label>{{ language.t('transport.destination') }}</mat-label
               ><mat-select formControlName="villeArrivee">
                 @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
-<mat-optgroup [label]="groupe === 'ABIDJAN' ? 'Abidjan et communes' : 'Autres destinations ivoiriennes'">
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
 @for (ville of villes(); track ville.code) {
 @if ((ville.groupe ?? 'AUTRES') === groupe) {
                   <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.villeDepart.value">{{ ville.libelle }}</mat-option>

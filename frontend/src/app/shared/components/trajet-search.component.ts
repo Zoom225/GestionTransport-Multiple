@@ -35,7 +35,7 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
         <mat-select formControlName="depart"
           ><mat-option value="">{{ language.t('transport.allCities') }}</mat-option>
           @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
-<mat-optgroup [label]="groupe === 'ABIDJAN' ? 'Abidjan et communes' : 'Autres destinations ivoiriennes'">
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
 @for (ville of villes(); track ville.code) {
 @if ((ville.groupe ?? 'AUTRES') === groupe) {
             <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.arrivee.value">{{ ville.libelle }}</mat-option>
@@ -51,7 +51,7 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
         <mat-select formControlName="arrivee"
           ><mat-option value="">{{ language.t('transport.allCities') }}</mat-option>
           @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
-<mat-optgroup [label]="groupe === 'ABIDJAN' ? 'Abidjan et communes' : 'Autres destinations ivoiriennes'">
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
 @for (ville of villes(); track ville.code) {
 @if ((ville.groupe ?? 'AUTRES') === groupe) {
             <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.depart.value">{{ ville.libelle }}</mat-option>

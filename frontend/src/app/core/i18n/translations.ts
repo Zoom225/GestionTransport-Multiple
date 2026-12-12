@@ -102,6 +102,8 @@ export type TranslationKey =
   | 'transport.noRides'
   | 'transport.tryOther'
   | 'transport.ivoire'
+  | 'transport.abidjanGroup'
+  | 'transport.otherGroup'
   | 'transport.popular'
   | 'transport.suggestions'
   | 'transport.withYou'
@@ -655,6 +657,8 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'transport.tryOther':
       'Essayez une autre ville ou une autre date. Les trajets publiés apparaîtront ici.',
     'transport.ivoire': 'UNE CÔTE D’IVOIRE PLUS PROCHE',
+    'transport.abidjanGroup': 'Abidjan et communes',
+    'transport.otherGroup': 'Autres destinations ivoiriennes',
     'transport.popular': 'Trajets populaires',
     'transport.suggestions': 'Des idées de recherche, selon les départs réellement publiés.',
     'transport.withYou': 'ON VOUS ACCOMPAGNE',
@@ -1212,7 +1216,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'ui.loadError': 'Rides are temporarily unavailable. Please try again shortly.',
     'ui.loadCities': 'Cities could not be loaded. Please try again shortly.',
     'transport.reserve': 'Book',
-    'transport.eyebrow': 'RIDESHARING, THE BELGIAN WAY',
+    'transport.eyebrow': 'GESTIONTRANSPORT-MULTIPLE — CÔTE D’IVOIRE',
     'transport.together': 'Travel differently,',
     'transport.simply': 'across Côte d’Ivoire.',
     'transport.lead':
@@ -1231,6 +1235,8 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'transport.noRides': 'No rides at the moment',
     'transport.tryOther': 'Try another city or date. Published rides will appear here.',
     'transport.ivoire': 'CONNECTING CÔTE D’IVOIRE',
+    'transport.abidjanGroup': 'Abidjan and municipalities',
+    'transport.otherGroup': 'Other Ivorian destinations',
     'transport.popular': 'Popular journeys',
     'transport.suggestions': 'Search suggestions, subject to published departures.',
     'transport.withYou': 'HERE TO HELP',

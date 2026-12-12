@@ -172,8 +172,8 @@ import { LanguageService } from '../../core/i18n/language.service';
     }
 
     @keyframes pinHop {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -4px; }
     }
 
     @keyframes ringExpand {
