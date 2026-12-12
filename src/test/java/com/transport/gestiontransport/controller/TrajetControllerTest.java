@@ -71,7 +71,7 @@ class TrajetControllerTest {
 
     @BeforeEach
     void setUp() {
-        LocalDateTime startTime = LocalDateTime.now().plusDays(10).withNano(0);
+        LocalDateTime startTime = LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(10).withNano(0);
         validCreateTrajetRequest = new CreateTrajetRequest(1L, startTime, "PUBLIC",
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);

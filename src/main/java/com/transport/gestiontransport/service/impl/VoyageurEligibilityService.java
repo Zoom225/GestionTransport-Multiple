@@ -53,7 +53,7 @@ public class VoyageurEligibilityService {
             if (trajetsAvecSanction.contains(trajet.getId())) continue;
             LocalDateTime reglement = trajet.getSanctionIncompletPayeeLe();
             historique.add(new Sanction(-trajet.getId(), trajet.getId(), "Sanction historique pour trajet privé incomplet",
-                    null, null, TrajetService.PRIX_TRAJET_EUROS, reglement != null, false, reglement));
+                    null, null, TrajetService.PRIX_TRAJET_XOF, reglement != null, false, reglement));
         }
         return historique;
     }
@@ -92,7 +92,7 @@ public class VoyageurEligibilityService {
             String message = impaye
                     ? "Votre compte est suspendu jusqu'au " + afficher(fin)
                             + " à la suite d'un trajet privé incomplet. Vous ne pouvez actuellement ni créer ni rejoindre un trajet."
-                    : "Votre sanction de 100 € est réglée. Votre suspension reste toutefois active jusqu'au " + afficher(fin) + ".";
+                    : "Votre sanction de 10 000 FCFA est réglée. Votre suspension reste toutefois active jusqu'au " + afficher(fin) + ".";
             return new Statut(false, true, fin, dette, "VOYAGEUR_SUSPENDU", message, debut, impaye, false, false, motif);
         }
         if (ancienneRestriction) return new Statut(false, true, null, dette, "VOYAGEUR_SUSPENDU",
@@ -111,6 +111,6 @@ public class VoyageurEligibilityService {
 
     private String afficher(Instant instant) {
         return java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm:ss z", java.util.Locale.FRENCH)
-                .withZone(ZoneId.of("Europe/Brussels")).format(instant);
+                .withZone(ZoneId.of("Africa/Abidjan")).format(instant);
     }
 }

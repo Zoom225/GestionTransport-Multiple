@@ -15,7 +15,7 @@ public interface ReservationService {
     void cancelForUser(Long reservationId, Long voyageurId);
 
     /**
-     * Confirme définitivement la réservation d'une place client après validation de son paiement (25 €).
+     * Confirme définitivement la réservation d'une place client après validation de son paiement (2 500 FCFA).
      * Règle « Premier payé, premier servi » : incrémente le nombre de passagers du trajet et marque
      * le trajet COMPLET à 4 passagers payés.
      *

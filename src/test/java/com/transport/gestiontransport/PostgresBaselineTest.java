@@ -86,7 +86,7 @@ class PostgresBaselineTest {
         Voyageur organisateur = voyageur();
         trajet.setOrganisateur(organisateur);
         trajet.setTypeTrajet(TypeTrajet.PRIVE);
-        trajet.setDateDebut(LocalDateTime.now().plusHours(12));
+        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12));
         trajet.setDateFin(trajet.getDateDebut().plusMinutes(90));
         trajets.saveAndFlush(trajet);
         Long trajetId = trajet.getId();
@@ -96,7 +96,7 @@ class PostgresBaselineTest {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
             executerSimultanement(pool, () -> trajetService.imputerSanctionTrajetPriveIncomplet(trajetId));
-            assertThat(voyageurs.findById(organisateurId).orElseThrow().getSolde()).isEqualByComparingTo("100.00");
+            assertThat(voyageurs.findById(organisateurId).orElseThrow().getSolde()).isEqualByComparingTo("10000.00");
             assertThat(voyageurs.findById(chauffeurId).orElseThrow().getSolde()).isZero();
             assertThat(trajets.findById(trajetId).orElseThrow().getSanctionIncompletImputeeLe()).isNotNull();
 
@@ -128,7 +128,7 @@ class PostgresBaselineTest {
         Voyageur client = voyageur();
         prive.setOrganisateur(client);
         prive.setTypeTrajet(TypeTrajet.PRIVE);
-        prive.setDateDebut(LocalDateTime.now().plusHours(12));
+        prive.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12));
         prive.setDateFin(prive.getDateDebut().plusMinutes(90));
         trajets.saveAndFlush(prive);
         Trajet publicTrajet = trajetVide();
@@ -154,7 +154,7 @@ class PostgresBaselineTest {
             sanction.get(30, TimeUnit.SECONDS);
             boolean reglee = paiement.get(30, TimeUnit.SECONDS);
             inscription.get(30, TimeUnit.SECONDS);
-            assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo(reglee ? "0.00" : "100.00");
+            assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo(reglee ? "0.00" : "10000.00");
             var historique = restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId());
             assertThat(historique).hasSize(1);
             assertThat(java.time.Duration.between(historique.getFirst().getDebutSuspension(), historique.getFirst().getFinSuspension()))
@@ -196,15 +196,15 @@ class PostgresBaselineTest {
         voyageurService.addRestrictionPourEvenement(client.getId(), source, "Autre texte à ignorer");
         assertThat(voyageurService.getRestrictions(client.getId())).hasSize(1);
         Restriction restriction = voyageurService.getRestrictions(client.getId()).getFirst();
-        assertThat(restriction.getDateDebut()).isEqualTo(java.time.LocalDate.now());
-        assertThat(restriction.getDateFin()).isEqualTo(java.time.LocalDate.now().plusDays(7));
+        assertThat(restriction.getDateDebut()).isEqualTo(java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
+        assertThat(restriction.getDateFin()).isEqualTo(java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(7));
         assertThat(voyageurService.hasActiveRestriction(client.getId())).isTrue();
-        restriction.setDateFin(java.time.LocalDate.now());
+        restriction.setDateFin(java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         restrictions.saveAndFlush(restriction);
         assertThat(voyageurService.hasActiveRestriction(client.getId())).isFalse();
         assertThat(voyageurService.getRestrictions(client.getId())).hasSize(1);
-        restriction.setDateDebut(java.time.LocalDate.now().plusDays(1));
-        restriction.setDateFin(java.time.LocalDate.now().plusDays(8));
+        restriction.setDateDebut(java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(1));
+        restriction.setDateFin(java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(8));
         restrictions.saveAndFlush(restriction);
         assertThat(voyageurService.hasActiveRestriction(client.getId())).isFalse();
     }
@@ -212,7 +212,7 @@ class PostgresBaselineTest {
     @Test
     void restrictionsExpireesSontLeveesEtUneRestrictionActiveNestPasDupliquee() {
         Voyageur voyageur = voyageur();
-        restrictions.saveAndFlush(Restriction.builder().voyageur(voyageur).dateFin(java.time.LocalDate.now().minusDays(1))
+        restrictions.saveAndFlush(Restriction.builder().voyageur(voyageur).dateFin(java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusDays(1))
                 .motif("Ancienne restriction de test").build());
         assertThat(voyageurService.hasActiveRestriction(voyageur.getId())).isFalse();
         voyageurService.addRestriction(voyageur.getId());
@@ -242,11 +242,11 @@ class PostgresBaselineTest {
         Voyageur chauffeur = voyageur();
         chauffeur.setPeutProposerTrajet(true);
         voyageurs.saveAndFlush(chauffeur);
-        LocalDateTime debut = LocalDateTime.now().plusDays(3);
+        LocalDateTime debut = LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3);
         return trajets.saveAndFlush(Trajet.builder().vehicule(vehicule).chauffeur(chauffeur)
                 .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(debut).dateFin(debut.plusMinutes(90)).typeTrajet(TypeTrajet.PUBLIC)
-                .statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0).prixTotal(new BigDecimal("100.00")).prixParPassager(new BigDecimal("25.00")).build());
+                .statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0).prixTotal(new BigDecimal("10000.00")).prixParPassager(new BigDecimal("2500.00")).build());
     }
 
     private Reservation demande(Trajet trajet) {
@@ -293,7 +293,7 @@ class PostgresBaselineTest {
                 .contentType("application/json").content("{\"motif\":\"Absence vérifiée\"}"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
         jdbc.update("UPDATE trajets SET date_debut = ?, date_fin = ? WHERE id = ?",
-                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), java.sql.Timestamp.valueOf(LocalDateTime.now().minusMinutes(30)), trajet.getId());
+                java.sql.Timestamp.valueOf(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(2)), java.sql.Timestamp.valueOf(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusMinutes(30)), trajet.getId());
         for (int i = 0; i < 2; i++) {
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(endpoint)
                     .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(admin.getEmail()).roles("ADMIN"))
@@ -335,7 +335,7 @@ class PostgresBaselineTest {
         for (int i = 0; i < 4; i++) paiementService.pay(demandes.get(i).getId(), demandes.get(i).getVoyageur().getId());
         assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT sum(p.montant) FROM paiements p JOIN reservations r ON r.id = p.reservation_id WHERE r.trajet_id = ? AND p.statut = 'PAYE'",
-                java.math.BigDecimal.class, trajet.getId())).isEqualByComparingTo("100.00");
+                java.math.BigDecimal.class, trajet.getId())).isEqualByComparingTo("10000.00");
         Reservation cinquieme = demandes.get(4);
         assertThatThrownBy(() -> paiementService.pay(cinquieme.getId(), cinquieme.getVoyageur().getId()))
                 .isInstanceOf(BusinessException.class).hasMessageContaining("complet");
@@ -355,7 +355,7 @@ class PostgresBaselineTest {
         Trajet trajet = trajetVide();
         Reservation r = demande(trajet);
         jdbc.update("UPDATE reservations SET created_at = ? WHERE id = ?",
-                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)), r.getId());
+                java.sql.Timestamp.valueOf(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1)), r.getId());
         reservationService.expirePendingReservations();
         assertThat(reservations.findById(r.getId()).orElseThrow().getStatut()).isEqualTo(StatutReservation.EXPIREE);
         assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isZero();
@@ -393,7 +393,7 @@ class PostgresBaselineTest {
         Trajet existant = trajetVide();
         Voyageur chauffeur = voyageurs.findById(existant.getChauffeur().getId()).orElseThrow();
         var request = new com.transport.gestiontransport.dto.request.CreateTrajetRequest(existant.getVehicule().getId(),
-                LocalDateTime.now().plusDays(4).withHour(10).withMinute(0), "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
+                LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(4).withHour(10).withMinute(0), "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/trajets")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(chauffeur.getMatricule()).roles("VOYAGEUR"))
                 .contentType("application/json").content(json.writeValueAsString(request)))
@@ -441,7 +441,7 @@ class PostgresBaselineTest {
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(client.getMatricule()).roles("VOYAGEUR"))
                 .contentType("application/json").content(json.writeValueAsString(java.util.Map.of("trajetId", trajet.getId(), "voyageurId", client.getId()))))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.paiement.montant").value(25));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.paiement.montant").value(2500));
     }
 
     @Test

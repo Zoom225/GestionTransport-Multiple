@@ -42,7 +42,7 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ErrorResponse> erreur(HttpStatus statut, String message) {
         return ResponseEntity.status(statut).body(ErrorResponse.builder().status(statut.value())
-                .message(message).timestamp(LocalDateTime.now()).build());
+                .message(message).timestamp(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE)).build());
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
         ErrorResponse error = ErrorResponse.builder()
                 .status(HttpStatus.NOT_FOUND.value())
                 .message(ex.getMessage())
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
                 .build();
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
@@ -61,7 +61,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST.value())
                 .message(ex.getMessage())
                 .code(ex instanceof ParticipationException p ? p.getCode() : null)
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
@@ -79,7 +79,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST.value())
                 .message("La validation a échoué")
                 .errors(errors)
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
                 .build();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
@@ -89,7 +89,7 @@ public class GlobalExceptionHandler {
         ErrorResponse error = ErrorResponse.builder()
                 .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
                 .message("Une erreur inattendue est survenue")
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
                 .build();
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }

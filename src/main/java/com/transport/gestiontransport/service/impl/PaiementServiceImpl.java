@@ -35,7 +35,7 @@ public class PaiementServiceImpl implements PaiementService {
      * <p>
      * Principe « Premier payé, premier servi » :
      * <ul>
-     *   <li>1. Le voyageur titulaire règle son billet (25 €). L'éligibilité et la disponibilité de place sont vérifiées via {@code preparePaiement}.</li>
+     *   <li>1. Le voyageur titulaire règle son billet (2 500 FCFA). L'éligibilité et la disponibilité de place sont vérifiées via {@code preparePaiement}.</li>
      *   <li>2. Le statut du paiement passe à {@code PAYE} avec horodatage immédiat.</li>
      *   <li>3. La réservation est confirmée (statut {@code CONFIRMEE}) via {@code confirm}, ce qui attribue définitivement la place à bord.</li>
      *   <li>4. Message clair affiché au voyageur : « Paiement validé : votre réservation est confirmée. »</li>
@@ -51,7 +51,7 @@ public class PaiementServiceImpl implements PaiementService {
         Reservation reservation = reservationService.preparePaiement(reservationId, voyageurId);
         Paiement paiement = reservation.getPaiement();
         paiement.setStatut(StatutPaiement.PAYE);
-        paiement.setDatePaiement(LocalDateTime.now());
+        paiement.setDatePaiement(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         paiementRepository.save(paiement);
         reservationService.confirm(reservationId);
         return paiement;

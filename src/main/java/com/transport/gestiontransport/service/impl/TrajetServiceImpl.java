@@ -46,7 +46,7 @@ public class TrajetServiceImpl implements TrajetService {
     private final TrajetMapper trajetMapper;
     private final RestrictionRepository restrictionRepository;
     private final VoyageurEligibilityService eligibilityService;
-    private java.time.Clock clock = java.time.Clock.systemUTC();
+    private java.time.Clock clock = java.time.Clock.system(com.transport.gestiontransport.config.TransportLocalisation.ZONE);
     @org.springframework.beans.factory.annotation.Autowired
     void configurerHorloge(java.time.Clock clock) { this.clock = clock; }
 
@@ -93,7 +93,7 @@ public class TrajetServiceImpl implements TrajetService {
             throw new BusinessException("Vous avez une restriction active et ne pouvez pas créer de trajet.");
         }
         LocalDateTime debut = request.trajetDate();
-        if (debut == null || !debut.isAfter(LocalDateTime.now())) {
+        if (debut == null || !debut.isAfter(LocalDateTime.now(clock))) {
             throw new BusinessException("Le départ doit être futur.");
         }
         TypeTrajet type;
@@ -113,7 +113,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .dateDebut(debut).dateFin(fin).villeDepart(request.villeDepart()).villeArrivee(request.villeArrivee())
                 .typeTrajet(type).statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
                 .publicationAutomatiqueAutorisee(request.publicationAutomatiqueAutorisee())
-                .prixTotal(PRIX_TRAJET_EUROS).prixParPassager(PRIX_CLIENT_EUROS).build();
+                .prixTotal(PRIX_TRAJET_XOF).prixParPassager(PRIX_CLIENT_XOF).build();
         return trajetMapper.toTrajetDto(trajetRepository.save(trajet));
     }
 
@@ -137,7 +137,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .anyMatch(a -> "ROLE_VOYAGEUR".equals(a.getAuthority())) ? voyageurCourantService.currentVoyageur() : null;
         return trajetRepository.findByTypeTrajetAndStatut(TypeTrajet.PUBLIC, StatutTrajet.PLANIFIE).stream()
                 .filter(TrajetService::estQualifiePourCovoiturage)
-                .filter(t -> t.getDateDebut().isAfter(LocalDateTime.now()) && t.getNbPassagersActuels() < Trajet.MAX_CLIENTS)
+                .filter(t -> t.getDateDebut().isAfter(LocalDateTime.now(clock)) && t.getNbPassagersActuels() < Trajet.MAX_CLIENTS)
                 .filter(t -> depart == null || t.getVilleDepart() == depart)
                 .filter(t -> arrivee == null || t.getVilleArrivee() == arrivee)
                 .filter(t -> date == null || t.getDateDebut().toLocalDate().equals(date))
@@ -238,7 +238,7 @@ public class TrajetServiceImpl implements TrajetService {
             throw new BusinessException("Ce créneau est déjà réservé sur le vehicule : " + vehicule.getId());
         }
 
-        if (!dateDebut.isAfter(LocalDateTime.now())
+        if (!dateDebut.isAfter(LocalDateTime.now(clock))
                 || trajetRepository.existsChauffeurOverlap(trajet.getChauffeur().getId(), dateDebut, dateFin, trajetId)) {
             throw new BusinessException("Horaire passé ou incompatible pour ce chauffeur.");
         }
@@ -259,7 +259,7 @@ public class TrajetServiceImpl implements TrajetService {
     @Override
     @Transactional
     public void checkAndConvertExpiredPrivateTrajets() {
-        LocalDateTime maintenant = LocalDateTime.ofInstant(clock.instant(), java.time.ZoneId.systemDefault());
+        LocalDateTime maintenant = LocalDateTime.ofInstant(clock.instant(), com.transport.gestiontransport.config.TransportLocalisation.ZONE);
         List<Trajet> trajets24h = trajetRepository.findByDateDebutBetweenAndStatut(maintenant, maintenant.plusHours(24), StatutTrajet.PLANIFIE);
 
         // 1. Conversion automatique si autorisée par le chauffeur
@@ -268,7 +268,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .forEach(t -> convertToPublic(t.getId()));
 
         // 2. Trajet privé sans consentement de conversion restant incomplet (< 4 passagers) :
-        // L'organisateur identifié est redevable des quatre places (100€), jamais le chauffeur affecté.
+        // L'organisateur identifié est redevable des quatre places (10 000 FCFA), jamais le chauffeur affecté.
         trajets24h.stream()
                 .filter(t -> t.getTypeTrajet() == TypeTrajet.PRIVE && !t.isPublicationAutomatiqueAutorisee())
                 .filter(t -> t.getNbPassagersActuels() < Trajet.MAX_CLIENTS)
@@ -282,7 +282,7 @@ public class TrajetServiceImpl implements TrajetService {
         entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(trajet);
         java.time.Instant instantSanction = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        LocalDateTime maintenant = LocalDateTime.ofInstant(instantSanction, java.time.ZoneId.systemDefault());
+        LocalDateTime maintenant = LocalDateTime.ofInstant(instantSanction, com.transport.gestiontransport.config.TransportLocalisation.ZONE);
         if (trajet.getOrganisateur() == null || trajet.getSanctionIncompletImputeeLe() != null
                 || trajet.getTypeTrajet() != TypeTrajet.PRIVE || trajet.isPublicationAutomatiqueAutorisee()
                 || trajet.getStatut() != StatutTrajet.PLANIFIE || !trajet.getDateDebut().isAfter(maintenant)
@@ -293,13 +293,13 @@ public class TrajetServiceImpl implements TrajetService {
         entityManager.refresh(organisateur);
         // Timestamp the actual sanction after any wait for the organiser's lock.
         instantSanction = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        maintenant = LocalDateTime.ofInstant(instantSanction, java.time.ZoneId.systemDefault());
-        organisateur.setSolde(organisateur.getSolde().add(PRIX_TRAJET_EUROS));
+        maintenant = LocalDateTime.ofInstant(instantSanction, com.transport.gestiontransport.config.TransportLocalisation.ZONE);
+        organisateur.setSolde(organisateur.getSolde().add(PRIX_TRAJET_XOF));
         java.time.Instant finSuspension = instantSanction.plus(java.time.Duration.ofHours(168));
         restrictionRepository.save(Restriction.builder().voyageur(organisateur).trajetOrigine(trajet)
                 .sourceEvenement("trajet-prive-incomplet:" + trajetId)
                 .motif("Suspension automatique de 168 heures : trajet privé incomplet")
-                .montantSanction(PRIX_TRAJET_EUROS)
+                .montantSanction(PRIX_TRAJET_XOF)
                 .debutSuspension(instantSanction).finSuspension(finSuspension)
                 .dateDebut(java.time.LocalDate.ofInstant(instantSanction, java.time.ZoneOffset.UTC))
                 .dateFin(java.time.LocalDate.ofInstant(finSuspension, java.time.ZoneOffset.UTC)).build());
@@ -322,11 +322,11 @@ public class TrajetServiceImpl implements TrajetService {
         Voyageur organisateur = voyageurRepository.findByIdForUpdate(voyageurId)
                 .orElseThrow(() -> new ResourceNotFoundException("Organisateur introuvable."));
         entityManager.refresh(organisateur);
-        if (organisateur.getSolde().compareTo(PRIX_TRAJET_EUROS) < 0) {
+        if (organisateur.getSolde().compareTo(PRIX_TRAJET_XOF) < 0) {
             throw new BusinessException("Solde incoherent : regularisation necessaire.");
         }
-        organisateur.setSolde(organisateur.getSolde().subtract(PRIX_TRAJET_EUROS));
-        trajet.setSanctionIncompletPayeeLe(LocalDateTime.ofInstant(clock.instant(), java.time.ZoneId.systemDefault()));
+        organisateur.setSolde(organisateur.getSolde().subtract(PRIX_TRAJET_XOF));
+        trajet.setSanctionIncompletPayeeLe(LocalDateTime.ofInstant(clock.instant(), com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         voyageurRepository.save(organisateur);
         trajetRepository.save(trajet);
     }
@@ -337,7 +337,7 @@ public class TrajetServiceImpl implements TrajetService {
         Trajet trajet = getTrajetEntityById(trajetId);
         entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(trajet);
-        LocalDateTime maintenant = LocalDateTime.now();
+        LocalDateTime maintenant = LocalDateTime.now(clock);
         if (trajet.getTypeTrajet() != TypeTrajet.PRIVE || !trajet.isPublicationAutomatiqueAutorisee()
                 || trajet.getStatut() != StatutTrajet.PLANIFIE
                 || !trajet.getDateDebut().isAfter(maintenant) || trajet.getDateDebut().isAfter(maintenant.plusHours(24))) {

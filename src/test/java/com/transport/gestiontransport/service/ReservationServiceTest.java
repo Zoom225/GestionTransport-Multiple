@@ -68,7 +68,7 @@ class ReservationServiceTest {
         private Reservation reservationPayee() {
             Reservation reservation = Reservation.builder().trajet(trajetPublic).voyageur(passager)
                     .statut(StatutReservation.CONFIRMEE).paiement(com.transport.gestiontransport.entity.Paiement.builder()
-                            .montant(new BigDecimal("25.00")).statut(com.transport.gestiontransport.entity.enums.StatutPaiement.PAYE).build()).build();
+                            .montant(new BigDecimal("2500.00")).statut(com.transport.gestiontransport.entity.enums.StatutPaiement.PAYE).build()).build();
             reservation.setId(90L);
             when(reservationRepository.findById(90L)).thenReturn(Optional.of(reservation));
             lenient().when(trajetRepository.findById(trajetPublic.getId())).thenReturn(Optional.of(trajetPublic));
@@ -95,7 +95,7 @@ class ReservationServiceTest {
 
         @Test void declarationExpliciteIdempotenteSansSanctionParDefaut() {
             Reservation reservation = reservationPayee();
-            trajetPublic.setDateDebut(java.time.LocalDateTime.now().minusHours(1));
+            trajetPublic.setDateDebut(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1));
             when(adminAuthorizationService.isAdmin()).thenReturn(true);
             reservationService.declarerAbsence(90L, "Absence vérifiée par téléphone");
             reservationService.declarerAbsence(90L, "Ne pas réécrire la première déclaration");
@@ -107,7 +107,7 @@ class ReservationServiceTest {
 
         @Test void absenceAvecPolitiqueValideeAppliqueUneSeuleRestriction() {
             Reservation reservation = reservationPayee();
-            trajetPublic.setDateDebut(java.time.LocalDateTime.now().minusHours(1));
+            trajetPublic.setDateDebut(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1));
             when(adminAuthorizationService.isAdmin()).thenReturn(true);
             activer("absenceActive", true);
             reservationService.declarerAbsence(90L, "Absence injustifiée vérifiée");
@@ -118,7 +118,7 @@ class ReservationServiceTest {
 
         @Test void annulationTardiveClientConfirmeDeclencheLaPolitiqueActivee() {
             reservationPayee();
-            trajetPublic.setDateDebut(java.time.LocalDateTime.now().plusHours(1));
+            trajetPublic.setDateDebut(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(1));
             activer("annulationTardiveActive", true);
             activer("seuilAnnulationHeures", 2);
             reservationService.cancelForUser(90L, passager.getId());
@@ -127,7 +127,7 @@ class ReservationServiceTest {
 
         @Test void chauffeurAnnulantUnClientNeSanctionnePasCeClient() {
             reservationPayee();
-            trajetPublic.setDateDebut(java.time.LocalDateTime.now().plusHours(1));
+            trajetPublic.setDateDebut(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(1));
             activer("annulationTardiveActive", true);
             activer("seuilAnnulationHeures", 2);
             reservationService.cancelForUser(90L, organisateur.getId());
@@ -138,7 +138,7 @@ class ReservationServiceTest {
             Reservation reservation = reservationPayee();
             reservation.setStatut(StatutReservation.EN_ATTENTE);
             reservation.getPaiement().setStatut(com.transport.gestiontransport.entity.enums.StatutPaiement.EN_ATTENTE);
-            trajetPublic.setDateDebut(java.time.LocalDateTime.now().plusHours(1));
+            trajetPublic.setDateDebut(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(1));
             activer("annulationTardiveActive", true);
             activer("seuilAnnulationHeures", 2);
             reservationService.cancelForUser(90L, passager.getId());
@@ -212,13 +212,13 @@ class ReservationServiceTest {
                 .vehicule(vehicule)
                 .chauffeur(organisateur)
                 .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
-                .dateDebut(java.time.LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(15, 0)))
-                .dateFin(java.time.LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(16, 30)))
+                .dateDebut(java.time.LocalDateTime.of(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3), LocalTime.of(15, 0)))
+                .dateFin(java.time.LocalDateTime.of(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3), LocalTime.of(16, 30)))
                 .typeTrajet(TypeTrajet.PRIVE)
                 .statut(StatutTrajet.PLANIFIE)
                 .nbPassagersActuels(1)
-                .prixTotal(new BigDecimal("100.00"))
-                .prixParPassager(new BigDecimal("25.00"))
+                .prixTotal(new BigDecimal("10000.00"))
+                .prixParPassager(new BigDecimal("2500.00"))
                 .build();
         trajetPrive.setId(10L);
 
@@ -226,13 +226,13 @@ class ReservationServiceTest {
                 .vehicule(vehicule)
                 .chauffeur(organisateur)
                 .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
-                .dateDebut(java.time.LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(17, 0)))
-                .dateFin(java.time.LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(18, 30)))
+                .dateDebut(java.time.LocalDateTime.of(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3), LocalTime.of(17, 0)))
+                .dateFin(java.time.LocalDateTime.of(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3), LocalTime.of(18, 30)))
                 .typeTrajet(TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.PLANIFIE)
                 .nbPassagersActuels(1)
-                .prixTotal(new BigDecimal("100.00"))
-                .prixParPassager(new BigDecimal("25.00"))
+                .prixTotal(new BigDecimal("10000.00"))
+                .prixParPassager(new BigDecimal("2500.00"))
                 .build();
         trajetPublic.setId(11L);
 
@@ -240,13 +240,13 @@ class ReservationServiceTest {
                 .vehicule(vehicule)
                 .chauffeur(organisateur)
                 .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
-                .dateDebut(java.time.LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(19, 0)))
-                .dateFin(java.time.LocalDateTime.of(LocalDate.now().plusDays(3), LocalTime.of(20, 30)))
+                .dateDebut(java.time.LocalDateTime.of(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3), LocalTime.of(19, 0)))
+                .dateFin(java.time.LocalDateTime.of(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3), LocalTime.of(20, 30)))
                 .typeTrajet(TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.COMPLET)
                 .nbPassagersActuels(4)
-                .prixTotal(new BigDecimal("100.00"))
-                .prixParPassager(new BigDecimal("25.00"))
+                .prixTotal(new BigDecimal("10000.00"))
+                .prixParPassager(new BigDecimal("2500.00"))
                 .build();
         trajetComplet.setId(12L);
     }
@@ -256,7 +256,7 @@ class ReservationServiceTest {
     void respecteLaFenetreDeChaqueCategorie(TypeVoyageur categorie, int jours, boolean autorisee) {
         passager.setTypeVoyageur(categorie);
         passager.setAgence(agence);
-        trajetPublic.setDateDebut(LocalDate.now().plusDays(jours).atTime(12, 0));
+        trajetPublic.setDateDebut(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(jours).atTime(12, 0));
         when(trajetRepository.findById(11L)).thenReturn(Optional.of(trajetPublic));
         when(voyageurService.getById(2L)).thenReturn(passager);
         if (autorisee) {
@@ -295,8 +295,8 @@ class ReservationServiceTest {
     void uneDemandeExpireSansDetteEtSansModifierLesPlacesConfirmees() {
         Reservation demande = Reservation.builder().trajet(trajetPublic).voyageur(passager)
                 .statut(StatutReservation.EN_ATTENTE)
-                .paiement(Paiement.builder().montant(new BigDecimal("25.00")).statut(StatutPaiement.EN_ATTENTE).build()).build();
-        demande.setCreatedAt(java.time.LocalDateTime.now().minusHours(1));
+                .paiement(Paiement.builder().montant(new BigDecimal("2500.00")).statut(StatutPaiement.EN_ATTENTE).build()).build();
+        demande.setCreatedAt(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1));
         when(reservationRepository.findByStatutOrderByTrajetIdAscIdAsc(StatutReservation.EN_ATTENTE))
                 .thenReturn(java.util.List.of(demande));
         when(trajetRepository.findById(11L)).thenReturn(Optional.of(trajetPublic));
@@ -331,7 +331,7 @@ class ReservationServiceTest {
 
             // vérifier que le paiement EN_ATTENTE est créé automatiquement
             verify(paiementRepository, times(1)).save(argThat(paiement ->
-                    paiement.getMontant().compareTo(new BigDecimal("25.00")) == 0 &&
+                    paiement.getMontant().compareTo(new BigDecimal("2500.00")) == 0 &&
                             paiement.getStatut() == StatutPaiement.EN_ATTENTE
             ));
             verify(trajetRepository, never()).save(any());
@@ -479,7 +479,7 @@ class ReservationServiceTest {
 
             // prixParPassager = 60€ / 4 = 15€
             verify(paiementRepository).save(argThat(p ->
-                    p.getMontant().compareTo(new BigDecimal("25.00")) == 0 &&
+                    p.getMontant().compareTo(new BigDecimal("2500.00")) == 0 &&
                             p.getStatut() == StatutPaiement.EN_ATTENTE
             ));
             verify(trajetRepository, never()).save(any());
@@ -497,7 +497,7 @@ class ReservationServiceTest {
         @DisplayName("✅ doit annuler la réservation en attente et décrémenter le nombre de passagers")
         void shouldCancelReservation() {
             Paiement paiement = Paiement.builder()
-                    .montant(new BigDecimal("25.00"))
+                    .montant(new BigDecimal("2500.00"))
                     .statut(StatutPaiement.EN_ATTENTE)
                     .build();
 
@@ -523,7 +523,7 @@ class ReservationServiceTest {
         @DisplayName("✅ doit rembourser le paiement quand la réservation est annulée après paiement")
         void shouldRefundPaymentWhenCancelledAfterPayment() {
             Paiement paiement = Paiement.builder()
-                    .montant(new BigDecimal("25.00"))
+                    .montant(new BigDecimal("2500.00"))
                     .statut(StatutPaiement.PAYE) // déjà payé
                     .build();
 
@@ -551,7 +551,7 @@ class ReservationServiceTest {
         @DisplayName("✅ doit annuler le paiement quand la réservation est annulée avant paiement")
         void shouldCancelPaymentWhenNotYetPaid() {
             Paiement paiement = Paiement.builder()
-                    .montant(new BigDecimal("25.00"))
+                    .montant(new BigDecimal("2500.00"))
                     .statut(StatutPaiement.EN_ATTENTE) // pas encore payé
                     .build();
 
@@ -619,7 +619,7 @@ class ReservationServiceTest {
                     .trajet(trajetPublic)
                     .voyageur(passager)
                     .statut(StatutReservation.EN_ATTENTE)
-                    .paiement(Paiement.builder().statut(StatutPaiement.PAYE).montant(new BigDecimal("25.00")).build())
+                    .paiement(Paiement.builder().statut(StatutPaiement.PAYE).montant(new BigDecimal("2500.00")).build())
                     .build();
             reservation.setId(1L);
 

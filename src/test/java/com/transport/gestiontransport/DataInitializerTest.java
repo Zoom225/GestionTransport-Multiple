@@ -62,7 +62,7 @@ class DataInitializerTest {
         dataInitializer.run();
         verify(trajetRepository, times(9)).save(argThat(t -> t.getChauffeur() != null
                 && Boolean.TRUE.equals(t.getChauffeur().getPeutProposerTrajet()) && t.getNbPassagersActuels() == 0
-                && t.getVilleDepart() != t.getVilleArrivee() && t.getPrixParPassager().compareTo(new BigDecimal("25.00")) == 0));
+                && t.getVilleDepart() != t.getVilleArrivee() && t.getPrixParPassager().compareTo(new BigDecimal("2500.00")) == 0));
         verify(reservationRepository, never()).save(any());
         verify(paiementRepository, never()).save(any());
         verify(restrictionRepository).save(any());
@@ -110,12 +110,12 @@ class DataInitializerTest {
         Trajet prive = penalises.getFirst();
         assertThat(prive.getOrganisateur()).isNotSameAs(prive.getChauffeur());
         assertThat(prive.getOrganisateur().getMatricule()).isEqualTo("F10002");
-        assertThat(prive.getOrganisateur().getSolde()).isEqualByComparingTo("100.00");
+        assertThat(prive.getOrganisateur().getSolde()).isEqualByComparingTo("10000.00");
         assertThat(prive.getChauffeur().getMatricule()).isEqualTo("G1001");
         assertThat(prive.getChauffeur().getSolde()).isZero();
         assertThat(prive.getSanctionIncompletPayeeLe()).isNull();
         assertThat(prive.getTypeTrajet()).isEqualTo(com.transport.gestiontransport.entity.enums.TypeTrajet.PRIVE);
-        assertThat(prive.getDateDebut()).isBefore(java.time.LocalDateTime.now());
+        assertThat(prive.getDateDebut()).isBefore(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         assertThat(capteur.getAllValues()).allSatisfy(t -> assertThat(t.getOrganisateur()).isNotNull());
     }
 
@@ -242,8 +242,8 @@ class DataInitializerTest {
         dataInitializer.run();
         verify(agenceRepository).save(lyon);
         verify(agenceRepository).save(paris);
-        assertThat(lyon.getNom()).isEqualTo("Agence Transport Élégant");
-        assertThat(paris.getNom()).isEqualTo("Agence Transport Design");
+        assertThat(lyon.getNom()).isEqualTo("Agence Mobilité Abidjan");
+        assertThat(paris.getNom()).isEqualTo("Agence Mobilité Bouaké");
         assertThat(lyon.getId()).isEqualTo(1L);
         assertThat(paris.getId()).isEqualTo(2L);
         assertThat(lyon.getAdresse()).isEqualTo("Adresse conservée");
@@ -262,8 +262,8 @@ class DataInitializerTest {
         when(agenceRepository.findAll()).thenReturn(java.util.List.of(elegant, design, autre));
         dataInitializer.run();
         dataInitializer.run();
-        assertThat(elegant.getNom()).isEqualTo("Agence Transport Élégant");
-        assertThat(design.getNom()).isEqualTo("Agence Transport Design");
+        assertThat(elegant.getNom()).isEqualTo("Agence Mobilité Abidjan");
+        assertThat(design.getNom()).isEqualTo("Agence Mobilité Bouaké");
         assertThat(autre.getNom()).isEqualTo("Agence indépendante");
         verify(agenceRepository).save(elegant);
         verify(agenceRepository).save(design);

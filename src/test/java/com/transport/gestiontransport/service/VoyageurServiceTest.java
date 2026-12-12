@@ -422,7 +422,7 @@ class VoyageurServiceTest {
             voyageurService.addRestriction(1L);
 
             verify(restrictionRepository, times(1)).save(argThat(restriction ->
-                    restriction.getDateFin().equals(LocalDate.now().plusWeeks(1)) &&
+                    restriction.getDateFin().equals(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusWeeks(1)) &&
                             restriction.getMotif().equals("Suspension de réservation après décision métier validée")
             ));
         }
