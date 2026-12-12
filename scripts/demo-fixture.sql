@@ -50,9 +50,9 @@ FROM secrets_demo s CROSS JOIN (VALUES
 ) p(id, matricule, prenom, type, agence, solde, peut_proposer);
 
 INSERT INTO vehicules (id, nom, agence_id, disponible, prix)
-VALUES (1, 'Renault Clio', 1, true, 10000), (2, 'Peugeot 308', 1, true, 10000),
-       (3, 'Toyota Yaris', 2, true, 10000), (4, 'Citroën C3', 1, true, 10000),
-       (5, 'Véhicule fictif en entretien', 3, false, 10000);
+VALUES (1, 'Renault Clio', 1, true, :prix_total), (2, 'Peugeot 308', 1, true, :prix_total),
+       (3, 'Toyota Yaris', 2, true, :prix_total), (4, 'Citroën C3', 1, true, :prix_total),
+       (5, 'Véhicule fictif en entretien', 3, false, :prix_total);
 
 INSERT INTO indisponibilites_service (date, global, agence_id, raison)
 VALUES (current_date+9, false, 2, 'Entretien des véhicules de démonstration'),

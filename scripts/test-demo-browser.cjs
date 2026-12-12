@@ -16,6 +16,7 @@ fs.mkdirSync(output,{recursive:true});
       const context=await browser.newContext({timezoneId:'Europe/Brussels',locale:'fr-CI'});
       const page=await context.newPage();
       page.on('pageerror',error=>report.erreurs.push(error.message));
+      page.on('console',message=>{if(message.type()==='error')report.erreurs.push(message.text());});
       page.on('response',response=>{if(response.status()>=500)report.erreurs.push(`HTTP ${response.status()}`);});
       await page.goto(front+(admin?'/admin/login':'/voyageur'),{waitUntil:'networkidle'});
       await page.locator(`[formcontrolname=${admin?'email':'matricule'}]`).fill(account);
@@ -23,6 +24,17 @@ fs.mkdirSync(output,{recursive:true});
       await page.locator('button[type=submit]').click();
       await page.waitForURL(admin?'**/admin':'**/voyageur/profile');
       await page.waitForLoadState('networkidle');
+      if(account==='F10002') {
+        const fin=await page.evaluate(async()=>{
+          const session=JSON.parse(localStorage.getItem('gestiontransport_voyageur_session'));
+          const response=await fetch('/api/voyageurs/me',{headers:{Authorization:`Bearer ${session.token}`}});
+          return (await response.json()).participation.finSuspension;
+        });
+        const [date,heure]=new Date(fin).toISOString().split('T');
+        const [annee,mois,jour]=date.split('-');
+        assert.ok((await page.locator('main').innerText()).includes(`${jour}/${mois}/${annee} ${heure.slice(0,8)}`),'Heure ivoirienne de suspension affichée depuis la Belgique');
+        report.heureIvoirienneDepuisBelgique=true;
+      }
       for (const width of [375,768,1440]) {
         await page.setViewportSize({width,height:900});
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Débordement horizontal');
