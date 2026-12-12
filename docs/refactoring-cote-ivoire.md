@@ -41,3 +41,10 @@ Validation ciblée avec Java 21 : ./mvnw.cmd -Dtest=DestinationIvoirienneTest,Tr
 Préparation isolée après réparation de Docker : ./scripts/test-all.ps1 -NoIdeConfig.
 Frontend : npm --prefix frontend test ; npm --prefix frontend run build.
 Aucune commande de démarrage ivoirienne validée à ce stade.
+
+## Résultats relevés après correction
+Commit fonctionnel c0f556a : CI 49030806907 verte (backend, frontend et image Docker). PostgreSQL isolé validé en CI, y compris les deux exécutions de la migration #116. Les contrôles historiques restent exécutés sans réécriture des migrations existantes ; la reconstruction TFE validée reste celle de l’ancienne démonstration belge.
+
+Local : clean verify réussi, 245 tests recensés dont 20 opt-in PostgreSQL ignorés (225 exécutés, aucun échec). Contrôle des accents après correction : 2 tests réussis. Frontend : 16 fichiers, 97 tests réussis ; npm run build et postbuild réussis. Docker Desktop reste indisponible localement (HTTP 500). Aucun parcours navigateur validé.
+
+Ces preuves valident le lot catalogue, pas les phases XOF, Africa/Abidjan, identité visuelle et démonstration ivoirienne qui restent non réalisées. La PR #117 reste volontairement en brouillon. Les anciennes références actives ne sont donc pas encore toutes éliminées.
