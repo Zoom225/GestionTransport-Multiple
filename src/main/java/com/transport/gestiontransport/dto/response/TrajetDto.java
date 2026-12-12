@@ -31,6 +31,12 @@ public record TrajetDto(
         LocalDateTime sanctionImputeeLe,
         LocalDateTime sanctionPayeeLe
 ) {
+    @com.fasterxml.jackson.annotation.JsonProperty
+    public String villeDepartLibelle() { return villeDepart == null ? null : villeDepart.getLibelle(); }
+
+    @com.fasterxml.jackson.annotation.JsonProperty
+    public String villeArriveeLibelle() { return villeArrivee == null ? null : villeArrivee.getLibelle(); }
+
     // Backward-compatible constructor for historical trips and existing clients.
     public TrajetDto(Long id, Long vehiculeId, String vehiculeNom, String agenceNom,
             Long organisateurId, String organisateurNom, LocalDate date, LocalTime heureDebut,

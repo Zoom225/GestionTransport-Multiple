@@ -9,6 +9,8 @@ export interface TrajetRequest {
 }
 
 export interface TrajetResponse {
+  villeDepartLibelle?: string | null;
+  villeArriveeLibelle?: string | null;
   villeDepart?: string | null;
   villeArrivee?: string | null;
   chauffeurId?: number;

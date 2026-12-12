@@ -12,7 +12,7 @@ import { TrajetResponse } from '../models/trajet.model';
   imports: [IvoireDatePipe,CommonModule, MatDialogModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>
-      {{ ville(data.trajet.villeDepart) }} → {{ ville(data.trajet.villeArrivee) }}
+      {{ ville(data.trajet.villeDepart, data.trajet.villeDepartLibelle) }} → {{ ville(data.trajet.villeArrivee, data.trajet.villeArriveeLibelle) }}
     </h2>
     <mat-dialog-content>
       <p class="ui-eyebrow">{{ language.t('ui.tripOverview') }}</p>
@@ -123,9 +123,10 @@ import { TrajetResponse } from '../models/trajet.model';
 export class TrajetDetailComponent {
   readonly language = inject(LanguageService);
   readonly data = inject<{ trajet: TrajetResponse; disabled: boolean }>(MAT_DIALOG_DATA);
-  ville(code?: string | null): string {
+  ville(code?: string | null, libelle?: string | null): string {
+    if (libelle) return libelle;
     return code
-      ? (code.charAt(0) + code.slice(1).toLowerCase()).replace('Liege', 'Adjamé')
+      ? (code.charAt(0) + code.slice(1).toLowerCase()).replaceAll('_', ' ')
       : this.language.t('ui.cityMissing');
   }
 }

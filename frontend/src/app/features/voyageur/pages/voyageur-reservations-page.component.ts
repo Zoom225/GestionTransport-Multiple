@@ -297,7 +297,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 }}</mat-card-title
               >
               <mat-card-subtitle
-                >{{ reservation.villeDepart }} → {{ reservation.villeArrivee }} ·
+                >{{ reservation.villeDepartLibelle ?? reservation.villeDepart }} → {{ reservation.villeArriveeLibelle ?? reservation.villeArrivee }} ·
                 {{ reservation.trajetDateTime }}</mat-card-subtitle
               >
             </mat-card-header>

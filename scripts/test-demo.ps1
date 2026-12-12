@@ -71,6 +71,7 @@ Assert ($localTrips.Count -gt 0 -and $globalTrips.Count -gt $localTrips.Count) '
 Request GET "$base/api/trajets/agence/2" 400 $localAdmin | Out-Null
 $trip = @(Json (Request GET "$base/api/trajets/public?depart=YOPOUGON&arrivee=PLATEAU" 200))
 Assert ($trip.Count -eq 1 -and $trip[0].id -eq 1 -and $trip[0].prixParPassager -eq 2500) 'Trajet de référence absent.'
+Assert ($trip[0].villeDepartLibelle -eq 'Yopougon' -and $trip[0].villeArriveeLibelle -eq 'Plateau') 'Libellés du catalogue absents.'
 $penalise = $sessions['F10002']
 $sanctions = @(Json (Request GET "$base/api/voyageurs/me/sanctions" 200 $penalise.token))
 Assert ($sanctions.Count -eq 1 -and $sanctions[0].motif -and $sanctions[0].debut -and $sanctions[0].fin -and $sanctions[0].montant -eq 10000) 'Historique de sanction incomplet.'

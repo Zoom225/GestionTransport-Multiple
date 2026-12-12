@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class ReservationResponse {
+    public String getVilleDepartLibelle() { return villeDepart == null ? null : villeDepart.getLibelle(); }
+    public String getVilleArriveeLibelle() { return villeArrivee == null ? null : villeArrivee.getLibelle(); }
     private Long id;
     private LocalDateTime absenceDeclareeLe;
     private String motifAbsence;

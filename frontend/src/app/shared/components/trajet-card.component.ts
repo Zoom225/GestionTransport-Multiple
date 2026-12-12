@@ -21,9 +21,9 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
         >
       </div>
       <h3>
-        <span class="trip-city">{{ nomVille(trajet.villeDepart) }}</span>
+        <span class="trip-city">{{ nomVille(trajet.villeDepart, trajet.villeDepartLibelle) }}</span>
         <span class="trip-direction" aria-label="vers">→</span>
-        <span class="trip-city">{{ nomVille(trajet.villeArrivee) }}</span>
+        <span class="trip-city">{{ nomVille(trajet.villeArrivee, trajet.villeArriveeLibelle) }}</span>
       </h3>
       <p class="driver">
         {{ language.t('transport.driver') }} ·
@@ -185,9 +185,10 @@ export class TrajetCardComponent {
   restantes(): number {
     return this.trajet.placesRestantes ?? Math.max(0, 4 - this.trajet.nbPassagersActuels);
   }
-  nomVille(code?: string | null): string {
+  nomVille(code?: string | null, libelle?: string | null): string {
+    if (libelle) return libelle;
     return code
-      ? (code.charAt(0) + code.slice(1).toLowerCase()).replace('Liege', 'Adjamé')
+      ? (code.charAt(0) + code.slice(1).toLowerCase()).replaceAll('_', ' ')
       : this.language.t('ui.cityMissing');
   }
 }

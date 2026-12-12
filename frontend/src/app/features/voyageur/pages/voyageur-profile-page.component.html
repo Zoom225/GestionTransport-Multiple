@@ -186,8 +186,8 @@
         @for (trajet of trajetsProposes(); track trajet.id) {
           <div class="flex flex-wrap justify-between gap-3 border-b border-slate-100 py-4">
             <span
-              >{{ trajet.villeDepart || 'Ville à préciser' }} →
-              {{ trajet.villeArrivee || 'Ville à préciser' }} · {{ trajet.date }}
+              >{{ trajet.villeDepartLibelle || trajet.villeDepart || 'Ville à préciser' }} →
+              {{ trajet.villeArriveeLibelle || trajet.villeArrivee || 'Ville à préciser' }} · {{ trajet.date }}
               {{ trajet.heureDebut }}</span
             >
             <strong
