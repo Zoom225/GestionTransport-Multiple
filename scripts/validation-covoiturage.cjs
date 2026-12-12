@@ -84,7 +84,7 @@ function depart(jours, heure) {
   assert.equal(chauffeur.peutProposerTrajet, true);
   const initial = await call(
     "GET",
-    "/api/trajets/public?depart=MONS&arrivee=BRUXELLES",
+    "/api/trajets/public?depart=YOPOUGON&arrivee=PLATEAU",
   );
   assert.equal(initial.length, 1);
   assert.equal(initial[0].placesRestantes, 4);
@@ -96,8 +96,8 @@ function depart(jours, heure) {
     vehiculeId: trajet.vehiculeId,
     trajetDate: depart(3, "14:00"),
     trajetType: "PRIVE",
-    villeDepart: "NAMUR",
-    villeArrivee: "BRUXELLES",
+    villeDepart: "COCODY",
+    villeArrivee: "PLATEAU",
     publicationAutomatiqueAutorisee: false,
   };
   await call("POST", "/api/trajets", admin.token, req, 400);
@@ -113,7 +113,7 @@ function depart(jours, heure) {
     "POST",
     "/api/trajets",
     chauffeur.token,
-    { ...req, villeArrivee: "NAMUR" },
+    { ...req, villeArrivee: "COCODY" },
     400,
   );
   const prive = await call("POST", "/api/trajets", chauffeur.token, req, 201);
@@ -154,7 +154,7 @@ function depart(jours, heure) {
         {},
       )
     ).montant,
-    25,
+    2500,
   );
   await call(
     "POST",
@@ -216,7 +216,7 @@ function depart(jours, heure) {
           {},
         )
       ).montant,
-      25,
+      2500,
     );
   const races = await Promise.all(
     [3, 4].map(async (i) => {
@@ -242,7 +242,7 @@ function depart(jours, heure) {
     reservations
       .filter((r) => r.paiement.statut === "PAYE")
       .reduce((s, r) => s + r.paiement.montant, 0),
-    100,
+    10000,
   );
   assert.equal(
     (await call("GET", `/api/trajets/${trajet.id}`, chauffeur.token))
@@ -278,7 +278,7 @@ function depart(jours, heure) {
     "REMBOURSE",
   );
   ok(
-    "Cinq demandes sans retenue de place ; quatre paiements de 25 €, 100 € encaissés ; concurrence dernière place, annulation chauffeur, remboursement et réutilisation",
+    "Cinq demandes sans retenue de place ; quatre paiements de 2 500 FCFA, 10 000 FCFA encaissés ; concurrence dernière place, annulation chauffeur, remboursement et réutilisation",
   );
 
   const publicCree = await call(
@@ -289,7 +289,7 @@ function depart(jours, heure) {
       ...req,
       trajetType: "PUBLIC",
       trajetDate: depart(4, "09:00"),
-      villeDepart: "MONS",
+      villeDepart: "YOPOUGON",
     },
     201,
   );
@@ -325,7 +325,7 @@ function depart(jours, heure) {
     admin.token,
     {
       nom: "Agence test hors périmètre",
-      adresse: "Liège, Belgique",
+      adresse: "Adjamé, Côte d’Ivoire",
       heureOuverture: "06:00",
       heureFermeture: "23:00",
       dureeTrajetMinutes: 90,
@@ -469,7 +469,7 @@ function depart(jours, heure) {
     await carteReservation.getByRole("button", { name: /Payer/ }).click();
     const reponsePaiement = await paiementDepuisInterface;
     assert.equal(reponsePaiement.status(), 200);
-    assert.equal((await reponsePaiement.json()).montant, 25);
+    assert.equal((await reponsePaiement.json()).montant, 2500);
     await carteReservation
       .getByText(/Confirmee|Confirmée|Confirmed/, { exact: true })
       .waitFor();
@@ -479,7 +479,7 @@ function depart(jours, heure) {
       3,
     );
     ok(
-      "Réservation et paiement de 25 € depuis les boutons Angular, confirmation et trois places restantes vérifiées en base via REST",
+      "Réservation et paiement de 2 500 FCFA depuis les boutons Angular, confirmation et trois places restantes vérifiées en base via REST",
     );
     await page
       .getByText(/Confirmee|Confirmée|Confirmed/, { exact: true })
@@ -508,7 +508,7 @@ function depart(jours, heure) {
     await page.locator("[formcontrolname=password]").fill(password);
     await page.locator("button[type=submit]").click();
     await page.waitForURL("**/admin");
-    await page.getByText("150 EUR", { exact: true }).waitFor();
+    await page.getByText("15 000 FCFA", { exact: true }).waitFor();
     for (const width of [375, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page

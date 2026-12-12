@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$local = Join-Path $root '.local-validation/tfe-demo'
+$local = Join-Path $root '.local-validation/ci-demo'
 $stateFile = Join-Path $local 'database.txt'
 $secretFile = Join-Path $local 'identifiants.clixml'
 $composeFile = Join-Path $root 'compose.demo.yml'
@@ -35,7 +35,7 @@ function New-Secret {
 function Get-Secret([string]$Key) { [Net.NetworkCredential]::new('', $secrets[$Key]).Password }
 
 function Assert-DemoDatabase([string]$Database) {
-    if ($Database -cnotmatch '^transport_demo_tfe_[0-9a-f]{12}$') { throw 'Nom de base TFE invalide.' }
+    if ($Database -cnotmatch '^transport_demo_ci_[0-9a-f]{12}$') { throw 'Nom de base TFE invalide.' }
 }
 
 function Get-ActiveDatabase {
@@ -58,7 +58,7 @@ function Start-Database {
     $container = Invoke-Compose ps -q postgres
     if ($container -notmatch '^[a-f0-9]{12,64}$') { throw 'Conteneur PostgreSQL TFE indisponible.' }
     $labels = Invoke-Docker inspect --format '{{json .Config.Labels}}' $container | ConvertFrom-Json
-    if ($labels.'be.gestiontransport.environment' -ne 'tfe-demo') { throw 'Conteneur PostgreSQL TFE non reconnu.' }
+    if ($labels.'be.gestiontransport.environment' -ne 'ci-demo') { throw 'Conteneur PostgreSQL TFE non reconnu.' }
     $container
 }
 
@@ -81,14 +81,14 @@ SELECT
 }
 
 function New-Database([string]$Container) {
-    $database = 'transport_demo_tfe_' + [guid]::NewGuid().ToString('N').Substring(0,12)
+    $database = 'transport_demo_ci_' + [guid]::NewGuid().ToString('N').Substring(0,12)
     Invoke-Docker exec $Container createdb -U $dbUser $database | Out-Null
     $database
 }
 
 function New-DemoFixture([string]$Container) {
     $database = New-Database $Container
-    Invoke-Docker cp (Join-Path $root 'scripts/schema-transport.sql') "${Container}:/tmp/tfe-schema.sql" | Out-Null
+    Invoke-Docker cp (Join-Path $root 'scripts/schema-cote-ivoire.sql') "${Container}:/tmp/tfe-schema.sql" | Out-Null
     Invoke-Docker cp (Join-Path $root 'scripts/demo-fixture.sql') "${Container}:/tmp/tfe-fixture.sql" | Out-Null
     # Transmission sur stdin, sans arguments contenant les mots de passe.
     @(
@@ -149,7 +149,7 @@ function Start-Server([string]$Service, [string]$Executable, [string]$Arguments,
 function Wait-Http([string]$Url, [string]$Service) {
     $deadline = (Get-Date).AddSeconds(300)
     do {
-        if (!(Get-ManagedProcess $Service)) { throw "$service arrêté. Consulter .local-validation/tfe-demo." }
+        if (!(Get-ManagedProcess $Service)) { throw "$service arrêté. Consulter .local-validation/ci-demo." }
         try {
             $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 5
             if ($response.StatusCode -eq 200) { return }
@@ -209,7 +209,7 @@ function Start-App {
     Assert-Schema $container $database
     if (!(Get-ManagedProcess backend)) {
         Build-App $java
-        $env:DB_URL = "jdbc:postgresql://127.0.0.1:5544/$database"
+        $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
         $env:DB_USER = $dbUser
         $env:DB_PASSWORD = Get-Secret 'Postgres'
         $env:JWT_SECRET = Get-Secret 'Jwt'
@@ -217,7 +217,7 @@ function Start-App {
         $env:DEMO_DATA_ENABLED = 'false'
         $env:APP_SCHEDULING_ENABLED = 'false'
         $env:RESERVATION_PAYMENT_TTL = 'PT30M'
-        $arguments = '-Xmx512m -Duser.timezone=Europe/Brussels -jar "' + (Join-Path $local 'gestiontransport.jar') + '" --server.address=127.0.0.1 --server.port=8080'
+        $arguments = '-Xmx512m -Duser.timezone=Africa/Abidjan -jar "' + (Join-Path $local 'gestiontransport.jar') + '" --server.address=127.0.0.1 --server.port=8080'
         try { Start-Server backend $java $arguments $root }
         finally {
             foreach ($key in @('DB_PASSWORD','JWT_SECRET')) {
@@ -234,7 +234,7 @@ function Start-App {
     }
     Wait-Http "$baseUrl/api/trajets/public" frontend
     Show-Links
-    $future = Invoke-Sql $container $database "SELECT count(*) FROM trajets WHERE date_debut>now() AT TIME ZONE 'Europe/Brussels' AND type_trajet='PUBLIC' AND statut='PLANIFIE'"
+    $future = Invoke-Sql $container $database "SELECT count(*) FROM trajets WHERE date_debut>now() AT TIME ZONE 'Africa/Abidjan' AND type_trajet='PUBLIC' AND statut='PLANIFIE'"
     if ([int]$future -eq 0) { Write-Warning 'Plus de trajet public à venir. Arrêter la démo, puis lancer Reset.' }
 }
 

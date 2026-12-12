@@ -69,11 +69,11 @@ $localTrips = @(Json (Request GET "$base/api/trajets" 200 $localAdmin))
 Assert ($localTrips.Count -gt 0 -and $globalTrips.Count -gt $localTrips.Count) 'Périmètre des administrateurs invalide.'
 # Le périmètre d'agence est contrôlé par une exception métier (HTTP 400).
 Request GET "$base/api/trajets/agence/2" 400 $localAdmin | Out-Null
-$trip = @(Json (Request GET "$base/api/trajets/public?depart=MONS&arrivee=BRUXELLES" 200))
-Assert ($trip.Count -eq 1 -and $trip[0].id -eq 1 -and $trip[0].prixParPassager -eq 25) 'Trajet de référence absent.'
+$trip = @(Json (Request GET "$base/api/trajets/public?depart=YOPOUGON&arrivee=PLATEAU" 200))
+Assert ($trip.Count -eq 1 -and $trip[0].id -eq 1 -and $trip[0].prixParPassager -eq 2500) 'Trajet de référence absent.'
 $penalise = $sessions['F10002']
 $sanctions = @(Json (Request GET "$base/api/voyageurs/me/sanctions" 200 $penalise.token))
-Assert ($sanctions.Count -eq 1 -and $sanctions[0].motif -and $sanctions[0].debut -and $sanctions[0].fin -and $sanctions[0].montant -eq 100) 'Historique de sanction incomplet.'
+Assert ($sanctions.Count -eq 1 -and $sanctions[0].motif -and $sanctions[0].debut -and $sanctions[0].fin -and $sanctions[0].montant -eq 10000) 'Historique de sanction incomplet.'
 Write-Output 'CORS, proxy, Swagger, OpenAPI, agences, recherche et sanction OK.'
 
 if (!$Parcours) { return }
@@ -81,7 +81,7 @@ $libre = $sessions['L10001']
 $agence = $sessions['S10001']
 $reservations = @(Json (Request GET "$base/api/reservations/voyageur/$($libre.id)" 200 $libre.token))
 $pending = $reservations | Where-Object { $_.trajetId -eq 1 -and $_.statut -eq 'EN_ATTENTE' }
-Assert ($pending -and $pending.paiement.montant -eq 25) 'Lancer Reset pour préparer le paiement temporaire.'
+Assert ($pending -and $pending.paiement.montant -eq 2500) 'Lancer Reset pour préparer le paiement temporaire.'
 Assert (@($reservations | Where-Object statut -eq 'EXPIREE').Count -eq 1) 'Historique expiré absent.'
 
 Request POST "$base/api/reservations" 400 $penalise.token @{trajetId=1; voyageurId=$penalise.id} | Out-Null
@@ -94,7 +94,7 @@ Assert ($stale) 'Réservation de contrôle du délai absente.'
 Request POST "$base/api/paiements/reservation/$($stale.id)/pay" 400 $agence.token @{} | Out-Null
 
 $payment = Json (Request POST "$base/api/paiements/reservation/$($pending.id)/pay" 200 $libre.token @{})
-Assert ($payment.statut -eq 'PAYE' -and $payment.montant -eq 25) 'Paiement simulé non validé.'
+Assert ($payment.statut -eq 'PAYE' -and $payment.montant -eq 2500) 'Paiement simulé non validé.'
 $after = Json (Request GET "$base/api/reservations/$($pending.id)" 200 $libre.token)
 Assert ($after.statut -eq 'CONFIRMEE') 'Réservation non confirmée.'
 Request POST "$base/api/paiements/reservation/$($pending.id)/pay" 400 $libre.token @{} | Out-Null
@@ -102,12 +102,12 @@ Request PATCH "$base/api/reservations/$($pending.id)/cancel" @(200,204) $libre.t
 $after = Json (Request GET "$base/api/reservations/$($pending.id)" 200 $libre.token)
 Assert ($after.statut -eq 'ANNULEE' -and $after.paiement.statut -eq 'REMBOURSE') 'Remboursement simulé absent.'
 $created = Json (Request POST "$base/api/reservations" 201 $agence.token @{trajetId=1; voyageurId=$agence.id})
-Assert ($created.statut -eq 'EN_ATTENTE' -and $created.paiement.montant -eq 25) 'Nouvelle réservation incohérente.'
+Assert ($created.statut -eq 'EN_ATTENTE' -and $created.paiement.montant -eq 2500) 'Nouvelle réservation incohérente.'
 Request PATCH "$base/api/reservations/$($created.id)/cancel" @(200,204) $agence.token @{} | Out-Null
 
-$localDate = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow,'Romance Standard Time').Date
+$localDate = [DateTimeOffset]::UtcNow.Date
 $newTrip = @{vehiculeId=4; trajetDate=$localDate.AddDays(2).AddHours(13).ToString('s')
-    trajetType='PUBLIC'; villeDepart='CHARLEROI'; villeArrivee='MONS'}
+    trajetType='PUBLIC'; villeDepart='ABOBO'; villeArrivee='YOPOUGON'}
 Request POST "$base/api/trajets" 400 $penalise.token $newTrip | Out-Null
 Request POST "$base/api/trajets" 201 $sessions['G1001'].token $newTrip | Out-Null
 
@@ -115,4 +115,4 @@ Request POST "$base/api/trajets/8/sanction/pay" @(200,204) $penalise.token @{} |
 $after = @(Json (Request GET "$base/api/voyageurs/me/sanctions" 200 $penalise.token))
 Assert ($after[0].payee -and $after[0].active) 'La régularisation doit conserver la suspension en cours.'
 Request POST "$base/api/reservations" 400 $penalise.token @{trajetId=1; voyageurId=$penalise.id} | Out-Null
-Write-Output 'Réservation, paiement à 25 EUR, refus de doublon, confirmation, annulation, remboursement, création et régularisation OK.'
+Write-Output 'Réservation, paiement à 2 500 FCFA, refus de doublon, confirmation, annulation, remboursement, création et régularisation OK.'

@@ -33,7 +33,7 @@ $sqlPath = "/tmp/transport-migration-$stamp.sql"
 $baseline = "issue1_validation_$stamp"
 $schema = "transport_schema_copy_$stamp"
 Docker-Checked @('exec',$container,'createdb','-U','transport_test',$baseline) | Out-Null
-Docker-Checked @('cp','scripts/schema-transport.sql',"${container}:/tmp/test-schema-transport.sql") | Out-Null
+Docker-Checked @('cp','scripts/schema-cote-ivoire.sql',"${container}:/tmp/test-schema-transport.sql") | Out-Null
 Docker-Checked @('exec',$container,'psql','-X','-U','transport_test','-d',$baseline,'-1','-f','/tmp/test-schema-transport.sql') | Out-Null
 Docker-Checked @('cp','scripts/migrations/issue-116-destinations-ivoiriennes.sql',"${container}:/tmp/test-localisation.sql") | Out-Null
 foreach ($tentative in 1..2) {
