@@ -1,26 +1,65 @@
-# Guide de démonstration TFE
+# Démonstration GestionTransport-Multiple — Côte d’Ivoire
 
-Utiliser PowerShell sous le compte Windows qui a créé le jeu fictif. Le PostgreSQL TFE utilise le port 5544, son propre volume et une base dont le nom commence par `transport_demo_tfe_`. Les sauvegardes et leur manifeste restent dans `.local-validation/tfe-demo`. Conserver le dump et son manifeste JSON ensemble lors d’une restauration.
+Projet académique avec paiements simulés. Le scénario belge précédent est archivé
+dans [le guide historique](../historique/guide-demonstration-belgique.md).
 
-| Compte fictif | Scénario |
+## Préparation
+
+Depuis PowerShell à la racine, avec Docker Desktop opérationnel, Java 21 et Node.js 24 :
+
+```powershell
+.\demo.ps1 Prepare
+.\demo.ps1 Start
+.\demo.ps1 Test -Parcours
+.\demo.ps1 Open -Identifiants
+```
+
+`Prepare` crée une nouvelle base `transport_demo_ci_<suffixe>`, sur le port 5545,
+dans le projet Compose `gestiontransport-ci`. Les anciens volumes et bases restent
+intacts. Ne pas restaurer une sauvegarde belge dans cette application XOF.
+Les données de connexion sont générées et conservées localement ; ne pas les filmer.
+Le parcours de test consomme le jeu : refaire `Prepare` avant une soutenance neuve.
+
+## Profils et scénarios du jury
+
+| Profil fictif | Scénario |
 | --- | --- |
-| G1001 | Voyageur GLOBAL, crée un trajet, consulte son historique et réserve jusqu’à J+21 |
-| S10001 | Voyageur AGENCE, réserve dans son agence jusqu’à J+14 et organise un trajet privé |
-| L10001 | Voyageur LIBRE, paie ses 25 € simulés, consulte ses réservations et réserve jusqu’à J+5 |
-| F10002 | Voyageur LIBRE, suspension de 168 h liée à un trajet privé incomplet et impayé de 100 € |
-| admin@transport.com | Administrateur GLOBAL, consulte les deux agences |
-| admin.lyon@transport.com | Administrateur AGENCE, consulte uniquement son agence de démonstration |
+| G1001, GLOBAL | Proposer un trajet urbain ; montrer le chauffeur distinct des quatre places. |
+| S10001, AGENCE | Présenter la fenêtre et le périmètre d’agence ; refus hors périmètre. |
+| L10001, LIBRE | Rechercher Yopougon → Plateau, payer la réservation en attente puis consulter l’historique. |
+| F10002, LIBRE suspendu | Montrer la dette de 10 000 FCFA et la suspension de 168 h ; un règlement anticipé ne lève pas la suspension. |
+| Administrateur GLOBAL | Consulter toutes les agences et les ressources autorisées. |
+| Administrateur AGENCE | Montrer uniquement son périmètre et le refus d’un accès inter-agences. |
 
-La commande `.\demo.ps1 Open -Identifiants` affiche les mots de passe générés dans le terminal. Préférer un terminal hors partage d’écran.
+Les emails des deux administrateurs sont affichés par le lanceur. Certains identifiants
+techniques antérieurs sont conservés pour préserver les tests et les relations ; ils
+ne désignent pas l’implantation géographique des nouvelles agences fictives.
 
-1. Après une répétition, exécuter `.\demo.ps1 Stop`, `.\demo.ps1 Backup`, puis `.\demo.ps1 Reset` et confirmer. Le lancement suivant sélectionne le nouveau jeu. Le précédent reste dans le volume de démonstration.
-2. Exécuter `.\demo.ps1 Start` et `.\demo.ps1 Test`. Ouvrir les portails sur le port 4200.
-3. Depuis l’accueil, rechercher Mons → Bruxelles. Des exemples à J+1, J+3, J+7 et J+18 illustrent les fenêtres par profil. Le trajet d’aujourd’hui est créé si son créneau de 20 h reste à plus de 30 minutes du lancement.
-4. Avec L10001, ouvrir le paiement en attente de Mons → Bruxelles. Montrer les 25 €, la confirmation et la diminution des places, puis l’annulation avant le départ et le remboursement simulé. Le paiement peut être présenté au jury pendant les 30 minutes qui suivent la création de la réservation.
-5. Montrer le trajet complet Gand → Louvain et l’historique de réservations, dont un paiement remboursé et une réservation expirée. Avec G1001, créer un trajet sur un créneau libre de l’agence.
-6. Avec F10002, afficher le motif, la période et le montant. Essayer de réserver ou de créer un trajet. Si la sanction est réglée, la suspension continue jusqu’à son échéance et l’historique reste visible.
-7. Montrer la différence entre les espaces des deux administrateurs, ouvrir Swagger, puis se déconnecter et se reconnecter.
+1. Présenter l’accueil, les illustrations originales et les langues FR/EN.
+2. Rechercher Yopougon → Plateau ; montrer les groupes de destinations et le refus
+   d’un départ identique à l’arrivée.
+3. Créer un trajet urbain à une date future compatible avec la catégorie et les horaires.
+4. Réserver une place, payer **2 500 FCFA**, vérifier confirmation et nombre de places.
+5. Refuser une deuxième réservation active, annuler puis vérifier le remboursement simulé.
+6. Montrer trajet complet, trajet privé et invitations, paiement expiré, historique,
+   véhicule indisponible et date de fermeture d’agence.
+7. Montrer le profil suspendu et les refus métier ; distinguer dette et durée de suspension.
+8. Démontrer les autorisations administratives et terminer par Swagger/OpenAPI.
 
-`Test -Parcours` consomme le paiement temporaire, crée un trajet et règle la sanction de démonstration. Après ce test, réinitialiser avant la présentation. Le mode normal respecte le délai de paiement même si le planificateur est suspendu. L’interface montre le statut du paiement et de la réservation. Le délai se mesure à partir de la date de création et le backend vérifie l’échéance lors du paiement.
+Les agences fictives sont Mobilité Abidjan, Bouaké, Yamoussoukro, San-Pédro et Korhogo.
+Leurs adresses sont explicitement fictives. Les trajets urbains sont privilégiés pour
+la présentation ; Bouaké → Korhogo et Yamoussoukro → Bouaké illustrent le catalogue.
+Les **90 minutes** sont un créneau simulé de gestion, jamais une estimation de conduite.
+La pause demeure de 15 minutes ; expiration et suspension restent de 30 minutes et 168 heures.
 
-Les paiements et remboursements sont simulés par l’application. Les jeux fictifs ne dépendent pas de l’ancienne réservation à 15 € et les données de l’ancienne base restent conservées.
+## Vérification et limites
+
+Swagger : http://localhost:8080/swagger-ui/index.html ; OpenAPI : http://localhost:8080/v3/api-docs.
+Le proxy Angular sert `/api` depuis localhost:4200. Le fuseau métier est Africa/Abidjan,
+y compris avec un navigateur configuré en Europe/Brussels.
+
+Les [preuves réellement obtenues et limites](../refactoring-cote-ivoire.md) font foi.
+Les captures CI portent le nom d’artefact `preuves-navigateur-ivoire`. Les tests locaux
+avec API simulées ne remplacent pas les parcours de la nouvelle base PostgreSQL.
+Si Docker Desktop ne démarre pas, conserver ses volumes et utiliser les validations CI ;
+ne pas annoncer une répétition locale réussie.

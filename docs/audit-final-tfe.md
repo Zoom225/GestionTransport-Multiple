@@ -1,3 +1,5 @@
+> DOCUMENT HISTORIQUE — contexte belge antérieur à la localisation de l’Issue #116. Les tarifs, destinations et preuves ci-dessous ne décrivent pas la nouvelle démonstration ivoirienne.
+
 # Audit final des règles métier du TFE
 
 Contrôle complémentaire du 9 décembre 2026, heures de Bruxelles/Paris. Issue [#114](https://github.com/Zoom225/GestionTransport-Multiple/issues/114). Ce document distingue le code publié, les correctifs du candidat et les données de présentation. Les identifiants RM servent de repères de soutenance ; leur nombre résulte des contrôles effectivement trouvés dans le code.

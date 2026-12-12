@@ -1,50 +1,127 @@
-﻿# Refactoring Côte d’Ivoire — Issue #116
+# Refactoring Côte d’Ivoire — Issue #116 / PR #117
 
-État : chantier incomplet, non livrable. Ne pas déployer cette branche ni la connecter à une base historique.
+## État et base conservée
 
-## Références et décisions
-Branche feature/localisation-cote-ivoire depuis f6eefc5, candidat corrigé #115 encore ouvert. Dépôt initialement propre ; corrections et tests de #115 préservés. Issue #116 et PR #117 en brouillon. Aucun reset, push forcé, changement de master ou modification de v1.0.0-tfe.
+Branche `feature/localisation-cote-ivoire`, construite sur `f6eefc5`, candidat corrigé
+de la PR #115. Ses corrections d’horaires complets et d’autorisations inter-agences
+ainsi que ses tests sont préservés. Aucun reset, push forcé, changement de master,
+fusion ou modification de la release `v1.0.0-tfe`.
 
-## Réalisation
-Renommage VilleBelge vers DestinationIvoirienne dans les entités, DTO, contrôleur, services et tests. Catalogue de 40 destinations avec codes stables, accents, nature et groupe exposés par /api/trajets/villes. Les deux sélecteurs Angular exploitent cette API sans catalogue supplémentaire. Les parcours synthétiques Java utilisent des communes d’Abidjan. Aucun trajet historique converti.
+Les bases métier et les anciennes démonstrations n’ont reçu aucune commande de
+modification. Aucune conversion monétaire ni réinterprétation de timestamps historiques.
+Le choix utilisateur est de conserver uniquement l’isolation de la démonstration ;
+le garde de démarrage supplémentaire XOF refusé par le contrôle automatique n’est pas appliqué.
 
-Sources : [DGI, district](https://fiscalitelocale.dgi.gouv.ci/collectivite.php?id=202), [Gouvernement, communes](https://gouv.ci/publications/conseils-des-ministres/3002), [Tourisme, Assinie-Mafia](https://www.tourisme.ci/destinations-touristiques/assinie-mafia/). Anyama, Bingerville et Songon regroupées avec les communes d’Abidjan ; Assinie-Mafia présentée comme localité, sans prétention de classification administrative exhaustive.
+## Décisions et fichiers structurants
 
-## Migration et retour arrière
-scripts/migrations/issue-116-destinations-ivoiriennes.sql : transaction, contrôle du nom de base, refus des destinations historiques, remplacement des deux CHECK uniquement. Aucune écriture de données, aucun changement des identifiants, montants, dates, relations ou index. Seconde exécution prévue sans effet sur les données. Préparation intégrée à scripts/test-all.ps1 et à la CI.
+| Phase | Réalisation |
+| --- | --- |
+| Catalogue | `DestinationIvoirienne`, 40 codes, accents, nature et groupes API ; sélecteurs FR/EN. Libellés des cartes et réservations dérivés du même enum dans les DTO, sans deuxième catalogue frontend. |
+| Monnaie | `TransportLocalisation.PRIX_PASSAGER` : 2 500 XOF ; total calculé pour quatre places : 10 000 XOF. BigDecimal et numeric conservés. Paiements, remboursements, soldes et sanctions utilisent ces paramètres. Angular : affichage FCFA sans décimales, paramètres d’affichage dans `transport-localisation.ts`. Fixture SQL : variables `prix_place` et `prix_total`. |
+| Temps | Clock Africa/Abidjan, DateTimeProvider JPA sur la même horloge, comparaisons métier explicites, Hibernate/Jackson configurés. `IvoireDatePipe` et `instantIvoirien` interprètent les heures API sans dépendre du navigateur. Les dates de formulaire utilisent le jour UTC+0. Expiration 30 minutes, suspension 168 h, horaires et pauses conservés. |
+| Démonstration | Projet Compose `gestiontransport-ci`, volume distinct, port 5545, état `.local-validation/ci-demo`, bases neuves `transport_demo_ci_<suffixe>`. Cinq agences fictives Mobilité Abidjan, Bouaké, Yamoussoukro, San-Pédro et Korhogo. Catégories, identifiants et relations conservés. Véhicule indisponible et agence fermée ajoutés comme scénarios fictifs. |
+| UI | Palette bleu nuit, orange et vert avec contrastes contrôlés ; identité GestionTransport-Multiple, accueil, navigation, espaces privés, prix, traductions FR/EN et historique adaptés sans nouvelle architecture. |
+| Images | Quatre SVG originaux : Plateau stylisé, lagune et pont, route, savane. Aucun composant photographique externe ; légendes « illustrations originales ». Anciennes ressources belges déplacées vers `docs/historique/assets`. Sources et licences : `frontend/public/images/LICENCES.md`. |
+| Documentation | README et guide de démonstration actualisés, modèle/diagrammes et traçabilité adaptés. Ancien README, guide, audit et preuves distingués comme historiques. |
 
-Retour arrière sur une base de test vide : recréer une nouvelle base avec scripts/schema-transport.sql et le code stable. Conserver toute base ivoirienne contenant des données ; ne pas lui appliquer les contraintes belges. Aucune migration métier autorisée.
+Sources géographiques conservées de l’inventaire initial :
+[DGI, district](https://fiscalitelocale.dgi.gouv.ci/collectivite.php?id=202),
+[Gouvernement, communes](https://gouv.ci/publications/conseils-des-ministres/3002),
+[Tourisme, Assinie-Mafia](https://www.tourisme.ci/destinations-touristiques/assinie-mafia/).
+Anyama, Bingerville et Songon regroupées avec les communes d’Abidjan ; Assinie-Mafia
+présentée comme localité, sans prétention de classification administrative exhaustive.
 
-## Preuves et blocages
-Tests ciblés Windows : ./mvnw.cmd -Dtest=DestinationIvoirienneTest,TrajetServiceTest,AdminAuthorizationServiceTest test : 33 tests, zéro échec/erreur/ignoré. Compilation Java 21 réussie dans cette exécution. Une correction des accents générés par le terminal exige une nouvelle validation.
+## PostgreSQL, migration et retour arrière
 
-PostgreSQL : scripts/test-all.ps1 -NoIdeConfig échoue avant création de base avec HTTP 500 du moteur Docker Desktop, route dockerDesktopLinuxEngine/v1.56/containers/json. Migration non exécutée localement. Aucune preuve PostgreSQL locale revendiquée.
+`scripts/schema-cote-ivoire.sql` est destiné à une nouvelle base vide uniquement et
+refuse les autres noms ou les tables préexistantes. Il conserve neuf tables, treize
+clés étrangères et les index. Le commentaire de base identifie XOF/Africa/Abidjan.
+`scripts/demo-fixture.sql` est chargé dans la transaction du lanceur, à partir de dates
+relatives ivoiriennes et de mots de passe temporaires transmis sur stdin.
 
-Frontend : vitest et ng initialement absents. npm ci --ignore-scripts a installé les dépendances du verrou existant, sans ajout de paquet. npm signale 18 vulnérabilités ; aucune correction automatique des versions n’a été appliquée. Tests et build relancés après installation, résultats à relever.
+Le schéma historique `scripts/schema-transport.sql`, les migrations appliquées et la
+fixture belge archivée dans `scripts/historique/` sont conservés sans conversion.
+Le script de présentation historique est explicitement identifié comme tel.
 
-./mvnw.cmd clean verify lancé ; résultat à relever. La suite lancée sans environnement PostgreSQL ne peut pas valider les tests opt-in. CI initiale : run 49030248973 ; réussite non encore constatée. Aucun test navigateur ni construction Docker validés.
+La migration dédiée `scripts/migrations/issue-116-destinations-ivoiriennes.sql` est
+transactionnelle, limitée aux bases de démonstration/tests nommées et refuse les
+destinations historiques. Elle change les deux CHECK de destinations uniquement ;
+elle ne convertit aucun trajet et sa seconde exécution est contrôlée en CI.
 
-## Reste obligatoire
-XOF et tarifs fictifs 2 500 / 10 000 FCFA non réalisés : les montants EUR restent présents. Africa/Abidjan non réalisé : Clock UTC existante conservée. Aucun montant ou timestamp historique réinterprété.
+Retour arrière : arrêter le nouveau lanceur, conserver sa base et revenir au code
+stable avec sa configuration historique séparée. Ne jamais restaurer une base EUR
+dans l’application XOF ni réappliquer les contraintes belges sur des trajets ivoiriens.
+Pour une base de test vide, recréer une nouvelle base depuis le DDL approprié.
+Une migration métier future exige un dossier et une autorisation séparés : devise
+explicite pour chaque historique, règles de conversion datées, rapprochement, sauvegarde
+et retour arrière. Aucun SQL métier de conversion n’est livré ici.
 
-Nouvelle démonstration isolée, fixtures SQL, agences DataInitializer, scripts de parcours, traductions, liens de recherche, images belges, palette, fr-CI et responsive restent à terminer. demo.ps1 décrit encore l’ancienne démonstration et ne valide pas cette branche. Aucune nouvelle image ni licence revendiquée.
+## Preuves de validation
 
-Suites complètes, tests de refus migration et deuxième exécution, sécurité, concurrence, navigateur, OpenAPI et CI verte à obtenir. README, guides, diagrammes, traçabilité et éléments des PDF à actualiser. Aucun PDF modifié.
+- Lot catalogue initial : CI verte sur `c0f556a`, 245 backend et 97 frontend.
+- Suite locale après XOF/temps : `./mvnw.cmd clean verify` réussi, 247 tests recensés,
+  227 exécutés sans échec, 20 PostgreSQL opt-in ignorés faute de Docker local.
+- Frontend local : 98 tests réussis, build et postbuild réussis. Après ajout des libellés
+  DTO : 5 tests backend ciblés et 7 tests cartes ciblés réussis, build frontend réussi.
+- CI du commit `50ea449` : [run 49034861391](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/49034861391),
+  tous les jobs réussis. Backend PostgreSQL complet, reconstruction de la démonstration
+  ivoirienne, migration répétée, frontend et image Docker contrôlés.
+- `scripts/test-demo.ps1 -Parcours` exécuté en CI sur la base ivoirienne isolée : six
+  profils, HTTP 200/401/403, JWT, CORS, Swagger/OpenAPI, proxy, création de trajet,
+  paiement de 2 500 FCFA, confirmation, doublon refusé, annulation/remboursement,
+  expiration, restrictions et refus inter-agences réussis.
+- Navigateur CI réel : Chromium, timezone Europe/Brussels, six connexions/reconnexions,
+  18 vues authentifiées à 375/768/1440 px et accueil aux trois largeurs ; pas d’erreur
+  JS ou HTTP 5xx observée. Captures/rapport : artefact `preuves-navigateur-ivoire`.
+- Navigateur local avec API explicitement simulées : 57 vues à 375/768/1440 px,
+  zéro débordement, zéro erreur JS inattendue, aucune violation axe sur les pages
+  analysées ; FR/EN, clavier, états et parcours réservation/paiement simulé vérifiés.
+  Deux captures d’exemple sont versionnées sous `docs/images/cote-ivoire/` ; elles
+  portent `api-simulees` dans leur nom et ne constituent pas une preuve PostgreSQL.
+- Recherche finale des anciennes destinations et euros dans les sources actives :
+  aucun contenu belge affiché détecté ; les tests de rejet, tests de timezone étrangère,
+  crédits de licence et documents historiques restent légitimement présents.
 
-## Sécurité et Skills
-Aucune modification de SecurityConfig, JWT, BCrypt, CORS, guards, transactions ou verrouillages. Aucune opération sur la base métier ni suppression de volume.
+Les commits suivants peuvent ne modifier que la documentation ou les libellés ;
+la conclusion de livraison doit aussi vérifier la CI de la tête finale de PR.
 
-Catalogue des Skills consulté : pas de Skill Java/Spring, Angular, PostgreSQL, migration, UI UX Pro Max ou Playwright disponible. ij-debugger disponible mais non utilisé. Aucun Skill installé ou prétendument exécuté.
+## Intégrité et sécurité
 
-## Commandes
-Validation ciblée avec Java 21 : ./mvnw.cmd -Dtest=DestinationIvoirienneTest,TrajetServiceTest,AdminAuthorizationServiceTest test.
-Préparation isolée après réparation de Docker : ./scripts/test-all.ps1 -NoIdeConfig.
-Frontend : npm --prefix frontend test ; npm --prefix frontend run build.
-Aucune commande de démarrage ivoirienne validée à ce stade.
+JWT, BCrypt, SecurityConfig, filtre JWT, CORS, guards et contrôles d’agence restent
+préservés. Les annotations transactionnelles et verrouillages pessimistes ne sont
+pas retirés. Aucun test désactivé pour ce chantier ; les tests opt-in locaux sont
+exécutés dans la CI PostgreSQL. Aucun secret ajouté au dépôt ; les secrets de CI
+sont temporaires et masqués. Les archives de captures ne contiennent pas de JWT.
 
-## Résultats relevés après correction
-Commit fonctionnel c0f556a : CI 49030806907 verte (backend, frontend et image Docker). PostgreSQL isolé validé en CI, y compris les deux exécutions de la migration #116. Les contrôles historiques restent exécutés sans réécriture des migrations existantes ; la reconstruction TFE validée reste celle de l’ancienne démonstration belge.
+## Limites et diagnostic local
 
-Local : clean verify réussi, 245 tests recensés dont 20 opt-in PostgreSQL ignorés (225 exécutés, aucun échec). Contrôle des accents après correction : 2 tests réussis. Frontend : 16 fichiers, 97 tests réussis ; npm run build et postbuild réussis. Docker Desktop reste indisponible localement (HTTP 500). Aucun parcours navigateur validé.
+Docker client 29.9.3 installé ; le moteur Desktop ne démarre pas. WSL 2 présent,
+WSL 3.0.5.0, noyau 6.18.58.1. Aucune réinitialisation, suppression de volume ou
+intervention Windows sensible effectuée. Le lancement complet de `demo.ps1` reste
+à répéter localement après réparation du moteur ; les parcours équivalents tournent
+en CI. La syntaxe PowerShell est contrôlée en CI.
 
-Ces preuves valident le lot catalogue, pas les phases XOF, Africa/Abidjan, identité visuelle et démonstration ivoirienne qui restent non réalisées. La PR #117 reste volontairement en brouillon. Les anciennes références actives ne sont donc pas encore toutes éliminées.
+Le runner navigateur est fixé à Ubuntu 24.04 : l’ancien outillage Playwright 1.56.1
+ne prend pas en charge Ubuntu 26.04 désormais associé à ubuntu-latest. Aucun paquet
+produit ajouté ; l’outil navigateur est installé uniquement dans un dossier temporaire CI.
+Les dépendances locales existantes ont été réutilisées.
+
+Les 90 minutes sont un créneau académique de gestion, pas une durée réelle Abidjan–Korhogo.
+La prise en compte de durées routières par itinéraire exige une évolution métier séparée.
+Les images sont schématiques, pas des photographies ni une carte exacte.
+
+## Démarrage et documents de défense
+
+Depuis PowerShell à la racine, Java 21/Node 24 et Docker opérationnel :
+`./demo.ps1 Prepare`, `./demo.ps1 Start`, `./demo.ps1 Test -Parcours`,
+`./demo.ps1 Open -Identifiants`. Frontend : localhost:4200 ; API : localhost:8080.
+Construction : `docker build --tag gestiontransport:local .` (point final obligatoire).
+
+Pour le cahier des charges et le guide de défense PDF : reprendre les 40 destinations
+et leur nature, la devise XOF, les tarifs fictifs, Africa/Abidjan, le diagramme neuf
+tables/treize FK inchangé, la séparation des bases, la limite des créneaux simulés,
+les illustrations originales et les nouvelles preuves CI. Aucun PDF n’a été modifié.
+
+Skills : le catalogue disponible a été identifié précédemment ; aucun Skill Java,
+Angular, PostgreSQL, UI UX Pro Max ou Playwright n’y était disponible. Les pratiques
+ont été appliquées directement, sans prétendre utiliser ces Skills ni en installer.
