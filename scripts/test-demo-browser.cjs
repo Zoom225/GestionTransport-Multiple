@@ -45,7 +45,7 @@ fs.mkdirSync(output,{recursive:true});
       }
       if(account==='G1001') {
         await page.goto(front+'/voyageur/trajets/new',{waitUntil:'networkidle'});
-        for(const [control,label] of [['villeDepart','Yopougon'],['villeArrivee','Plateau'],['agenceId','Agence Mobilité Abidjan'],['vehiculeId','Citroën C3'],['typeTrajet','Public']]){
+        for(const [control,label] of [['villeDepart','Yopougon'],['villeArrivee','Plateau'],['agenceId','Agence Mobilité Abidjan'],['vehiculeId','Citroën C3'],['typeTrajet','PUBLIC']]){
           await page.locator(`mat-select[formcontrolname=${control}]`).click();
           await page.getByRole('option',{name:label,exact:true}).click();
         }
