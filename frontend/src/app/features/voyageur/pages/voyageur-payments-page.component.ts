@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,7 +15,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-voyageur-payments-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatProgressSpinnerModule],
+  imports: [CommonModule, IvoireDatePipe, RouterLink, MatProgressSpinnerModule],
   template: `
     <div class="pay-hero">
       <div class="pay-hero-inner">
@@ -75,7 +76,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 {{ language.t('voyageur.payments.payment') }} #{{ payment.id }}
               </div>
               <div class="pay-card-date">
-                {{ payment.datePaiement || language.t('voyageur.payments.notSet') }}
+                {{ (payment.datePaiement | ivoireDate: 'dd/MM/yyyy HH:mm') || language.t('voyageur.payments.notSet') }}
               </div>
             </div>
             <div class="pay-card-body">

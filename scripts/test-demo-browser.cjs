@@ -43,6 +43,46 @@ fs.mkdirSync(output,{recursive:true});
         await page.screenshot({path:path.join(output,`${account.split('@')[0]}-${width}.png`),fullPage:true});
         report.pages.push({account,width});
       }
+      if(account==='G1001') {
+        await page.goto(front+'/voyageur/trajets/new',{waitUntil:'networkidle'});
+        for(const [control,label] of [['villeDepart','Yopougon'],['villeArrivee','Plateau'],['agenceId','Agence Mobilité Abidjan'],['vehiculeId','Citroën C3'],['typeTrajet','Public']]){
+          await page.locator(`mat-select[formcontrolname=${control}]`).click();
+          await page.getByRole('option',{name:label,exact:true}).click();
+        }
+        await page.locator('[formcontrolname=date]').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));
+        await page.locator('[formcontrolname=heureDebut]').fill('18:00');
+        const response=page.waitForResponse(r=>r.url().endsWith('/api/trajets')&&r.request().method()==='POST');
+        await page.locator('button[type=submit]').click();
+        const creation=await response;
+        assert.equal(creation.status(),201);
+        assert.equal((await creation.json()).prixParPassager,2500);
+        report.creationTrajetDepuisInterface=true;
+      }
+      if(account==='L10001') {
+        await page.goto(front+'/voyageur/trajets',{waitUntil:'networkidle'});
+        const response=page.waitForResponse(r=>r.url().endsWith('/api/reservations')&&r.request().method()==='POST');
+        await page.locator('[data-trajet-id="1"]').getByRole('button',{name:'Réserver',exact:true}).click();
+        const reservationResponse=await response;
+        assert.equal(reservationResponse.status(),201);
+        const reservation=await reservationResponse.json();
+        await page.goto(front+'/voyageur/reservations',{waitUntil:'networkidle'});
+        const card=page.locator('mat-card').filter({has:page.locator('mat-card-title').filter({hasText:new RegExp('#'+reservation.id+'\\b')})});
+        const pay=page.waitForResponse(r=>r.url().endsWith(`/api/paiements/reservation/${reservation.id}/pay`)&&r.request().method()==='POST');
+        await card.getByRole('button',{name:/Payer/}).click();
+        const paid=await pay;
+        assert.equal(paid.status(),200);
+        assert.equal((await paid.json()).montant,2500);
+        await card.getByText(/Confirmee|Confirmée|Confirmed/,{exact:true}).waitFor();
+        await page.screenshot({path:path.join(output,'paiement-confirme.png'),fullPage:true});
+        const cancel=page.waitForResponse(r=>r.url().endsWith(`/api/reservations/${reservation.id}/cancel`)&&r.request().method()==='PATCH');
+        await card.getByRole('button',{name:/Annuler/}).click();
+        assert.ok([200,204].includes((await cancel).status()));
+        await card.getByText(/Remboursé|Rembourse|Refunded/,{exact:true}).waitFor();
+        await page.screenshot({path:path.join(output,'remboursement.png'),fullPage:true});
+        await page.goto(front+'/voyageur/payments',{waitUntil:'networkidle'});
+        assert.ok((await page.locator('main').innerText()).includes('FCFA'));
+        report.reservationPaiementConfirmationRemboursementDepuisInterface=true;
+      }
       // Suppression de la session côté client, puis connexion à nouveau par le formulaire.
       await page.evaluate(()=>{localStorage.removeItem('gestiontransport_voyageur_session');localStorage.removeItem('gestiontransport_admin_session');});
       await page.goto(front+(admin?'/admin/login':'/voyageur'),{waitUntil:'networkidle'});

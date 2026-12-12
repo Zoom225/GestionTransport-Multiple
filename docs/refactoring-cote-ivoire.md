@@ -63,6 +63,7 @@ et retour arrière. Aucun SQL métier de conversion n’est livré ici.
   227 exécutés sans échec, 20 PostgreSQL opt-in ignorés faute de Docker local.
 - Frontend local : 98 tests réussis, build et postbuild réussis. Après ajout des libellés
   DTO : 5 tests backend ciblés et 7 tests cartes ciblés réussis, build frontend réussi.
+  Dernière harmonisation des dates d’historique : 8 tests ciblés réussis et build réussi.
 - CI du commit `50ea449` : [run 49034861391](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/49034861391),
   tous les jobs réussis. Backend PostgreSQL complet, reconstruction de la démonstration
   ivoirienne, migration répétée, frontend et image Docker contrôlés.
@@ -73,6 +74,9 @@ et retour arrière. Aucun SQL métier de conversion n’est livré ici.
 - Navigateur CI réel : Chromium, timezone Europe/Brussels, six connexions/reconnexions,
   18 vues authentifiées à 375/768/1440 px et accueil aux trois largeurs ; pas d’erreur
   JS ou HTTP 5xx observée. Captures/rapport : artefact `preuves-navigateur-ivoire`.
+  Le scénario livré ajoute la création, réservation, paiement, confirmation et annulation
+  depuis les boutons Angular réels ; les indicateurs du rapport JSON doivent être
+  contrôlés avant de revendiquer leur réussite sur la tête finale.
 - Navigateur local avec API explicitement simulées : 57 vues à 375/768/1440 px,
   zéro débordement, zéro erreur JS inattendue, aucune violation axe sur les pages
   analysées ; FR/EN, clavier, états et parcours réservation/paiement simulé vérifiés.

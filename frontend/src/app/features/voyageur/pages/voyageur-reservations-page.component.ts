@@ -1,5 +1,6 @@
 import { instantIvoirien } from '../../../core/i18n/transport-localisation';
 import { CommonModule } from '@angular/common';
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +24,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
   selector: 'app-voyageur-reservations-page',
   standalone: true,
   imports: [
+    IvoireDatePipe,
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
@@ -298,7 +300,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               >
               <mat-card-subtitle
                 >{{ reservation.villeDepartLibelle ?? reservation.villeDepart }} → {{ reservation.villeArriveeLibelle ?? reservation.villeArrivee }} ·
-                {{ reservation.trajetDateTime }}</mat-card-subtitle
+                {{ reservation.trajetDateTime | ivoireDate: 'dd/MM/yyyy HH:mm' }}</mat-card-subtitle
               >
             </mat-card-header>
             <mat-card-content class="ds-data-list">
