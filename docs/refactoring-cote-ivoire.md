@@ -64,6 +64,8 @@ et retour arrière. Aucun SQL métier de conversion n’est livré ici.
 - Frontend local : 98 tests réussis, build et postbuild réussis. Après ajout des libellés
   DTO : 5 tests backend ciblés et 7 tests cartes ciblés réussis, build frontend réussi.
   Dernière harmonisation des dates d’historique : 8 tests ciblés réussis et build réussi.
+  Les dates API sans heure sont explicitement normalisées à minuit ivoirien ; le test
+  du pipe et le parcours navigateur vérifient que le jour ne change pas en heure belge.
 - CI du commit `50ea449` : [run 49034861391](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/49034861391),
   tous les jobs réussis. Backend PostgreSQL complet, reconstruction de la démonstration
   ivoirienne, migration répétée, frontend et image Docker contrôlés.

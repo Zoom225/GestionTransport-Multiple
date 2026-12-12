@@ -60,6 +60,12 @@ fs.mkdirSync(output,{recursive:true});
       }
       if(account==='L10001') {
         await page.goto(front+'/voyageur/trajets',{waitUntil:'networkidle'});
+        const trip=await page.evaluate(async()=>{
+          const response=await fetch('/api/trajets/public?depart=YOPOUGON&arrivee=PLATEAU');
+          return (await response.json()).find(t=>t.id===1);
+        });
+        const [annee,mois,jour]=trip.date.split('-');
+        assert.ok((await page.locator('[data-trajet-id="1"]').innerText()).includes(`${jour}/${mois}/${annee}`),'Jour ivoirien du trajet conservé dans un navigateur belge');
         const response=page.waitForResponse(r=>r.url().endsWith('/api/reservations')&&r.request().method()==='POST');
         await page.locator('[data-trajet-id="1"]').getByRole('button',{name:'Réserver',exact:true}).click();
         const reservationResponse=await response;
