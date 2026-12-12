@@ -7,7 +7,7 @@ import com.transport.gestiontransport.dto.response.TrajetDto;
 
 import java.util.List;
 import java.math.BigDecimal;
-import com.transport.gestiontransport.entity.enums.VilleBelge;
+import com.transport.gestiontransport.entity.enums.DestinationIvoirienne;
 import java.time.LocalDate;
 
 public interface TrajetService {
@@ -26,7 +26,7 @@ public interface TrajetService {
 
     TrajetDto createTrajet(CreateTrajetRequest request, String username);
     TrajetDto createTrajetForAdmin(CreateTrajetRequest request);
-    List<TrajetDto> searchPublicTrajets(VilleBelge depart, VilleBelge arrivee, LocalDate date);
+    List<TrajetDto> searchPublicTrajets(DestinationIvoirienne depart, DestinationIvoirienne arrivee, LocalDate date);
 
     List<TrajetDto> findAllTrajets();
 

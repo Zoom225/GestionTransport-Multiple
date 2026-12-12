@@ -74,7 +74,7 @@ class SuspensionParticipationTest {
     }
     Trajet trajet(Voyageur organisateur, TypeTrajet type, LocalDateTime depart) {
         return trajets.saveAndFlush(Trajet.builder().organisateur(organisateur).chauffeur(chauffeur).vehicule(voiture)
-                .typeTrajet(type).statut(StatutTrajet.PLANIFIE).villeDepart(VilleBelge.MONS).villeArrivee(VilleBelge.BRUXELLES)
+                .typeTrajet(type).statut(StatutTrajet.PLANIFIE).villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(depart).dateFin(depart.plusMinutes(90)).nbPassagersActuels(0).prixParPassager(new BigDecimal("25.00")).prixTotal(new BigDecimal("100.00")).build());
     }
     void sanctionner() { trajetService.imputerSanctionTrajetPriveIncomplet(prive.getId()); }
@@ -82,7 +82,7 @@ class SuspensionParticipationTest {
     Restriction sanction() { return restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId()).getFirst(); }
     CreateTrajetRequest demandeCreation(String type) {
         return new CreateTrajetRequest(voiture.getId(), LocalDateTime.now().plusDays(10).withHour(10), type,
-                VilleBelge.MONS, VilleBelge.BRUXELLES, false, null);
+                DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
     }
 
     @Test
@@ -228,7 +228,7 @@ class SuspensionParticipationTest {
     @Test void parcoursDemonstrationDeLEcheanceALaReactivation() throws Exception {
         Voyageur organisateurScenario = voyageur();
         var demande = new CreateTrajetRequest(voiture.getId(), LocalDate.now().plusDays(2).atTime(10, 0),
-                "PRIVE", VilleBelge.MONS, VilleBelge.BRUXELLES, false, null);
+                "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
         var trajetCree = trajetService.createTrajet(demande, organisateurScenario.getMatricule());
         clock.instant = demande.trajetDate().minusHours(24).plusSeconds(1)
                 .atZone(ZoneId.systemDefault()).toInstant();

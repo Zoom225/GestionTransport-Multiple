@@ -38,7 +38,7 @@ class CovoituragePersistenceTest {
                 .peutProposerTrajet(true).solde(new BigDecimal("0.00")).build());
         LocalDateTime depart = LocalDateTime.now().plusDays(1);
         return Trajet.builder().chauffeur(chauffeur).vehicule(vehicule)
-                .villeDepart(VilleBelge.MONS).villeArrivee(VilleBelge.BRUXELLES)
+                .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(depart).dateFin(depart.plusHours(1)).typeTrajet(TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0).prixTotal(new BigDecimal("100.00")).prixParPassager(new BigDecimal("25.00")).build();
     }
@@ -47,8 +47,8 @@ class CovoituragePersistenceTest {
     void storesChauffeurCitiesAndLegacyCategoryWithoutAddingPassenger() {
         Trajet saved = trajets.saveAndFlush(trajet());
         assertThat(saved.getChauffeur()).isNotNull();
-        assertThat(saved.getVilleDepart()).isEqualTo(VilleBelge.MONS);
-        assertThat(saved.getVilleArrivee()).isEqualTo(VilleBelge.BRUXELLES);
+        assertThat(saved.getVilleDepart()).isEqualTo(DestinationIvoirienne.YOPOUGON);
+        assertThat(saved.getVilleArrivee()).isEqualTo(DestinationIvoirienne.PLATEAU);
         assertThat(saved.getNbPassagersActuels()).isZero();
         assertThat(saved.isPublicationAutomatiqueAutorisee()).isFalse();
         assertThat(saved.getCreatedAt()).isNotNull();

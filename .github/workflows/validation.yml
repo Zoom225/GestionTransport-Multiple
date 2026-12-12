@@ -82,6 +82,9 @@ jobs:
             decimal_psql < src/test/resources/verification-montants.sql
           done
           pg15 psql -X -U transport -d transport_schema_copy_ci -v ON_ERROR_STOP=1 < scripts/migrations/issue-45-montants-bigdecimal.sql
+          for tentative in 1 2; do
+            pg15 psql -X -U transport -d issue1_validation_ci -v ON_ERROR_STOP=1 < scripts/migrations/issue-116-destinations-ivoiriennes.sql
+          done
           mvn -B -ntp verify
 
       - name: Vérifier la reconstruction du jeu TFE

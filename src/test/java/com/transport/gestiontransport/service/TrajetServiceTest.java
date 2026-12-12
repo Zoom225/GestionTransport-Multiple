@@ -115,8 +115,8 @@ class TrajetServiceTest {
         createTrajetRequest = new CreateTrajetRequest(
                 vehicule.getId(),
                 LocalDate.now().plusDays(5).atTime(10, 0),
-                "PUBLIC", com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
-                com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null
+                "PUBLIC", com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null
         );
 
         trajetDto = new TrajetDto(
@@ -143,8 +143,8 @@ class TrajetServiceTest {
         agence.setDureeTrajetMinutes(dureeMinutes);
         LocalTime depart = dureeMinutes == 90 ? LocalTime.of(23, 30) : LocalTime.of(21, 30);
         var demande = new CreateTrajetRequest(vehicule.getId(), LocalDate.now().plusDays(1).atTime(depart),
-                "PUBLIC", com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
-                com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null);
+                "PUBLIC", com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
         when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
         when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
 
@@ -181,8 +181,8 @@ class TrajetServiceTest {
     @Test
     void autoriseUnTrajetSeTerminantExactementALaFermeture() {
         var demande = new CreateTrajetRequest(vehicule.getId(), LocalDate.now().plusDays(1).atTime(20, 30),
-                "PUBLIC", com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
-                com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null);
+                "PUBLIC", com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
         when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
         when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
         when(trajetRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -194,7 +194,7 @@ class TrajetServiceTest {
 
     @Test
     void refuseDeuxVillesIdentiquesAvantVerrouillageOuEnregistrement() {
-        var ville = com.transport.gestiontransport.entity.enums.VilleBelge.MONS;
+        var ville = com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON;
         var request = new CreateTrajetRequest(1L, LocalDateTime.now().plusDays(2), "PUBLIC", ville, ville, false, null);
         when(voyageurRepository.findByMatriculeIgnoreCase("V1001")).thenReturn(Optional.of(organisateur));
         BusinessException error = assertThrows(BusinessException.class, () -> trajetService.createTrajet(request, "V1001"));
@@ -214,7 +214,7 @@ class TrajetServiceTest {
 
     @Test
     void refuseUneRechercheAvecDeuxVillesIdentiques() {
-        var ville = com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES;
+        var ville = com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU;
         assertThrows(BusinessException.class, () -> trajetService.searchPublicTrajets(ville, ville, null));
         verifyNoInteractions(trajetRepository);
     }
@@ -223,7 +223,7 @@ class TrajetServiceTest {
     void conserveLaRechercheSansDestinationImposee() {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
         when(trajetRepository.findByTypeTrajetAndStatut(TypeTrajet.PUBLIC, StatutTrajet.PLANIFIE)).thenReturn(java.util.List.of());
-        assertTrue(trajetService.searchPublicTrajets(com.transport.gestiontransport.entity.enums.VilleBelge.MONS, null, null).isEmpty());
+        assertTrue(trajetService.searchPublicTrajets(com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON, null, null).isEmpty());
     }
 
     @Test
@@ -329,8 +329,8 @@ class TrajetServiceTest {
     void refuseDeuxVillesIdentiques() {
         when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
         var request = new CreateTrajetRequest(1L, createTrajetRequest.trajetDate(), "PUBLIC",
-                com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
-                com.transport.gestiontransport.entity.enums.VilleBelge.MONS, false, null);
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON, false, null);
         assertThrows(BusinessException.class, () -> trajetService.createTrajet(request, "user123"));
         verify(trajetRepository, never()).save(any());
     }
@@ -403,7 +403,7 @@ class TrajetServiceTest {
     @DisplayName("createTrajet - Échoue si le départ est passé")
     void createTrajet_ShouldFail_WhenDepartureIsPast() {
         // Arrange
-        CreateTrajetRequest tooFarRequest = new CreateTrajetRequest(vehicule.getId(), LocalDateTime.now().minusDays(1), "PUBLIC", com.transport.gestiontransport.entity.enums.VilleBelge.MONS, com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null);
+        CreateTrajetRequest tooFarRequest = new CreateTrajetRequest(vehicule.getId(), LocalDateTime.now().minusDays(1), "PUBLIC", com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON, com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
         when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
         when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
 

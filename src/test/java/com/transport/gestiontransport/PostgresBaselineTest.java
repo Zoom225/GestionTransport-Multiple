@@ -244,7 +244,7 @@ class PostgresBaselineTest {
         voyageurs.saveAndFlush(chauffeur);
         LocalDateTime debut = LocalDateTime.now().plusDays(3);
         return trajets.saveAndFlush(Trajet.builder().vehicule(vehicule).chauffeur(chauffeur)
-                .villeDepart(VilleBelge.MONS).villeArrivee(VilleBelge.BRUXELLES)
+                .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(debut).dateFin(debut.plusMinutes(90)).typeTrajet(TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0).prixTotal(new BigDecimal("100.00")).prixParPassager(new BigDecimal("25.00")).build());
     }
@@ -393,14 +393,14 @@ class PostgresBaselineTest {
         Trajet existant = trajetVide();
         Voyageur chauffeur = voyageurs.findById(existant.getChauffeur().getId()).orElseThrow();
         var request = new com.transport.gestiontransport.dto.request.CreateTrajetRequest(existant.getVehicule().getId(),
-                LocalDateTime.now().plusDays(4).withHour(10).withMinute(0), "PRIVE", VilleBelge.MONS, VilleBelge.BRUXELLES, false, null);
+                LocalDateTime.now().plusDays(4).withHour(10).withMinute(0), "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/trajets")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(chauffeur.getMatricule()).roles("VOYAGEUR"))
                 .contentType("application/json").content(json.writeValueAsString(request)))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.chauffeurId").value(chauffeur.getId()))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.placesRestantes").value(4))
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.villeDepart").value("MONS"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.villeDepart").value("YOPOUGON"));
         existant.setTypeTrajet(TypeTrajet.PRIVE);
         trajets.saveAndFlush(existant);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/trajets/" + existant.getId())
@@ -448,12 +448,12 @@ class PostgresBaselineTest {
     void apiRechercheMonsBruxellesEtExposeLaListeDesVilles() throws Exception {
         trajetVide();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/trajets/public")
-                .param("depart", "MONS").param("arrivee", "BRUXELLES"))
+                .param("depart", "YOPOUGON").param("arrivee", "PLATEAU"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].villeDepart").value("MONS"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].villeDepart").value("YOPOUGON"));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/trajets/villes"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].code").value("BRUXELLES"));
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].code").value("PLATEAU"));
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/trajets/public").param("depart", "INCONNU"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isBadRequest());
     }

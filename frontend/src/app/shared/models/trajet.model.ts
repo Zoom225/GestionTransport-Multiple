@@ -44,5 +44,5 @@ export interface CreateTrajetRequest {
   trajetType: TypeTrajet;
 }
 
-export interface VilleOption { code: string; libelle: string; }
+export interface VilleOption { code: string; libelle: string; nature?: string; groupe?: string; }
 export interface RechercheTrajet { depart?: string; arrivee?: string; date?: string; }

@@ -23,8 +23,8 @@ public record TrajetDto(
         Integer nbPassagersActuels,
         BigDecimal prixParPassager,
         LocalDateTime dateConversionPublic,
-        com.transport.gestiontransport.entity.enums.VilleBelge villeDepart,
-        com.transport.gestiontransport.entity.enums.VilleBelge villeArrivee,
+        com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart,
+        com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee,
         Long agenceId,
         Long chauffeurId,
         String chauffeurNom,
@@ -36,8 +36,8 @@ public record TrajetDto(
             Long organisateurId, String organisateurNom, LocalDate date, LocalTime heureDebut,
             LocalTime heureFin, TypeTrajet typeTrajet, StatutTrajet statut, Integer nbPassagersActuels,
             BigDecimal prixParPassager, LocalDateTime dateConversionPublic,
-            com.transport.gestiontransport.entity.enums.VilleBelge villeDepart,
-            com.transport.gestiontransport.entity.enums.VilleBelge villeArrivee, Long agenceId) {
+            com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart,
+            com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee, Long agenceId) {
         this(id, vehiculeId, vehiculeNom, agenceNom, organisateurId, organisateurNom, date, heureDebut,
                 heureFin, typeTrajet, statut, nbPassagersActuels, prixParPassager, dateConversionPublic,
                 villeDepart, villeArrivee, agenceId, organisateurId, organisateurNom, null, null);

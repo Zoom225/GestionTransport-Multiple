@@ -34,8 +34,14 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
         <svg matPrefix class="ui-icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg>
         <mat-select formControlName="depart"
           ><mat-option value="">{{ language.t('transport.allCities') }}</mat-option>
-          @for (ville of villes(); track ville.code) {
+          @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
+<mat-optgroup [label]="groupe === 'ABIDJAN' ? 'Abidjan et communes' : 'Autres destinations ivoiriennes'">
+@for (ville of villes(); track ville.code) {
+@if ((ville.groupe ?? 'AUTRES') === groupe) {
             <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.arrivee.value">{{ ville.libelle }}</mat-option>
+}
+}
+</mat-optgroup>
           }
         </mat-select>
       </mat-form-field>
@@ -44,8 +50,14 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
         <svg matPrefix class="ui-icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>
         <mat-select formControlName="arrivee"
           ><mat-option value="">{{ language.t('transport.allCities') }}</mat-option>
-          @for (ville of villes(); track ville.code) {
+          @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
+<mat-optgroup [label]="groupe === 'ABIDJAN' ? 'Abidjan et communes' : 'Autres destinations ivoiriennes'">
+@for (ville of villes(); track ville.code) {
+@if ((ville.groupe ?? 'AUTRES') === groupe) {
             <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.depart.value">{{ ville.libelle }}</mat-option>
+}
+}
+</mat-optgroup>
           }
         </mat-select>
       </mat-form-field>

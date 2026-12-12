@@ -138,11 +138,11 @@ public class DataInitializer implements CommandLineRunner {
         administrateurRepository.save(Administrateur.builder().matricule("AD1003").nom("Démo").prenom("Admin local 2")
                 .email(ADMIN_PARIS_EMAIL).passwordHash(adminHash).typeAdministrateur(TypeAdministrateur.AGENCE).agence(agence).build());
         LocalDate jour = LocalDate.now().plusDays(2);
-        VilleBelge[][] parcours = {
-                {VilleBelge.MONS, VilleBelge.BRUXELLES}, {VilleBelge.BRUXELLES, VilleBelge.MONS},
-                {VilleBelge.CHARLEROI, VilleBelge.BRUXELLES}, {VilleBelge.NAMUR, VilleBelge.BRUXELLES},
-                {VilleBelge.LIEGE, VilleBelge.BRUXELLES}, {VilleBelge.BRUXELLES, VilleBelge.ANVERS},
-                {VilleBelge.GAND, VilleBelge.BRUXELLES}, {VilleBelge.LOUVAIN, VilleBelge.BRUXELLES}};
+        DestinationIvoirienne[][] parcours = {
+                {DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.PLATEAU, DestinationIvoirienne.YOPOUGON},
+                {DestinationIvoirienne.ABOBO, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.COCODY, DestinationIvoirienne.PLATEAU},
+                {DestinationIvoirienne.ADJAME, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.PLATEAU, DestinationIvoirienne.MARCORY},
+                {DestinationIvoirienne.KOUMASSI, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.TREICHVILLE, DestinationIvoirienne.PLATEAU}};
         for (int i = 0; i < parcours.length; i++) {
             java.time.LocalDateTime depart = jour.atTime(7 + 2 * i, 0);
             trajetRepository.save(Trajet.builder().chauffeur(chauffeur).organisateur(organisateurDemo).vehicule(voiture)
@@ -155,7 +155,7 @@ public class DataInitializer implements CommandLineRunner {
         // Historical demo debt: the organiser owes 100 EUR, the assigned driver owes nothing.
         java.time.LocalDateTime departPriveIncomplet = LocalDate.now().minusDays(1).atTime(10, 0);
         trajetRepository.save(Trajet.builder().chauffeur(chauffeur).organisateur(penalise).vehicule(voiture)
-                .villeDepart(VilleBelge.MONS).villeArrivee(VilleBelge.BRUXELLES)
+                .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(departPriveIncomplet).dateFin(departPriveIncomplet.plusMinutes(90))
                 .typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
                 .publicationAutomatiqueAutorisee(false)

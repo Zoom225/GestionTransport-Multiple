@@ -73,8 +73,8 @@ class TrajetControllerTest {
     void setUp() {
         LocalDateTime startTime = LocalDateTime.now().plusDays(10).withNano(0);
         validCreateTrajetRequest = new CreateTrajetRequest(1L, startTime, "PUBLIC",
-                com.transport.gestiontransport.entity.enums.VilleBelge.MONS,
-                com.transport.gestiontransport.entity.enums.VilleBelge.BRUXELLES, false, null);
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
+                com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
 
         trajetDto = new TrajetDto(
                 1L,                                        // id

@@ -78,15 +78,15 @@ public class TrajetController {
     )
     @GetMapping("/public")
     public ResponseEntity<List<TrajetDto>> getPublicTrajets(
-            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.VilleBelge depart,
-            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.VilleBelge arrivee,
+            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.DestinationIvoirienne depart,
+            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.DestinationIvoirienne arrivee,
             @RequestParam(required = false) java.time.LocalDate date) {
         return ResponseEntity.ok(trajetService.searchPublicTrajets(depart, arrivee, date));
     }
 
     @GetMapping("/villes")
-    public List<com.transport.gestiontransport.entity.enums.VilleBelge.Option> getVilles() {
-        return com.transport.gestiontransport.entity.enums.VilleBelge.options();
+    public List<com.transport.gestiontransport.entity.enums.DestinationIvoirienne.Option> getVilles() {
+        return com.transport.gestiontransport.entity.enums.DestinationIvoirienne.options();
     }
 
     @Operation(

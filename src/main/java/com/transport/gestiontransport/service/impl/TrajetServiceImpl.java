@@ -130,7 +130,7 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     @Override
-    public List<TrajetDto> searchPublicTrajets(VilleBelge depart, VilleBelge arrivee, LocalDate date) {
+    public List<TrajetDto> searchPublicTrajets(DestinationIvoirienne depart, DestinationIvoirienne arrivee, LocalDate date) {
         verifierVillesDistinctes(depart, arrivee);
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
         Voyageur voyageur = authentication != null && authentication.getAuthorities().stream()
@@ -146,7 +146,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .map(trajetMapper::toTrajetDto).toList();
     }
 
-    private void verifierVillesDistinctes(VilleBelge depart, VilleBelge arrivee) {
+    private void verifierVillesDistinctes(DestinationIvoirienne depart, DestinationIvoirienne arrivee) {
         if (depart != null && depart == arrivee) throw new BusinessException(VILLES_DISTINCTES_MESSAGE);
     }
 

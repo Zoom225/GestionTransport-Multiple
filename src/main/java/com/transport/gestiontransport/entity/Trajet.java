@@ -52,10 +52,10 @@ public class Trajet extends BaseEntity {
     }
 
     @Enumerated(EnumType.STRING)
-    private com.transport.gestiontransport.entity.enums.VilleBelge villeDepart;
+    private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart;
 
     @Enumerated(EnumType.STRING)
-    private com.transport.gestiontransport.entity.enums.VilleBelge villeArrivee;
+    private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee;
 
     @Builder.Default
     @Column(nullable = false, columnDefinition = "boolean default false")
