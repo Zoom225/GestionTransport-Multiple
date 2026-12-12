@@ -89,6 +89,16 @@ et retour arrière. Aucun SQL métier de conversion n’est livré ici.
 Les commits suivants peuvent ne modifier que la documentation ou les libellés ;
 la conclusion de livraison doit aussi vérifier la CI de la tête finale de PR.
 
+Validation de clôture du code `5013564` : [CI 49035833173 verte](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/49035833173),
+247 tests backend sans échec, erreur ni ignoré, 98 frontend, image Docker et parcours
+réels réussis. La création du trajet, la réservation, le paiement de 2 500 FCFA,
+la confirmation puis l’annulation/remboursement ont été effectués par les boutons
+Angular. L’heure de suspension ivoirienne affichée depuis Europe/Brussels est
+comparée à l’instant retourné par l’API. Les erreurs console sont aussi contrôlées.
+Captures réelles et rapport : [artefact 16643341720](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/49035833173/artifacts/16643341720),
+conservation CI de 14 jours. La vérification locale complète du lanceur reste liée
+à la réparation de Docker Desktop ; aucune intervention destructive n’a été tentée.
+
 ## Intégrité et sécurité
 
 JWT, BCrypt, SecurityConfig, filtre JWT, CORS, guards et contrôles d’agence restent
