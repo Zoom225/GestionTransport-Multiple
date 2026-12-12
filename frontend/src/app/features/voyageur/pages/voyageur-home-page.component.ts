@@ -32,7 +32,7 @@ import { VoyageurResponse } from '../../../shared/models/voyageur.model';
       <div class="traveller-story">
         <img
           class="traveller-story-photo"
-          src="images/car-famille-1024.webp"
+          src="images/ivoire-plateau.svg"
           width="1024"
           height="576"
           alt=""

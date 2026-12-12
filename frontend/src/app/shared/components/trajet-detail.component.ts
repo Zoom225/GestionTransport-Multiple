@@ -1,3 +1,4 @@
+import { IvoireDatePipe } from '../../core/i18n/ivoire-date.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,7 +9,7 @@ import { TrajetResponse } from '../models/trajet.model';
 @Component({
   selector: 'app-trajet-detail',
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule],
+  imports: [IvoireDatePipe,CommonModule, MatDialogModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>
       {{ ville(data.trajet.villeDepart) }} → {{ ville(data.trajet.villeArrivee) }}
@@ -18,7 +19,7 @@ import { TrajetResponse } from '../models/trajet.model';
       <dl class="detail-grid">
         <div>
           <dt>{{ language.t('transport.travelDate') }}</dt>
-          <dd>{{ data.trajet.date | date: 'dd/MM/yyyy' }}</dd>
+          <dd>{{ data.trajet.date | ivoireDate: 'dd/MM/yyyy' }}</dd>
         </div>
         <div>
           <dt>{{ language.t('voyageur.public.time') }}</dt>
@@ -64,7 +65,7 @@ import { TrajetResponse } from '../models/trajet.model';
       </dl>
       <div class="detail-price">
         <span>{{ language.t('ui.unitPrice') }}</span><strong>{{
-          data.trajet.prixParPassager | currency: 'EUR'
+          data.trajet.prixParPassager | currency: 'XOF' : 'FCFA' : '1.0-0'
         }}</strong>
       </div>
       <p class="ui-payment-note">
@@ -124,7 +125,7 @@ export class TrajetDetailComponent {
   readonly data = inject<{ trajet: TrajetResponse; disabled: boolean }>(MAT_DIALOG_DATA);
   ville(code?: string | null): string {
     return code
-      ? (code.charAt(0) + code.slice(1).toLowerCase()).replace('Liege', 'Liège')
+      ? (code.charAt(0) + code.slice(1).toLowerCase()).replace('Liege', 'Adjamé')
       : this.language.t('ui.cityMissing');
   }
 }

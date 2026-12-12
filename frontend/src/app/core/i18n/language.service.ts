@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 import { Locale, TRANSLATIONS, TranslationKey, TranslationParams } from './translations';
+import { TRANSPORT_LOCALISATION } from './transport-localisation';
 
 const STORAGE_KEY = 'gestiontransport_language';
 const SUPPORTED_LOCALES: Locale[] = ['fr', 'en'];
@@ -37,7 +38,9 @@ export class LanguageService {
     const template = TRANSLATIONS[locale][key] ?? TRANSLATIONS.fr[key] ?? key;
 
     return template.replace(/\{(\w+)\}/g, (_, token: string) => {
-      const value = params[token];
+      const value = params[token] ?? (token === 'prixPlace'
+        ? new Intl.NumberFormat(locale === 'fr' ? 'fr-CI' : 'en', {maximumFractionDigits: 0}).format(TRANSPORT_LOCALISATION.prixPlace)
+        : undefined);
       return value === undefined || value === null ? '' : String(value);
     });
   }

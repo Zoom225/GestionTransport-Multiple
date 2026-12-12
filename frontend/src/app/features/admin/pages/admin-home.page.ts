@@ -90,7 +90,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             ><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#payment" /></svg
           ></span>
           <p>{{ language.t('admin.home.revenue') }}</p>
-          <strong>{{ revenue() }} EUR</strong>
+          <strong>{{ revenue() | currency: 'XOF' : 'FCFA' : '1.0-0' }}</strong>
           <span>{{ language.t('admin.home.validPayments') }}</span>
         </div>
       </div>

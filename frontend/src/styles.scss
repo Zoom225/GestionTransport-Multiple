@@ -5,9 +5,11 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #10243A;
-  --color-accent: #12B8A6;
-  --color-surface: #F5F7FA;
+  --color-primary: #0F172A;
+  --color-accent: #F77F00;
+  --color-ivoire-green: #009E60;
+  --color-surface: #FFFFFF;
+  --color-background: #F8FAFC;
   --color-text: var(--color-primary);
   --color-text-muted: color-mix(in srgb, var(--color-primary) 73%, var(--color-surface));
   --color-border: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
@@ -58,7 +60,7 @@ app-root .app-main-shell .page-shell > .flex:first-child {
   border-bottom: 1px solid var(--ui-border);
 }
 app-root .app-main-shell app-landing-page .driver-call {
-  background-image: linear-gradient(105deg, var(--ui-navy) 45%, color-mix(in srgb, var(--ui-navy) 75%, transparent)), url('/images/route-partagee.jpg');
+  background-image: linear-gradient(105deg, var(--ui-navy) 45%, color-mix(in srgb, var(--ui-navy) 75%, transparent)), url('/images/ivoire-route.svg');
   background-size: cover;
   background-position: center;
 }

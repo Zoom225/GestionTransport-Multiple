@@ -16,7 +16,7 @@ describe('Participation dans le profil voyageur', () => {
   const paiement = vi.fn();
   const etat = signal<VoyageurResponse>({
     id: 1, matricule: 'V1001', nom: 'Martin', prenom: 'Lou', email: '',
-    typeVoyageur: 'GLOBAL', agenceId: null, agenceNom: null, solde: 100, peutProposerTrajet: true,
+    typeVoyageur: 'GLOBAL', agenceId: null, agenceNom: null, solde: 10000, peutProposerTrajet: true,
   });
   let historique: SanctionResponse[];
 
@@ -27,14 +27,14 @@ describe('Participation dans le profil voyageur', () => {
       ...profil,
       participation: {
         peutParticiper: false, peutCreerTrajet: false, peutRejoindreTrajet: false,
-        suspensionActive: true, soldeDu: 100, detteBloquante: true, code: 'VOYAGEUR_SUSPENDU',
+        suspensionActive: true, soldeDu: 10000, detteBloquante: true, code: 'VOYAGEUR_SUSPENDU',
         debutSuspension: '2026-03-27T12:00:00Z', finSuspension: '2026-04-03T12:00:00Z',
         message: 'Votre compte est suspendu.', motifRestriction: 'Trajet privé incomplet',
       },
     }));
     historique = [{
       id: 2, trajetId: 10, motif: 'Trajet privé incomplet', debut: '2026-03-27T12:00:00Z',
-      fin: '2026-04-03T12:00:00Z', montant: 100, payee: false, active: true,
+      fin: '2026-04-03T12:00:00Z', montant: 10000, payee: false, active: true,
     }];
     TestBed.configureTestingModule({
       imports: [VoyageurProfilePage],
@@ -71,7 +71,8 @@ describe('Participation dans le profil voyageur', () => {
     const reglement = [...page.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Enregistrer le règlement interne'),
     )!;
-    expect(page.textContent).toContain('100.00');
+    expect(page.textContent).toContain('FCFA');
+    expect(page.textContent).not.toContain('100.00');
     expect(page.textContent).toContain('Trajet privé incomplet');
     expect(page.querySelector('a[href="/voyageur/trajets/new"]')).toBeNull();
     reglement.click();

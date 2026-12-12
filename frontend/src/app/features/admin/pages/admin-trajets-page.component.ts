@@ -1,3 +1,5 @@
+import { instantIvoirien } from '../../../core/i18n/transport-localisation';
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,7 +21,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-admin-trajets-page',
   standalone: true,
-  imports: [
+  imports: [IvoireDatePipe,
     CommonModule,
     RouterLink,
     MatCardModule,
@@ -118,7 +120,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                       @if (reservation.absenceDeclareeLe) {
                         <p>
                           {{ language.t('ui.absenceReported') }}
-                          {{ reservation.absenceDeclareeLe | date: 'dd/MM/yyyy HH:mm' }} :
+                          {{ reservation.absenceDeclareeLe | ivoireDate: 'dd/MM/yyyy HH:mm' }} :
                           {{ reservation.motifAbsence }}
                         </p>
                       } @else if (peutDeclarerAbsence(reservation, trajet)) {
@@ -449,7 +451,7 @@ export class AdminTrajetsPage {
       trajet.statut !== 'ANNULE' &&
       reservation.statut === 'CONFIRMEE' &&
       reservation.paiement?.statut === 'PAYE' &&
-      new Date(reservation.trajetDateTime).getTime() <= Date.now()
+      instantIvoirien(reservation.trajetDateTime).getTime() <= Date.now()
     );
   }
 

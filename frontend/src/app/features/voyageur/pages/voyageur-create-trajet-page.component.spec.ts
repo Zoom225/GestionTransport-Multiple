@@ -88,7 +88,7 @@ describe('VoyageurCreateTrajetPage', () => {
       getByAgence: vi.fn().mockReturnValue(of(vehicules))
     };
     trajetsApiMock = {
-      getVilles: vi.fn().mockReturnValue(of([{code:'MONS',libelle:'Mons'},{code:'BRUXELLES',libelle:'Bruxelles'}])),
+      getVilles: vi.fn().mockReturnValue(of([{code:'YOPOUGON',libelle:'Yopougon'},{code:'PLATEAU',libelle:'Plateau'}])),
       create: vi.fn().mockReturnValue(of(createdTrajet))
     };
     reservationsApiMock = {
@@ -130,7 +130,7 @@ describe('VoyageurCreateTrajetPage', () => {
   it('initialise cette agence, le vehicule et la date minimale pour un voyageur AGENCE', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'BRUXELLES'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU'});
 
     expect(component.isAgenceVoyageur()).toBe(true);
     expect(component.form.controls.agenceId.disabled).toBe(true);
@@ -145,7 +145,7 @@ describe('VoyageurCreateTrajetPage', () => {
     activatedRouteMock.snapshot.queryParamMap.get.mockReturnValue('PRIVE');
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'BRUXELLES'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU'});
 
     expect(component.form.controls.typeTrajet.value).toBe('PRIVE');
   });
@@ -198,7 +198,7 @@ describe('VoyageurCreateTrajetPage', () => {
   it('refuse un départ et une destination identiques', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'MONS',date:component.todayDate(),heureDebut:'10:00'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'YOPOUGON',date:component.todayDate(),heureDebut:'10:00'});
     component.submit();
     expect(trajetsApiMock.create).not.toHaveBeenCalled();
     expect(component.form.hasError('sameCity')).toBe(true);
@@ -207,12 +207,12 @@ describe('VoyageurCreateTrajetPage', () => {
   it('affiche immédiatement la règle et revalide le formulaire après correction', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'MONS'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'YOPOUGON'});
     fixture.detectChanges();
     expect(component.form.hasError('sameCity')).toBe(true);
     expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('ne peuvent pas être identiques');
     expect(fixture.nativeElement.querySelector('button[type=submit]').disabled).toBe(true);
-    component.form.controls.villeArrivee.setValue('BRUXELLES');
+    component.form.controls.villeArrivee.setValue('PLATEAU');
     fixture.detectChanges();
     expect(component.form.hasError('sameCity')).toBe(false);
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
@@ -224,7 +224,7 @@ describe('VoyageurCreateTrajetPage', () => {
     vi.useFakeTimers();
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'BRUXELLES'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU'});
 
     component.form.patchValue({
       date: component.todayDate(),
@@ -240,7 +240,7 @@ describe('VoyageurCreateTrajetPage', () => {
       vehiculeId: 10,
       trajetDate: `${component.todayDate()}T09:00:00`,
       trajetType: 'PRIVE',
-      villeDepart:'MONS', villeArrivee:'BRUXELLES', publicationAutomatiqueAutorisee:false,
+      villeDepart:'YOPOUGON', villeArrivee:'PLATEAU', publicationAutomatiqueAutorisee:false,
     });
     expect(reservationsApiMock.createPrivateInvites).toHaveBeenCalledWith({
       trajetId: 99,
@@ -256,7 +256,7 @@ describe('VoyageurCreateTrajetPage', () => {
     voyageurSessionMock.voyageur.mockReturnValue({...voyageur,peutProposerTrajet:false});
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'BRUXELLES',date:component.todayDate(),heureDebut:'10:00'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU',date:component.todayDate(),heureDebut:'10:00'});
     component.submit();
     expect(trajetsApiMock.create).not.toHaveBeenCalled();
     expect(component.errorMessage()).toContain("n'est pas autorisé");
@@ -274,7 +274,7 @@ describe('VoyageurCreateTrajetPage', () => {
     );
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
-    component.form.patchValue({villeDepart:'MONS',villeArrivee:'BRUXELLES'});
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU'});
 
     component.form.patchValue({
       date: component.todayDate(),

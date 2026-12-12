@@ -29,7 +29,7 @@ import { AnimatedRouteBannerComponent } from '../../../shared/components/animate
       <div id="recherche" tabindex="-1" class="search-panel"><app-trajet-search (recherche)="rechercher($event)" /></div>
       <section class="benefits" [attr.aria-label]="language.t('benefits.label')">
         <article><span aria-hidden="true">✓</span><div><h2>{{ language.t('benefits.driverTitle') }}</h2><p>{{ language.t('benefits.driverBody') }}</p></div></article>
-        <article><span aria-hidden="true">€</span><div><h2>{{ language.t('benefits.priceTitle') }}</h2><p>{{ language.t('benefits.priceBody') }}</p></div></article>
+        <article><span aria-hidden="true">FCFA</span><div><h2>{{ language.t('benefits.priceTitle') }}</h2><p>{{ language.t('benefits.priceBody') }}</p></div></article>
         <article><span aria-hidden="true">↗</span><div><h2>{{ language.t('benefits.simpleTitle') }}</h2><p>{{ language.t('benefits.simpleBody') }}</p></div></article>
       </section>
       <section id="trajets" class="available" aria-labelledby="available-title">
@@ -71,27 +71,27 @@ import { AnimatedRouteBannerComponent } from '../../../shared/components/animate
       <app-animated-route-banner />
 
       <section class="popular">
-        <p class="eyebrow">{{ language.t('transport.belgium') }}</p>
+        <p class="eyebrow">{{ language.t('transport.ivoire') }}</p>
         <h2>{{ language.t('transport.popular') }}</h2>
         <p>{{ language.t('transport.suggestions') }}</p>
         <div class="popular-grid">
-          <button (click)="rechercher({ depart: 'MONS', arrivee: 'BRUXELLES' })">
-            Mons <span>→</span> Bruxelles
+          <button (click)="rechercher({ depart: 'YOPOUGON', arrivee: 'PLATEAU' })">
+            Yopougon <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'CHARLEROI', arrivee: 'BRUXELLES' })">
-            Charleroi <span>→</span> Bruxelles
+          <button (click)="rechercher({ depart: 'ABOBO', arrivee: 'PLATEAU' })">
+            Abobo <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'NAMUR', arrivee: 'BRUXELLES' })">
-            Namur <span>→</span> Bruxelles
+          <button (click)="rechercher({ depart: 'COCODY', arrivee: 'PLATEAU' })">
+            Cocody <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'BRUXELLES', arrivee: 'LIEGE' })">
-            Bruxelles <span>→</span> Liège
+          <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'ADJAME' })">
+            Plateau <span>→</span> Adjamé
           </button>
-          <button (click)="rechercher({ depart: 'LIEGE', arrivee: 'BRUXELLES' })">
-            Liège <span>→</span> Bruxelles
+          <button (click)="rechercher({ depart: 'ADJAME', arrivee: 'PLATEAU' })">
+            Adjamé <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'BRUXELLES', arrivee: 'ANVERS' })">
-            Bruxelles <span>→</span> {{ language.t('ui.antwerp') }}
+          <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'MARCORY' })">
+            Plateau <span>→</span> {{ language.t('ui.antwerp') }}
           </button>
         </div>
       </section>

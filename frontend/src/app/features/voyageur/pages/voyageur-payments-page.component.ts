@@ -54,7 +54,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
           </div>
           <div class="pay-kpi-item">
             <p class="pay-kpi-label">{{ language.t('voyageur.payments.paid') }}</p>
-            <p class="pay-kpi-value">{{ totalPaid() }} €</p>
+            <p class="pay-kpi-value">{{ totalPaid() | currency: 'XOF' : 'FCFA' : '1.0-0' }}</p>
           </div>
           <div class="pay-kpi-item">
             <p class="pay-kpi-label">{{ language.t('voyageur.payments.pending') }}</p>
@@ -79,7 +79,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               </div>
             </div>
             <div class="pay-card-body">
-              <span class="pay-amount">{{ payment.montant }} €</span>
+              <span class="pay-amount">{{ payment.montant | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span>
               <span class="pay-badge" [class]="payBadgeClass(payment.statut)">{{
                 paymentStatusLabel(payment.statut)
               }}</span>

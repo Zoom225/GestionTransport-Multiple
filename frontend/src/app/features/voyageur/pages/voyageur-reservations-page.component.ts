@@ -1,3 +1,4 @@
+import { instantIvoirien } from '../../../core/i18n/transport-localisation';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -335,7 +336,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 <span class="ds-data-key">{{
                   language.t('voyageur.reservations.amount')
                 }}</span><span class="ds-data-value"
-                  >{{ reservation.paiement?.montant ?? 0 }} €</span
+                  >{{ reservation.paiement?.montant ?? 0 | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span
                 >
               </div>
             </mat-card-content>
@@ -586,7 +587,7 @@ export class VoyageurReservationsPage {
     const id = this.voyageurId();
     return !!trajet && !!id && (trajet.organisateurId === id || trajet.chauffeurId === id)
       && trajet.statut !== 'ANNULE'
-      && new Date(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
+      && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
 
   cancelDeleteManagedTrajet(): void {

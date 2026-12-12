@@ -1,3 +1,4 @@
+import { IvoireDatePipe } from '../../core/i18n/ivoire-date.pipe';
 import { LanguageService } from '../../core/i18n/language.service';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
@@ -10,13 +11,13 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
 @Component({
   selector: 'app-trajet-card',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatDialogModule, RevealOnScrollDirective],
+  imports: [IvoireDatePipe,CommonModule, MatButtonModule, MatDialogModule, RevealOnScrollDirective],
   template: `
     <article appReveal class="trip-card" [attr.data-trajet-id]="trajet.id">
-      <div class="trip-visual"><img src="images/car-famille-640.webp" width="640" height="360" alt="" loading="lazy" decoding="async" /><span>{{ language.t('carousel.illustration') }}</span></div>
+      <div class="trip-visual"><img src="images/ivoire-plateau.svg" width="640" height="360" alt="" loading="lazy" decoding="async" /><span>{{ language.t('carousel.illustration') }}</span></div>
       <div class="trip-top">
         <span class="type">{{ trajet.typeTrajet }}</span><span
-          >{{ trajet.date | date: 'dd/MM/yyyy' }} · {{ trajet.heureDebut.slice(0, 5) }}</span
+          >{{ trajet.date | ivoireDate: 'dd/MM/yyyy' }} · {{ trajet.heureDebut.slice(0, 5) }}</span
         >
       </div>
       <h3>
@@ -33,7 +34,7 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
         <span
           >{{ language.t('transport.remaining', { count: restantes(), maximum: trajet.placesMaximum ?? 4 }) }}</span
         ><strong
-          >{{ trajet.prixParPassager | currency: 'EUR' : 'symbol' : '1.0-2' }}
+          >{{ trajet.prixParPassager | currency: 'XOF' : 'FCFA' : '1.0-0' }}
           <small>{{ language.t('transport.perPerson') }}</small></strong
         >
       </div>
@@ -186,7 +187,7 @@ export class TrajetCardComponent {
   }
   nomVille(code?: string | null): string {
     return code
-      ? (code.charAt(0) + code.slice(1).toLowerCase()).replace('Liege', 'Liège')
+      ? (code.charAt(0) + code.slice(1).toLowerCase()).replace('Liege', 'Adjamé')
       : this.language.t('ui.cityMissing');
   }
 }

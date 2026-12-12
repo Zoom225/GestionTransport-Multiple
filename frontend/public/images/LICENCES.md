@@ -1,5 +1,17 @@
 # Ressources visuelles Transport
 
+## Interface ivoirienne — Issue #116
+
+Les quatre fichiers `ivoire-plateau.svg`, `ivoire-lagune.svg`, `ivoire-route.svg` et
+`ivoire-savane.svg` sont des illustrations vectorielles originales créées pour ce
+projet académique. Aucun téléchargement, photographie, logo, fond cartographique
+ou image tierce n’est incorporé. Réutilisation autorisée avec le code du projet.
+Leurs silhouettes sont stylisées : elles ne constituent ni une photographie réelle,
+ni une carte précise, ni une preuve de l’état des infrastructures ou de la flotte.
+Les SVG sont locaux, adaptatifs et légers ; une conversion WebP ne leur apporte
+pas de bénéfice. Les crédits ci-dessous concernent les anciens visuels conservés
+pour l’historique ; les photographies belges ne sont plus référencées par l’interface.
+
 `route-partagee.jpg` : Mike van Schoonderwalt, « A Road between Two Fields ».
 Source : https://www.pexels.com/photo/a-road-between-two-fields-5505757/
 Licence Pexels : https://www.pexels.com/license/ (consultée le 12 novembre 2026).

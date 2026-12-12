@@ -211,10 +211,10 @@ import { LanguageService } from '../../core/i18n/language.service';
           {{ language.t('carousel.label') }}
         </span>
         <h2 class="banner-title">
-          Le réseau qui <span>connecte</span> les villes belges
+          Le réseau qui <span>connecte</span> les villes et communes de Côte d’Ivoire
         </h2>
         <p class="banner-lead">
-          Des trajets partagés réguliers, 4 places confortables par véhicule et un tarif clair de 25 € par voyageur.
+          {{ language.t('benefits.priceBody') }}
         </p>
         <a routerLink="/voyageur" class="banner-cta">
           {{ language.t('transport.find') }} <span aria-hidden="true">→</span>
@@ -302,19 +302,19 @@ import { LanguageService } from '../../core/i18n/language.service';
           <g class="city-pin" transform="translate(60, 105)">
             <circle class="pulse-ring" cx="12" cy="12" r="10" fill="#14b8a6" />
             <circle cx="12" cy="12" r="7" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
-            <text x="12" y="32" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">Mons</text>
+            <text x="12" y="32" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">Yopougon</text>
           </g>
 
           <g class="city-pin" transform="translate(245, 30)">
             <circle class="pulse-ring" cx="12" cy="12" r="12" fill="#38bdf8" />
             <circle cx="12" cy="12" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
-            <text x="12" y="-6" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800">Bruxelles</text>
+            <text x="12" y="-6" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800">Plateau</text>
           </g>
 
           <g class="city-pin" transform="translate(450, 95)">
             <circle class="pulse-ring" cx="12" cy="12" r="10" fill="#14b8a6" />
             <circle cx="12" cy="12" r="7" fill="#0d9488" stroke="#ffffff" stroke-width="2" />
-            <text x="12" y="32" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">Liège</text>
+            <text x="12" y="32" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">Adjamé</text>
           </g>
         </svg>
       </div>

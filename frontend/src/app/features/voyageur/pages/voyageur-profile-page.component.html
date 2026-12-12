@@ -22,7 +22,7 @@
         >{{ language.t('transport.search') }} <span aria-hidden="true">↗</span></a
       >
     </div>
-    <img src="images/car-route-1024.webp" width="1024" height="576" alt="" fetchpriority="high" />
+    <img src="images/ivoire-plateau.svg" width="1024" height="576" alt="" fetchpriority="high" />
     <span class="travel-photo-caption">{{ language.t('transport.eyebrow') }}</span>
   </div>
 
@@ -111,20 +111,20 @@
       <section class="travel-details p-5" aria-labelledby="participation-title">
         <h2 id="participation-title">Participation et sanctions</h2>
         <p role="status">{{ etat.message }}</p>
-        <p>Solde dû {{ etat.soldeDu | currency:'EUR' }}</p>
+        <p>Solde dû {{ etat.soldeDu | currency: 'XOF' : 'FCFA' : '1.0-0' }}</p>
         @if (etat.debutSuspension && etat.finSuspension) {
-          <p>Suspension du {{ etat.debutSuspension | date:'dd/MM/yyyy HH:mm:ss' }}
-            au {{ etat.finSuspension | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+          <p>Suspension du {{ etat.debutSuspension | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}
+            au {{ etat.finSuspension | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}</p>
         }
         @for (sanction of sanctions(); track sanction.id) {
           <div class="mt-4">
             <p>{{ sanction.motif }}</p>
             @if (sanction.debut && sanction.fin) {
-              <p>Du {{ sanction.debut | date:'dd/MM/yyyy HH:mm:ss' }}
-                au {{ sanction.fin | date:'dd/MM/yyyy HH:mm:ss' }}</p>
+              <p>Du {{ sanction.debut | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}
+                au {{ sanction.fin | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}</p>
             }
             @if (sanction.montant) {
-              <p>{{ sanction.montant | currency:'EUR' }}
+              <p>{{ sanction.montant | currency: 'XOF' : 'FCFA' : '1.0-0' }}
                 · {{ sanction.payee ? 'Réglée' : 'À régler' }}</p>
               @if (!sanction.payee && sanction.trajetId !== null) {
                 <button mat-stroked-button type="button" [disabled]="reglementEnCours() !== null"
@@ -156,7 +156,7 @@
         </div>
         <div>
           <dt>{{ language.t('voyageur.profile.solde') }}</dt>
-          <dd>{{ participation()?.soldeDu ?? person.solde }} EUR</dd>
+          <dd>{{ participation()?.soldeDu ?? person.solde | currency: 'XOF' : 'FCFA' : '1.0-0' }}</dd>
         </div>
         <div>
           <dt>{{ language.t('voyageur.profile.restrictionActive') }}</dt>

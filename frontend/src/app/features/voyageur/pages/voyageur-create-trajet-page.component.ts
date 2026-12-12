@@ -26,9 +26,9 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 import { differentCitiesValidator } from '../../../shared/validators/different-cities.validator';
 
 const formatDateForInput = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
+  const year = date.getUTCFullYear();
+  const month = `${date.getUTCMonth() + 1}`.padStart(2, '0');
+  const day = `${date.getUTCDate()}`.padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
 
@@ -183,7 +183,7 @@ const formatDateForInput = (date: Date): string => {
               </ul>
               <p class="mt-2 text-slate-500">
                 Ces délais concernent les réservations clients. Votre trajet propose quatre places à
-                25 €.
+                {{ language.t('transport.price') }}.
               </p>
             </div>
 
@@ -294,7 +294,6 @@ export class VoyageurCreateTrajetPage {
   readonly isAgenceVoyageur = computed(() => !this.adminSession.isAuthenticated() && this.voyageur()?.typeVoyageur === 'AGENCE');
   readonly todayDate = computed(() => {
     const today = new Date();
-    today.setHours(12, 0, 0, 0);
     return formatDateForInput(today);
   });
   readonly form = new FormGroup({

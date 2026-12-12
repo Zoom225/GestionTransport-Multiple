@@ -198,11 +198,8 @@ h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
               role="group" [attr.aria-roledescription]="language.t('carousel.slide')"
               [attr.aria-label]="language.t('carousel.position', {current: i + 1, total: slides.length})">
               <picture>
-                @if (!failed().has(i)) {
-                  <source media="(max-width: 640px)" [srcset]="'images/car-' + slide.name + '-mobile.webp'" />
-                }
-                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/car-' + slide.name + '-1024.webp'"
-                  [attr.srcset]="failed().has(i) ? null : imageSet(slide.name)" sizes="100vw"
+                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/ivoire-' + slide.name + '.svg'"
+                   sizes="100vw"
                   width="1920" height="1080" [alt]="language.t(failed().has(i) ? 'design.carAlt' : slide.alt)"
                   [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
                   decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
@@ -266,10 +263,10 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'suv', alt:'carousel.suvAlt', author:'', url:null},
-    {name:'electrique', alt:'carousel.electricAlt', author:'', url:null},
-    {name:'route', alt:'carousel.roadAlt', author:'Kelvin Linhares', url:'https://www.pexels.com/photo/sleek-silver-car-on-scenic-country-road-28502253/'},
-    {name:'famille', alt:'carousel.familyAlt', author:'Mikhail Nilov', url:'https://www.pexels.com/photo/a-family-standing-near-parked-car-while-looking-at-the-camera-8323226/'},
+    {name:'plateau', alt:'carousel.suvAlt', author:'', url:null},
+    {name:'lagune', alt:'carousel.electricAlt', author:'', url:null},
+    {name:'route', alt:'carousel.roadAlt', author:'', url:null},
+    {name:'savane', alt:'carousel.familyAlt', author:'', url:null},
   ] as const;
   readonly current = signal(0);
   readonly paused = signal(false);
@@ -311,10 +308,7 @@ export class CarHeroCarouselComponent implements AfterViewInit {
     this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
-  imageSet(name: string): string {
-    const widths = name === 'suv' || name === 'electrique' ? [640, 1024, 1536] : [640, 1024, 1920];
-    return widths.map(width => `images/car-${name}-${width}.webp ${width}w`).join(', ');
-  }
+
 
   pause(): void { this.paused.set(true); }
 
