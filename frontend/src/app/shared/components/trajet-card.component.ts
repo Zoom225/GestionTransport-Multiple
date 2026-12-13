@@ -14,7 +14,6 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
   imports: [IvoireDatePipe,CommonModule, MatButtonModule, MatDialogModule, RevealOnScrollDirective],
   template: `
     <article appReveal class="trip-card" [attr.data-trajet-id]="trajet.id">
-      <div class="trip-visual"><img src="images/ivoire-plateau.svg" width="640" height="360" alt="" loading="lazy" decoding="async" /><span>{{ language.t('carousel.illustration') }}</span></div>
       <div class="trip-top">
         <span class="type">{{ trajet.typeTrajet }}</span><span
           >{{ trajet.date | ivoireDate: 'dd/MM/yyyy' }} · {{ trajet.heureDebut.slice(0, 5) }}</span

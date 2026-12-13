@@ -2,6 +2,11 @@
 
 **Voyagez autrement, partout en Côte d’Ivoire.**
 
+La refonte photographique et ses validations sont documentées dans
+[le guide UI/UX](docs/ui-ux-premium-cote-ivoire.md).
+
+![Accueil Côte d’Ivoire, interface photographique](docs/images/premium/apres-1440.png)
+
 Projet académique de TFE : rechercher, proposer et réserver des trajets entre villes
 et communes ivoiriennes, avec une gestion multi-agences des voyageurs et véhicules.
 Paiements et remboursements simulés ; aucun service commercial réel n’est annoncé.
