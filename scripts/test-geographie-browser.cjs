@@ -256,7 +256,12 @@ async function verifierRecherche(browser, report) {
   await page.getByRole("option", { name: "District autonome d’Abidjan", exact: true }).waitFor();
   await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
-  await page.locator("mat-select.mat-mdc-select-empty[formcontrolname=arrivee]").waitFor();
+  await page.waitForFunction(() =>
+    document.querySelector("mat-select[formcontrolname=typeDeplacement]")?.textContent?.includes("District autonome d’Abidjan"));
+  await page.waitForFunction(() => {
+    const arrivee = document.querySelector("mat-select[formcontrolname=arrivee]");
+    return arrivee && !arrivee.textContent?.includes("Abidjan");
+  });
   await page.locator("mat-select[formcontrolname=arrivee]").press("Enter");
   await page.getByRole("option", { name: "Plateau", exact: true }).waitFor();
   assert.equal(await page.getByRole("option", { name: "Abidjan", exact: true }).count(), 0);
