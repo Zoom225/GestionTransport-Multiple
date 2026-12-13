@@ -53,6 +53,8 @@ class TrajetControllerTest {
     @MockitoBean
     private TrajetService trajetService;
     @MockitoBean
+    private com.transport.gestiontransport.service.impl.RendezVousService rendezVousService;
+    @MockitoBean
     private AdminAuthorizationService adminAuthorizationService;
     @MockitoBean
     private VoyageurCourantService currentVoyageurService;
@@ -72,7 +74,7 @@ class TrajetControllerTest {
     @BeforeEach
     void setUp() {
         LocalDateTime startTime = LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(10).withNano(0);
-        validCreateTrajetRequest = new CreateTrajetRequest(1L, startTime, "PUBLIC",
+        validCreateTrajetRequest = com.transport.gestiontransport.GeographieTestRequests.create(1L, startTime, "PUBLIC",
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
 

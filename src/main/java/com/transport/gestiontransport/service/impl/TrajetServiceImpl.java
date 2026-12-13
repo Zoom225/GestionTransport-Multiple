@@ -76,6 +76,8 @@ public class TrajetServiceImpl implements TrajetService {
             throw new BusinessException("La ville de départ et la destination sont obligatoires.");
         }
         verifierVillesDistinctes(request.villeDepart(), request.villeArrivee());
+        if (request.geographie() == null) throw new BusinessException("Les points de rendez-vous sont obligatoires pour un nouveau trajet.");
+        request.geographie().valider(request.villeDepart(), request.villeArrivee());
         Vehicule vehicule = vehiculeService.getById(request.vehiculeId());
         entityManager.lock(chauffeur, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(chauffeur);
@@ -112,6 +114,9 @@ public class TrajetServiceImpl implements TrajetService {
         Trajet trajet = Trajet.builder().chauffeur(chauffeur).organisateur(organisateur).vehicule(vehicule)
                 .dateDebut(debut).dateFin(fin).villeDepart(request.villeDepart()).villeArrivee(request.villeArrivee())
                 .typeTrajet(type).statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
+                                .typeDeplacement(request.geographie().typeDeplacement())
+                .pointDepart(request.geographie().depart().versEntite())
+                .pointArrivee(request.geographie().arrivee().versEntite())
                 .publicationAutomatiqueAutorisee(request.publicationAutomatiqueAutorisee())
                 .prixTotal(PRIX_TRAJET_XOF).prixParPassager(PRIX_CLIENT_XOF).build();
         return trajetMapper.toTrajetDto(trajetRepository.save(trajet));
@@ -241,6 +246,18 @@ public class TrajetServiceImpl implements TrajetService {
         if (!dateDebut.isAfter(LocalDateTime.now(clock))
                 || trajetRepository.existsChauffeurOverlap(trajet.getChauffeur().getId(), dateDebut, dateFin, trajetId)) {
             throw new BusinessException("Horaire passé ou incompatible pour ce chauffeur.");
+        }
+        if (request.getGeographie() != null) {
+            var depart = request.getVilleDepart() == null ? trajet.getVilleDepart() : request.getVilleDepart();
+            var arrivee = request.getVilleArrivee() == null ? trajet.getVilleArrivee() : request.getVilleArrivee();
+            request.getGeographie().valider(depart, arrivee);
+            trajet.setVilleDepart(depart);
+            trajet.setVilleArrivee(arrivee);
+            trajet.setTypeDeplacement(request.getGeographie().typeDeplacement());
+            trajet.setPointDepart(request.getGeographie().depart().versEntite());
+            trajet.setPointArrivee(request.getGeographie().arrivee().versEntite());
+        } else if (request.getVilleDepart() != null || request.getVilleArrivee() != null) {
+            throw new BusinessException("Une modification des destinations exige les deux points de rendez-vous.");
         }
         trajet.setVehicule(vehicule);
         trajet.setDateDebut(dateDebut);

@@ -32,6 +32,13 @@ public class TrajetController {
     private final TrajetService trajetService;
     private final AdminAuthorizationService adminAuthorizationService;
     private final VoyageurCourantService currentVoyageurService;
+    private final com.transport.gestiontransport.service.impl.RendezVousService rendezVousService;
+
+    @GetMapping("/{id}/rendez-vous")
+    @Operation(summary = "Consulter les lieux exacts", description = "Responsable, chauffeur, voyageur confirmé ou administrateur dans son périmètre.")
+    public com.transport.gestiontransport.dto.response.RendezVousDto rendezVous(@PathVariable Long id) {
+        return rendezVousService.consulter(id);
+    }
 
     @PostMapping("/{id}/sanction/pay")
     public ResponseEntity<Void> payerSanction(@PathVariable Long id) {
@@ -80,8 +87,15 @@ public class TrajetController {
     public ResponseEntity<List<TrajetDto>> getPublicTrajets(
             @RequestParam(required = false) com.transport.gestiontransport.entity.enums.DestinationIvoirienne depart,
             @RequestParam(required = false) com.transport.gestiontransport.entity.enums.DestinationIvoirienne arrivee,
-            @RequestParam(required = false) java.time.LocalDate date) {
-        return ResponseEntity.ok(trajetService.searchPublicTrajets(depart, arrivee, date));
+            @RequestParam(required = false) java.time.LocalDate date,
+            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.TypeDeplacement typeDeplacement) {
+        if (typeDeplacement != null && ((depart != null && !typeDeplacement.accepte(depart))
+                || (arrivee != null && !typeDeplacement.accepte(arrivee)))) {
+            throw new com.transport.gestiontransport.exception.BusinessException("Destination incompatible avec le mode de déplacement.");
+        }
+        return ResponseEntity.ok(trajetService.searchPublicTrajets(depart, arrivee, date).stream()
+                .filter(t -> typeDeplacement == null || (typeDeplacement.accepte(t.villeDepart())
+                        && typeDeplacement.accepte(t.villeArrivee()))).toList());
     }
 
     @GetMapping("/villes")

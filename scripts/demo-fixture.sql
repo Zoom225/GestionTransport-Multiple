@@ -110,6 +110,13 @@ FROM (
     FROM trajets t WHERE t.id=8
 ) origine;
 
+-- Nouveau scénario géographique fictif. Les autres lignes conservent le cas historique sans lieu.
+UPDATE trajets SET type_deplacement='DISTRICT_ABIDJAN',
+    depart_zone='Niangon', depart_lieu='Point de rendez-vous fictif de démonstration',
+    depart_instructions='Attendre devant le parking fictif du scénario.',
+    arrivee_zone='Plateau', arrivee_lieu='Point de dépose fictif de démonstration'
+WHERE id=1;
+
 SELECT setval(pg_get_serial_sequence('agences', 'id'), (SELECT max(id) FROM agences));
 SELECT setval(pg_get_serial_sequence('voyageurs', 'id'), (SELECT max(id) FROM voyageurs));
 SELECT setval(pg_get_serial_sequence('vehicules', 'id'), (SELECT max(id) FROM vehicules));
