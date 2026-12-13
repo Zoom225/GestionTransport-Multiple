@@ -256,11 +256,11 @@ async function verifierRecherche(browser, report) {
   await page
     .getByRole("option", { name: "District autonome d’Abidjan", exact: true })
     .click();
-  assert.ok(
-    !(
-      await page.locator("mat-select[formcontrolname=arrivee]").innerText()
-    ).includes("Abidjan"),
-  );
+  await page.locator("mat-select.mat-mdc-select-empty[formcontrolname=arrivee]").waitFor();
+  await page.locator("mat-select[formcontrolname=arrivee]").press("Enter");
+  await page.getByRole("option", { name: "Plateau", exact: true }).waitFor();
+  assert.equal(await page.getByRole("option", { name: "Abidjan", exact: true }).count(), 0);
+  await page.keyboard.press("Escape");
   await capture(page, "recherche.png");
   report.rechercheModes = true;
   await context.close();
