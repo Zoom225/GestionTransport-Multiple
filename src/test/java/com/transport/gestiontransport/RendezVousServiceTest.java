@@ -55,4 +55,10 @@ class RendezVousServiceTest {
                 com.transport.gestiontransport.dto.response.GeographieResume.depuis(trajet));
         assertThat(json).contains("Zone générale").doesNotContain("Adresse privée", "Instruction privée");
     }
+    @Test void refusDePerimetreMetierExposeCommeInterdiction() {
+        when(admins.isAdmin()).thenReturn(true);
+        doThrow(new com.transport.gestiontransport.exception.BusinessException("Autre agence"))
+                .when(trajets).checkReadAccess(10L);
+        assertThatThrownBy(() -> service.consulter(10L)).isInstanceOf(AccessDeniedException.class);
+    }
 }

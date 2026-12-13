@@ -20,7 +20,14 @@ public class RendezVousService {
 
     @Transactional(readOnly = true)
     public com.transport.gestiontransport.dto.response.RendezVousDto consulter(Long trajetId) {
-        trajets.checkReadAccess(trajetId);
+        try {
+            trajets.checkReadAccess(trajetId);
+        } catch (com.transport.gestiontransport.exception.BusinessException ex) {
+            if (administrateurs.isAdmin()) {
+                throw new AccessDeniedException("Ce trajet est hors de votre périmètre administratif.", ex);
+            }
+            throw ex;
+        }
         var trajet = trajets.getTrajetEntityById(trajetId);
         if (!administrateurs.isAdmin()) {
             Long voyageurId = voyageurs.currentVoyageurId();
