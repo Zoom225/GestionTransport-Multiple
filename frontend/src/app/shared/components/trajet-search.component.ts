@@ -31,7 +31,7 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
       aria-label="{{ language.t('transport.search') }}"
     >
       <mat-form-field appearance="outline"><mat-label>Type de déplacement</mat-label>
-        <mat-select formControlName="typeDeplacement" (selectionChange)="changerMode()">
+        <mat-select formControlName="typeDeplacement" (selectionChange)="changerMode($event.value)">
           <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
           <mat-option value="INTERURBAIN">Autres destinations ivoiriennes — Interurbain</mat-option>
         </mat-select>
@@ -134,9 +134,10 @@ export class TrajetSearchComponent {
   villesDuMode(): VilleOption[] {
     return this.villes().filter(v => modeDestination(v) === this.form.controls.typeDeplacement.value);
   }
-  changerMode(): void {
+  changerMode(mode: TypeDeplacement = this.form.controls.typeDeplacement.value): void {
+    const destinations = this.villes().filter(v => modeDestination(v) === mode);
     for (const nom of ['depart', 'arrivee'] as const) {
-      if (!this.villesDuMode().some(v => v.code === this.form.controls[nom].value)) this.form.controls[nom].reset();
+      if (!destinations.some(v => v.code === this.form.controls[nom].value)) this.form.controls[nom].reset();
     }
   }
   search(): void {
