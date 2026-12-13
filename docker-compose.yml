@@ -1,7 +1,9 @@
+# Environnement belge historique. La démonstration ivoirienne utilise compose.demo.yml.
 name: gestiontransport
 
 services:
   postgres:
+    profiles: [historique-belgique]
     image: postgres:15
     container_name: gestiontransport-db
     environment:

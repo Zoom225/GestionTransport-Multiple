@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const catalogueLieux = require("../frontend/src/app/shared/data/lieux-rendez-vous.json");
+const catalogueLieux = require("../src/main/resources/geographie/lieux-rendez-vous.json");
 const lieu = (id) => {
   const result = catalogueLieux.find((entree) => entree.id === id);
   assert.ok(result, id);
@@ -282,6 +282,8 @@ async function verifierRecherche(browser, report) {
     const owner = await login(browser, "G1001");
     owner.page.on("pageerror", (error) => report.erreurs.push(error.message));
     const catalogue = await api(owner.page, "/trajets/villes");
+    const lieuxApi = await api(owner.page, "/trajets/lieux");
+    assert.deepEqual(lieuxApi.map((lieu) => lieu.id), catalogueLieux.map((lieu) => lieu.id));
     assert.equal(catalogue.length, 40);
     assert.equal(
       catalogue.filter((v) => v.typeDeplacement === "DISTRICT_ABIDJAN").length,
@@ -527,6 +529,7 @@ async function verifierRecherche(browser, report) {
       .getByText(cases[0].pointDepart.nom, { exact: true })
       .waitFor();
     const cartes = card.getByRole("link", { name: /^Voir sur la carte/ });
+    await cartes.first().waitFor();
     assert.deepEqual(await cartes.evaluateAll((elements) => elements.map((lien) => lien.href)),
       [cases[0].pointDepart.source, cases[0].pointArrivee.source]);
     await passenger.context.grantPermissions(["clipboard-read", "clipboard-write"]);

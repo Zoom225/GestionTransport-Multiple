@@ -8,7 +8,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
-import { VoyageursApiService } from '../../../core/api/voyageurs-api.service';
 import { VoyageurSessionService } from '../../../core/auth/voyageur-session.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { VoyageurResponse } from '../../../shared/models/voyageur.model';
@@ -204,7 +203,6 @@ import { VoyageurResponse } from '../../../shared/models/voyageur.model';
   `,
 })
 export class VoyageurHomePage {
-  private readonly voyageursApi = inject(VoyageursApiService);
   private readonly voyageurSession = inject(VoyageurSessionService);
   private readonly router = inject(Router);
   readonly language = inject(LanguageService);

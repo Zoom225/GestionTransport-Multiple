@@ -1,0 +1,43 @@
+# Refactoring de GestionTransport-Multiple
+
+## Configuration et lancement
+
+| Fichier source | Responsabilité |
+| --- | --- |
+| `src/main/resources/application.properties` | Configuration principale. PostgreSQL via `DB_URL`, `DB_USER` et `DB_PASSWORD`. Validation Hibernate, paramètres JWT et CORS, expirations, restrictions, sanctions, planificateur, Swagger, fuseau `Africa/Abidjan` et activation des données de démonstration. |
+| `src/main/resources/application-production.properties` | CORS explicite, en-têtes du proxy et désactivation de l’initialisation de démonstration. |
+| `src/test/resources/application.properties` | Configuration indépendante pour H2 en mémoire, schéma éphémère, clé JWT de test et origines CORS locales. Les tests PostgreSQL opt-in remplacent les paramètres de connexion et le mode de validation nécessaires à leur scénario. |
+
+Quinze déclarations ont été retirées ou mutualisées, dont les pilotes et dialectes détectés à partir des connexions, les paramètres communs dupliqués en production, les valeurs Swagger et H2 déjà fournies par défaut, le journal SQL forcé et l’autorisation globale de remplacer des beans. H2 passe de la portée d’exécution à la portée de test. Les dépendances déclarées et le verrou npm sont conservés. [Configuration Spring Boot](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html), [configuration des sources de données](https://docs.spring.io/spring-boot/3.5/reference/data/sql.html).
+
+Le lanceur Windows prépare PostgreSQL sur le port **5545** et transmet le nom de la base sélectionnée au backend. Maven dans IntelliJ utilise les variables définies dans l’environnement de la configuration locale. GitHub Actions fournit ses paramètres pour des bases éphémères. L’image Docker reçoit sa configuration au démarrage. Le descripteur belge est réservé au profil `historique-belgique`. Les scripts associés et les migrations restent accessibles pour la traçabilité.
+
+## Catalogue et interface
+
+Le backend conserve les codes de destinations dans `DestinationIvoirienne`. Le catalogue de lieux référence ces codes et stocke ses sources dans une unique ressource embarquée. `GET /api/trajets/villes` et `GET /api/trajets/lieux` servent Angular. `demo.ps1` et la CI transmettent la même ressource aux fixtures.
+
+Le contrôleur expose le catalogue public et délègue sa lecture au service. Les rendez-vous d’un trajet restent soumis au contrôle de périmètre et de réservation déjà en place. La persistance des trajets, réservations, paiements et restrictions conserve les DTO, les mappers, les services transactionnels, le verrouillage et les repositories existants. PostgreSQL conserve neuf tables et treize clés étrangères. [Catalogue et sources](catalogue-lieux-reels-cote-ivoire.md), [règles d’accès aux rendez-vous](geographie-et-points-rendez-vous.md).
+
+Le formulaire de création et l’éditeur partagent la conversion du point saisi. Le service Angular met le catalogue en mémoire pour éviter de répéter son chargement. Les composants de sélection et les liens cartographiques utilisent les mêmes filtres par destination, commune secondaire et zone.
+
+## Suppressions vérifiées
+
+- Trois anciennes illustrations vectorielles, `ivoire-lagune.svg`, `ivoire-route.svg` et `ivoire-savane.svg`, ont été retirées après recherche dans les templates, les routes, les styles et les scripts. Les photographies authentiques, les crédits, l’illustration du profil et le secours du carrousel sont conservés.
+- L’adaptateur Angular `TrajetsApiService.getByAgence` était sans appel. L’API REST correspondante reste disponible.
+- Des imports inutilisés dans les composants voyageur et le service de paiement, une injection Angular sans lecture et des styles de carte sans élément correspondant ont été retirés. Les contrôleurs, DTO et mappers actifs conservent leurs responsabilités.
+- Le test de panne des images du carrousel cible désormais les images WebP du carrousel actuel.
+
+## Vérification
+
+Les étapes s’exécutent séquentiellement, avec le processus de démonstration géré par le lanceur. La configuration secondaire H2 est exercée par les tests Spring Boot, les vérifications PostgreSQL par `scripts/test-all.ps1 -NoIdeConfig` et les parcours réels par le jeu ivoirien isolé.
+
+Les validations ciblées comptent **31 tests backend** et **39 tests Angular** réussis. Elles couvrent notamment le chargement du catalogue, le profil de production, la vérification CORS, les formulaires, les réservations et les paiements. Les résultats des suites et des parcours sont rattachés au commit de la [pull request](https://github.com/Zoom225/GestionTransport-Multiple/pulls?q=is%3Apr+head%3Arefactor%2Fclean-code-pro-max).
+
+```powershell
+.\compile-all.ps1
+.\compile-all.ps1 -Resume -Start
+.\demo.ps1 Status
+.\demo.ps1 Test -Parcours
+```
+
+Le workflow GitHub Actions exécute la compilation Java et Angular, vérifie l’image Docker et les migrations sur copies isolées, puis archive les vérifications navigateur. [PR géographique](https://github.com/Zoom225/GestionTransport-Multiple/pull/121), [issue de refactoring](https://github.com/Zoom225/GestionTransport-Multiple/issues/122).

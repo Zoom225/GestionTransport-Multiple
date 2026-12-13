@@ -1,15 +1,10 @@
 package com.transport.gestiontransport.service.impl;
 
-import com.transport.gestiontransport.entity.Voyageur;
-import com.transport.gestiontransport.entity.Trajet;
 import com.transport.gestiontransport.entity.Paiement;
 import com.transport.gestiontransport.entity.Reservation;
 import com.transport.gestiontransport.entity.enums.StatutPaiement;
-import com.transport.gestiontransport.entity.enums.StatutReservation;
 import com.transport.gestiontransport.exception.BusinessException;
 import com.transport.gestiontransport.exception.ResourceNotFoundException;
-import com.transport.gestiontransport.repository.TrajetRepository;
-import com.transport.gestiontransport.repository.VoyageurRepository;
 import com.transport.gestiontransport.repository.PaiementRepository;
 import com.transport.gestiontransport.service.PaiementService;
 import com.transport.gestiontransport.service.ReservationService;
@@ -18,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 

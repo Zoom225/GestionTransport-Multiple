@@ -7,7 +7,15 @@ import { modeDestination } from '../models/geographie.model';
 import { TrajetLocalisationEditorComponent } from './trajet-localisation-editor.component';
 import { RendezVousComponent } from './rendez-vous.component';
 import { TrajetsApiService } from '../../core/api/trajets-api.service';
-import { carteDuLieu, lieuxDe, lieuxRendezVous, rechercherLieux } from '../models/lieux-rendez-vous';
+import { CatalogueLieuxService } from '../../core/api/catalogue-lieux.service';
+import { LieuReel, carteDuLieu, lieuxDe, rechercherLieux } from '../models/lieux-rendez-vous';
+import source from '../../../../../src/main/resources/geographie/lieux-rendez-vous.json';
+
+const lieuxRendezVous: readonly LieuReel[] = source;
+const mockCatalogue = {
+  provide: CatalogueLieuxService,
+  useValue: { charger: () => undefined, lieux: () => lieuxRendezVous, indisponible: () => false },
+};
 
 afterEach(() => TestBed.resetTestingModule());
 
@@ -16,15 +24,15 @@ it('charge trois lieux distincts par destination et utilise les communes pour Ab
   expect(destinations.size).toBe(39);
   expect(new Set(lieuxRendezVous.map((lieu) => lieu.id)).size).toBe(lieuxRendezVous.length);
   for (const destination of destinations) {
-    expect(lieuxDe(destination)).toHaveLength(3);
+    expect(lieuxDe(lieuxRendezVous, destination)).toHaveLength(3);
   }
-  expect(lieuxDe('ABIDJAN')).toEqual([]);
-  expect(lieuxDe('ABIDJAN', 'COCODY')).toEqual(lieuxDe('COCODY'));
-  expect(lieuxDe('BOUAKE', 'COCODY')).toEqual(lieuxDe('BOUAKE'));
+  expect(lieuxDe(lieuxRendezVous, 'ABIDJAN')).toEqual([]);
+  expect(lieuxDe(lieuxRendezVous, 'ABIDJAN', 'COCODY')).toEqual(lieuxDe(lieuxRendezVous, 'COCODY'));
+  expect(lieuxDe(lieuxRendezVous, 'BOUAKE', 'COCODY')).toEqual(lieuxDe(lieuxRendezVous, 'BOUAKE'));
 });
 
 it('recherche par nom, quartier, commune et type sans distinguer accents et casse', () => {
-  const lieux = lieuxDe('ABIDJAN', 'COCODY');
+  const lieux = lieuxDe(lieuxRendezVous, 'ABIDJAN', 'COCODY');
   const trouve = rechercherLieux(lieux, 'RIVIÉRA cocody centre abidjan', '');
   expect(trouve.map((lieu) => lieu.nom)).toEqual(['Abidjan Mall']);
   expect(rechercherLieux(lieux, 'RIVIÉRA cocody centre abidjan', 'Angré')).toEqual([]);
@@ -32,12 +40,12 @@ it('recherche par nom, quartier, commune et type sans distinguer accents et cass
 });
 
 it('associe un lien cartographique au nom et à la zone du lieu dans la destination', () => {
-  const [lieu] = lieuxDe('MARCORY');
+  const [lieu] = lieuxDe(lieuxRendezVous, 'MARCORY');
   const point = { lieu: lieu.nom, zone: lieu.zone, communePrecision: 'MARCORY' };
-  expect(carteDuLieu('ABIDJAN', point)).toBe(lieu.source);
-  expect(carteDuLieu('ABIDJAN', { ...point, communePrecision: 'COCODY' })).toBeUndefined();
-  expect(carteDuLieu('ABIDJAN', { ...point, zone: 'Autre zone' })).toBeUndefined();
-  expect(carteDuLieu('MARCORY', { ...point, lieu: 'Saisie personnelle' })).toBeUndefined();
+  expect(carteDuLieu(lieuxRendezVous, 'ABIDJAN', point)).toBe(lieu.source);
+  expect(carteDuLieu(lieuxRendezVous, 'ABIDJAN', { ...point, communePrecision: 'COCODY' })).toBeUndefined();
+  expect(carteDuLieu(lieuxRendezVous, 'ABIDJAN', { ...point, zone: 'Autre zone' })).toBeUndefined();
+  expect(carteDuLieu(lieuxRendezVous, 'MARCORY', { ...point, lieu: 'Saisie personnelle' })).toBeUndefined();
 });
 
 it('efface les précisions devenues incompatibles au changement de commune secondaire', () => {
@@ -45,7 +53,8 @@ it('efface les précisions devenues incompatibles au changement de commune secon
   const arrivee = pointTrajetForm();
   depart.setValue({communePrecision:'ADJAME',zone:'Niangon',lieu:'Lieu du test',instructions:'Ancienne indication'});
   arrivee.controls.lieu.setValue('Dépose conservée');
-  const component = new LocationDetailsComponent();
+  TestBed.configureTestingModule({ providers: [mockCatalogue] });
+  const component = TestBed.runInInjectionContext(() => new LocationDetailsComponent());
   component.group = depart;
   component.changerCommune();
   expect(depart.controls.communePrecision.value).toBe('ADJAME');
@@ -101,6 +110,7 @@ it('préremplit les précisions autorisées et préserve un trajet ancien tant q
   await TestBed.configureTestingModule({
     imports: [TrajetLocalisationEditorComponent],
     providers: [
+      mockCatalogue,
       provideNoopAnimations(),
       {
         provide: TrajetsApiService,
@@ -126,6 +136,7 @@ it('affiche les anciens rendez-vous absents sans inventer d’adresse', async ()
   await TestBed.configureTestingModule({
     imports: [RendezVousComponent],
     providers: [
+      mockCatalogue,
       {
         provide: TrajetsApiService,
         useValue: {
@@ -145,7 +156,7 @@ it('traite le refus de confidentialité retourné par l’API', async () => {
   const api = { getRendezVous: vi.fn(() => throwError(() => ({ status: 403 }))) };
   await TestBed.configureTestingModule({
     imports: [RendezVousComponent],
-    providers: [{ provide: TrajetsApiService, useValue: api }],
+    providers: [mockCatalogue, { provide: TrajetsApiService, useValue: api }],
   }).compileComponents();
   const fixture = TestBed.createComponent(RendezVousComponent);
   fixture.componentRef.setInput('trajetId', 1);

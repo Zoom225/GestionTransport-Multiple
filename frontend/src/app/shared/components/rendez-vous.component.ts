@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { TrajetsApiService } from '../../core/api/trajets-api.service';
 import { PointTrajet, RendezVousTrajet } from '../models/geographie.model';
 import { carteDuLieu } from '../models/lieux-rendez-vous';
+import { CatalogueLieuxService } from '../../core/api/catalogue-lieux.service';
 
 @Component({
   selector: 'app-rendez-vous',
@@ -73,7 +74,7 @@ export class RendezVousComponent implements OnChanges {
   @Input() libelleDepart = '';
   @Input() libelleArrivee = '';
   private readonly api = inject(TrajetsApiService);
-  readonly carteDuLieu = carteDuLieu;
+  private readonly catalogue = inject(CatalogueLieuxService);
   readonly points = signal<RendezVousTrajet | null>(null);
   readonly chargement = signal(false);
   readonly charge = signal(false);
@@ -91,7 +92,12 @@ export class RendezVousComponent implements OnChanges {
     return [point?.communePrecisionLibelle, ville, point?.zone].filter(Boolean).join(' · ');
   }
 
+  carteDuLieu(destination: string, point: PointTrajet | null): string | undefined {
+    return carteDuLieu(this.catalogue.lieux(), destination, point);
+  }
+
   charger(): void {
+    this.catalogue.charger();
     this.message.set('');
     this.chargement.set(true);
     const id = this.trajetId;

@@ -30,10 +30,6 @@ export class TrajetsApiService {
     return this.villes$ ??= this.http.get<VilleOption[]>(apiUrl('/trajets/villes')).pipe(shareReplay(1));
   }
 
-  getByAgence(agenceId: number): Observable<TrajetResponse[]> {
-    return this.http.get<TrajetResponse[]>(apiUrl(`/trajets/agence/${agenceId}`));
-  }
-
   getByOrganisateur(organisateurId: number): Observable<TrajetResponse[]> {
     return this.http.get<TrajetResponse[]>(apiUrl(`/trajets/organisateur/${organisateurId}`));
   }

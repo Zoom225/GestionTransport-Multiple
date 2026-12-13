@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const lieux = require('../frontend/src/app/shared/data/lieux-rendez-vous.json');
+const lieux = require('../src/main/resources/geographie/lieux-rendez-vous.json');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || '../.local-validation/ui/browser/node_modules/playwright');
 if (!/^transport_demo_ci_[0-9a-f]{12}$/.test(process.env.VALIDATION_DATABASE || '')) throw Error('Base ivoirienne isolée obligatoire');
 const front='http://localhost:4200';

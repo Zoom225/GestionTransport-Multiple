@@ -3,7 +3,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { LocationDetailsComponent, pointTrajetForm } from './location-details.component';
+import { LocationDetailsComponent, lirePointTrajet, pointTrajetForm } from './location-details.component';
 import { TrajetsApiService } from '../../core/api/trajets-api.service';
 import { TrajetResponse, VilleOption } from '../models/trajet.model';
 import { GeographieTrajet, TypeDeplacement, modeDestination } from '../models/geographie.model';
@@ -189,8 +189,8 @@ export class TrajetLocalisationEditorComponent implements OnChanges {
       villeArrivee: v.villeArrivee,
       geographie: {
         typeDeplacement: v.typeDeplacement,
-        depart: { ...v.depart, communePrecision: v.depart.communePrecision || null },
-        arrivee: { ...v.arrivee, communePrecision: v.arrivee.communePrecision || null },
+        depart: lirePointTrajet(this.form.controls.depart),
+        arrivee: lirePointTrajet(this.form.controls.arrivee),
       },
     };
   }

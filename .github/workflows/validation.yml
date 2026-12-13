@@ -107,7 +107,7 @@ jobs:
           docker compose -f compose.demo.yml config --quiet
           docker exec "$container" psql -X -U transport -d postgres -v ON_ERROR_STOP=1 -c 'CREATE ROLE transport_demo LOGIN SUPERUSER'
           docker exec "$container" createdb -U transport_demo "$database"
-          docker cp frontend/src/app/shared/data/lieux-rendez-vous.json "$container:/tmp/tfe-lieux.json"
+          docker cp src/main/resources/geographie/lieux-rendez-vous.json "$container:/tmp/tfe-lieux.json"
           {
             printf '\\set demo_admin %s\n' "$admin_password"
             printf '\\set demo_voyageur %s\n' "$voyageur_password"

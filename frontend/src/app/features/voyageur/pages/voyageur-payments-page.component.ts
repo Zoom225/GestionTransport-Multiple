@@ -1,9 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { PaiementsApiService } from '../../../core/api/paiements-api.service';
