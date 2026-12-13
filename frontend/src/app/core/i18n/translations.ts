@@ -24,7 +24,6 @@ export type TranslationKey =
   | 'carousel.roadAlt'
   | 'carousel.familyAlt'
   | 'carousel.sharedAlt'
-  | 'carousel.brusselsAlt'
   | 'benefits.label'
   | 'benefits.driverTitle'
   | 'benefits.driverBody'
@@ -66,7 +65,7 @@ export type TranslationKey =
   | 'ui.absenceReason'
   | 'ui.saveReport'
   | 'ui.absenceReported'
-  | 'ui.antwerp'
+  | 'ui.marcory'
   | 'ui.skip'
   | 'ui.menu'
   | 'ui.mainNav'
@@ -576,7 +575,6 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'carousel.roadAlt': 'Illustration originale de mobilité sur une route ivoirienne',
     'carousel.familyAlt': 'Illustration originale de mobilité dans la savane ivoirienne',
     'carousel.sharedAlt': 'Conducteur et passager vus depuis l’arrière d’une voiture',
-    'carousel.brusselsAlt': 'Voitures dans une rue résidentielle à Plateau',
     'benefits.label': 'Un voyage en toute simplicité',
     'benefits.driverTitle': 'Un chauffeur identifié',
     'benefits.driverBody': 'Vous savez qui conduit avant de réserver votre place.',
@@ -618,7 +616,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'ui.absenceReason': 'Motif vérifié de l’absence injustifiée',
     'ui.saveReport': 'Enregistrer la déclaration',
     'ui.absenceReported': 'Absence déclarée le',
-    'ui.antwerp': 'Marcory',
+    'ui.marcory': 'Marcory',
     'ui.skip': 'Aller au contenu',
     'ui.menu': 'Menu',
     'ui.mainNav': 'Navigation principale',
@@ -1156,7 +1154,6 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'carousel.roadAlt': 'Original illustration of mobility on an Ivorian road',
     'carousel.familyAlt': 'Original illustration of mobility in the Ivorian savannah',
     'carousel.sharedAlt': 'Driver and passenger viewed from the back of a car',
-    'carousel.brusselsAlt': 'Cars on a residential street in Abidjan',
     'benefits.label': 'A simpler way to travel',
     'benefits.driverTitle': 'An identified driver',
     'benefits.driverBody': 'Know who is driving before you book your seat.',
@@ -1198,7 +1195,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'ui.absenceReason': 'Verified reason for the unjustified absence',
     'ui.saveReport': 'Save report',
     'ui.absenceReported': 'Absence reported on',
-    'ui.antwerp': 'Antwerp',
+    'ui.marcory': 'Marcory',
     'ui.skip': 'Skip to content',
     'ui.menu': 'Menu',
     'ui.mainNav': 'Main navigation',

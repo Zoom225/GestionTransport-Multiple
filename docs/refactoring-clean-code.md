@@ -26,6 +26,7 @@ Le formulaire de création et l’éditeur partagent la conversion du point sais
 - L’adaptateur Angular `TrajetsApiService.getByAgence` était sans appel. L’API REST correspondante reste disponible.
 - Des imports inutilisés dans les composants voyageur et le service de paiement, une injection Angular sans lecture et des styles de carte sans élément correspondant ont été retirés. Les contrôleurs, DTO et mappers actifs conservent leurs responsabilités.
 - Le test de panne des images du carrousel cible désormais les images WebP du carrousel actuel.
+- La suggestion Plateau–Marcory affiche Marcory dans les deux langues. Une clé de description d’image sans appel a été retirée.
 
 ## Vérification
 
