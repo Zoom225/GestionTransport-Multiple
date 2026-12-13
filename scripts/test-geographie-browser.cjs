@@ -405,15 +405,15 @@ async function verifierRecherche(browser, report) {
         await arrivee.getByRole("button", { name: "Choisir dans le catalogue" }).click();
         await choisirLieu(page, arrivee, scenario.pointArrivee);
       }
+      await page.locator(".cdk-overlay-container [role=listbox]").waitFor({ state: "hidden" });
       for (const width of [
         320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920, 2560,
       ]) {
         await page.setViewportSize({ width, height: 1000 });
-        assert.ok(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        );
+        const scrollWidth = await page.evaluate(() => new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve(document.documentElement.scrollWidth)));
+        }));
+        assert.ok(scrollWidth <= width, `Débordement du scénario ${index + 1} à ${width} px (${scrollWidth} px)`);
         report.largeurs.push({ index, width });
       }
       await page.setViewportSize({ width: 1440, height: 1000 });
@@ -573,6 +573,6 @@ async function verifierRecherche(browser, report) {
     await browser.close();
   }
 })().catch((error) => {
-  console.error(error.message);
+  console.error(error.stack ?? error.message);
   process.exitCode = 1;
 });

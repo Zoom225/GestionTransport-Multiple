@@ -12,7 +12,10 @@ function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, 
     if ($Token) { $headers.Authorization = "Bearer $Token" }
     if ($ExtraHeaders) { foreach ($key in $ExtraHeaders.Keys) { $headers[$key] = $ExtraHeaders[$key] } }
     $arguments = @{ UseBasicParsing=$true; Method=$Method; Uri=$Url; Headers=$headers; TimeoutSec=15 }
-    if ($null -ne $Payload) { $arguments.ContentType='application/json'; $arguments.Body=$Payload | ConvertTo-Json -Depth 6 -Compress }
+    if ($null -ne $Payload) {
+        $arguments.ContentType='application/json; charset=utf-8'
+        $arguments.Body=[Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 6 -Compress))
+    }
     try { $response = Invoke-WebRequest @arguments }
     catch {
         $http = $_.Exception.Response
@@ -24,7 +27,10 @@ function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, 
     $response
 }
 
-function Json($Response) { ConvertFrom-Json -InputObject $Response.Content | ForEach-Object { $_ } }
+function Json($Response) {
+    $json = [Text.Encoding]::UTF8.GetString($Response.RawContentStream.ToArray())
+    ConvertFrom-Json -InputObject $json | ForEach-Object { $_ }
+}
 
 $cors = Request OPTIONS "$backend/api/voyageurs/me" 200 '' $null @{
     'Access-Control-Request-Method'='GET'; 'Access-Control-Request-Headers'='Authorization'
