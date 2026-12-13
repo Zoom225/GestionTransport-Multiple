@@ -97,6 +97,7 @@ function New-DemoFixture([string]$Container) {
     $database = New-Database $Container
     Invoke-Docker cp (Join-Path $root 'scripts/schema-cote-ivoire.sql') "${Container}:/tmp/tfe-schema.sql" | Out-Null
     Invoke-Docker cp (Join-Path $root 'scripts/demo-fixture.sql') "${Container}:/tmp/tfe-fixture.sql" | Out-Null
+    Invoke-Docker cp (Join-Path $root 'frontend/src/app/shared/data/lieux-rendez-vous.json') "${Container}:/tmp/tfe-lieux.json" | Out-Null
     # Transmission sur stdin, sans arguments contenant les mots de passe.
     @(
         '\set demo_admin ' + (Get-Secret 'Admin')

@@ -1,7 +1,8 @@
-import { Component, Input, inject, signal } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TrajetsApiService } from '../../core/api/trajets-api.service';
-import { RendezVousTrajet } from '../models/geographie.model';
+import { PointTrajet, RendezVousTrajet } from '../models/geographie.model';
+import { carteDuLieu } from '../models/lieux-rendez-vous';
 
 @Component({
   selector: 'app-rendez-vous',
@@ -21,6 +22,7 @@ import { RendezVousTrajet } from '../models/geographie.model';
         padding-inline-start: 1rem;
         margin-block: 1rem;
       }
+      .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     `,
   ],
   template: `
@@ -34,41 +36,74 @@ import { RendezVousTrajet } from '../models/geographie.model';
       <p role="status">{{ message() }}</p>
     }
     @if (points(); as points) {
-      <div class="point">
-        <strong>Départ</strong>
-        <p>{{ points.depart?.communePrecisionLibelle }} {{ points.depart?.zone }}</p>
-        <p>{{ points.depart?.lieu || 'Lieu de rendez-vous non renseigné.' }}</p>
-        <p>{{ points.depart?.instructions }}</p>
-      </div>
-      <div class="point">
-        <strong>Arrivée</strong>
-        <p>{{ points.arrivee?.communePrecisionLibelle }} {{ points.arrivee?.zone }}</p>
-        <p>{{ points.arrivee?.lieu || 'Lieu de rendez-vous non renseigné.' }}</p>
-        <p>{{ points.arrivee?.instructions }}</p>
-      </div>
+      @for (etape of [
+        { titre: 'Départ', point: points.depart, code: villeDepart, ville: libelleDepart },
+        { titre: 'Arrivée', point: points.arrivee, code: villeArrivee, ville: libelleArrivee }
+      ]; track etape.titre) {
+        <div class="point">
+          <strong>{{ etape.titre }}</strong>
+          <p>{{ localisation(etape.point, etape.ville) }}</p>
+          <p>{{ etape.point?.lieu || 'Lieu de rendez-vous non renseigné.' }}</p>
+          @if (etape.point?.instructions) { <p>{{ etape.point?.instructions }}</p> }
+          @if (etape.point?.lieu) {
+            <div class="actions">
+              <button mat-stroked-button type="button" (click)="copierPoint(etape.point, etape.ville)">
+                Copier le lieu
+              </button>
+              @if (carteDuLieu(etape.code, etape.point); as carte) {
+                <a mat-stroked-button [href]="carte" target="_blank" rel="noopener noreferrer"
+                  [attr.aria-label]="'Voir sur la carte — ' + etape.titre + ' — OpenStreetMap'">
+                  Voir sur la carte
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
       @if (points.depart?.lieu || points.arrivee?.lieu) {
         <button mat-stroked-button type="button" (click)="copier()">Copier les lieux</button>
       }
     }
   `,
 })
-export class RendezVousComponent {
+export class RendezVousComponent implements OnChanges {
   @Input({ required: true }) trajetId!: number;
+  @Input() villeDepart = '';
+  @Input() villeArrivee = '';
+  @Input() libelleDepart = '';
+  @Input() libelleArrivee = '';
   private readonly api = inject(TrajetsApiService);
+  readonly carteDuLieu = carteDuLieu;
   readonly points = signal<RendezVousTrajet | null>(null);
   readonly chargement = signal(false);
   readonly charge = signal(false);
   readonly message = signal('');
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['trajetId'] || changes['trajetId'].firstChange) return;
+    this.points.set(null);
+    this.charge.set(false);
+    this.chargement.set(false);
+    this.message.set('');
+  }
+
+  localisation(point: PointTrajet | null, ville: string): string {
+    return [point?.communePrecisionLibelle, ville, point?.zone].filter(Boolean).join(' · ');
+  }
+
   charger(): void {
     this.message.set('');
     this.chargement.set(true);
-    this.api.getRendezVous(this.trajetId).subscribe({
+    const id = this.trajetId;
+    this.api.getRendezVous(id).subscribe({
       next: (points) => {
+        if (this.trajetId !== id) return;
         this.points.set(points);
         this.charge.set(true);
         this.chargement.set(false);
       },
       error: () => {
+        if (this.trajetId !== id) return;
         this.message.set(
           'Accès réservé au responsable, au chauffeur, aux voyageurs confirmés et aux administrateurs autorisés.',
         );
@@ -76,13 +111,21 @@ export class RendezVousComponent {
       },
     });
   }
-  async copier(): Promise<void> {
+  copierPoint(point: PointTrajet | null, ville: string): Promise<void> {
+    return this.copierTexte([point?.lieu, this.localisation(point, ville)].filter(Boolean).join(' · '));
+  }
+
+  copier(): Promise<void> {
     const points = this.points();
+    return this.copierTexte(
+      [points?.depart?.lieu, points?.arrivee?.lieu].filter(Boolean).join(' → '),
+    );
+  }
+
+  private async copierTexte(texte: string): Promise<void> {
     try {
-      await navigator.clipboard.writeText(
-        [points?.depart?.lieu, points?.arrivee?.lieu].filter(Boolean).join(' → '),
-      );
-      this.message.set('Lieux copiés.');
+      await navigator.clipboard.writeText(texte);
+      this.message.set('Copié dans le presse-papiers.');
     } catch {
       this.message.set('Sélectionnez le texte des lieux pour le copier.');
     }

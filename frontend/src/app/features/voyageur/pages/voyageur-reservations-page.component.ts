@@ -308,7 +308,11 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               >
             </mat-card-header>
             <mat-card-content class="ds-data-list">
-  @if (reservation.statut === 'CONFIRMEE') {<app-rendez-vous [trajetId]="reservation.trajetId" />}
+              @if (reservation.statut === 'CONFIRMEE') {
+                <app-rendez-vous [trajetId]="reservation.trajetId"
+                  [villeDepart]="reservation.villeDepart ?? ''" [villeArrivee]="reservation.villeArrivee ?? ''"
+                  [libelleDepart]="reservation.villeDepartLibelle ?? ''" [libelleArrivee]="reservation.villeArriveeLibelle ?? ''" />
+              }
               <div class="ds-data-row">
                 <span class="ds-data-key">{{
                   language.t('voyageur.reservations.passager')

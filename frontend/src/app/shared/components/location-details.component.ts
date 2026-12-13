@@ -1,9 +1,12 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { VilleOption } from '../models/trajet.model';
+import { LieuReel, lieuVerifie, lieuxDe, rechercherLieux } from '../models/lieux-rendez-vous';
 
 const texte = Validators.pattern(/^[^<>\x00-\x1f\x7f]*$/);
 export function pointTrajetForm() {
@@ -27,7 +30,10 @@ export function pointTrajetForm() {
 @Component({
   selector: 'app-location-details',
   standalone: true,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
+  imports: [
+    ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatAutocompleteModule, MatButtonModule,
+  ],
   styles: [
     `
       :host {
@@ -52,12 +58,13 @@ export function pointTrajetForm() {
         font-size: 0.875rem;
         color: var(--ui-text-secondary);
       }
+      .erreur { color: var(--mat-sys-error); font-size: .875rem; }
     `,
   ],
   template: `
     <fieldset [formGroup]="group">
       <legend>{{ title }}</legend>
-      @if (abidjan) {
+      @if (destination === 'ABIDJAN') {
         <mat-form-field appearance="outline"
           ><mat-label>Commune du district</mat-label>
           <mat-select formControlName="communePrecision" (selectionChange)="changerCommune()"
@@ -68,26 +75,53 @@ export function pointTrajetForm() {
           </mat-select>
         </mat-form-field>
       }
-      <mat-form-field appearance="outline"
-        ><mat-label>Quartier, secteur ou village</mat-label>
-        <input matInput formControlName="zone" maxlength="120" />
-        <mat-hint>Zone générale, sans adresse privée.</mat-hint>
-        <mat-error>Vérifiez la zone, 120 caractères maximum.</mat-error>
-      </mat-form-field>
-      <mat-form-field appearance="outline"
-        ><mat-label>{{
-          title === 'Départ' ? 'Lieu exact de départ' : 'Lieu exact d’arrivée'
-        }}</mat-label>
-        <input matInput formControlName="lieu" maxlength="200" />
-        <mat-error>Indiquez un lieu identifiable, 200 caractères maximum.</mat-error>
-      </mat-form-field>
-      <p class="help">
-        {{
-          title === 'Départ'
-            ? 'Indiquez un lieu facilement identifiable où les voyageurs pourront vous retrouver.'
-            : 'Indiquez précisément l’endroit où les voyageurs seront déposés.'
-        }}
-      </p>
+      @if (personnalise || (group.controls.lieu.value && !selection()) || (destination && !lieux().length && destination !== 'ABIDJAN')) {
+        <mat-form-field appearance="outline">
+          <mat-label>Quartier, secteur ou village</mat-label>
+          <input matInput formControlName="zone" maxlength="120" />
+          <mat-hint>Zone générale, sans adresse privée.</mat-hint>
+          <mat-error>Vérifiez la zone, 120 caractères maximum.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ title === 'Départ' ? 'Lieu exact de départ' : 'Lieu exact d’arrivée' }}</mat-label>
+          <input matInput formControlName="lieu" maxlength="200" />
+          <mat-hint>Saisie personnalisée</mat-hint>
+          <mat-error>Indiquez un lieu identifiable, 200 caractères maximum.</mat-error>
+        </mat-form-field>
+        @if (lieux().length) {
+          <button mat-button type="button" (click)="basculer(false)">Choisir dans le catalogue</button>
+        }
+      } @else if (lieux().length) {
+        <mat-form-field appearance="outline">
+          <mat-label>Quartier, secteur ou village</mat-label>
+          <mat-select [value]="group.controls.zone.value" (selectionChange)="changerZone($event.value)">
+            <mat-option value="">Toutes les zones</mat-option>
+            @for (zone of zones(); track zone) {
+              <mat-option [value]="zone">{{ zone }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ title === 'Départ' ? 'Rechercher le lieu de départ' : 'Rechercher le lieu d’arrivée' }}</mat-label>
+          <input matInput [value]="recherche ?? selection()?.nom ?? ''" [matAutocomplete]="suggestions"
+            [attr.aria-invalid]="erreurLieu()" (input)="chercher($any($event.target).value)" maxlength="200" />
+          <mat-autocomplete #suggestions="matAutocomplete" [displayWith]="afficherNom"
+            (optionSelected)="choisir($event.option.value)">
+            @for (lieu of resultats(); track lieu.id) {
+              <mat-option [value]="lieu">{{ lieu.nom }} · {{ lieu.type }}</mat-option>
+            } @empty {
+              <mat-option disabled>Aucun lieu dans cette sélection</mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+        @if (selection()) {
+          <p class="help">Lieu du catalogue · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
+        }
+        <button mat-button type="button" (click)="basculer(true)">Saisir un lieu personnalisé</button>
+      }
+      @if (!personnalise && !selection() && erreurLieu()) {
+        <p class="erreur" role="alert">Indiquez un lieu identifiable pour ce point.</p>
+      }
       <mat-form-field appearance="outline"
         ><mat-label>Instructions complémentaires</mat-label>
         <textarea matInput formControlName="instructions" maxlength="500" rows="2"></textarea>
@@ -97,14 +131,67 @@ export function pointTrajetForm() {
     </fieldset>
   `,
 })
-export class LocationDetailsComponent {
+export class LocationDetailsComponent implements OnChanges {
   @Input({ required: true }) group!: ReturnType<typeof pointTrajetForm>;
   @Input() title = 'Départ';
-  @Input() abidjan = false;
+  @Input() destination = '';
   @Input() communes: VilleOption[] = [];
+
+  recherche: string | null = null;
+  personnalise = false;
+  readonly afficherNom = (lieu?: LieuReel): string => lieu?.nom ?? '';
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['destination'] || changes['group']) {
+      this.recherche = null;
+      this.personnalise = false;
+    }
+  }
+
+  lieux(): readonly LieuReel[] {
+    return lieuxDe(this.destination, this.group.controls.communePrecision.value);
+  }
+
+  zones(): string[] {
+    return [...new Set(this.lieux().map((lieu) => lieu.zone))];
+  }
+
+  resultats(): readonly LieuReel[] {
+    return rechercherLieux(this.lieux(), this.recherche ?? '', this.group.controls.zone.value);
+  }
+
+  selection(): LieuReel | undefined {
+    return lieuVerifie(this.destination, this.group.getRawValue());
+  }
+
+  erreurLieu(): boolean {
+    const lieu = this.group.controls.lieu;
+    return lieu.touched && lieu.invalid;
+  }
+
   changerCommune(): void {
-    this.group.controls.zone.reset();
-    this.group.controls.lieu.reset();
+    this.basculer(false);
     this.group.controls.instructions.reset();
+  }
+
+  changerZone(zone: string): void {
+    this.group.controls.zone.setValue(zone);
+    this.group.controls.lieu.reset();
+    this.recherche = null;
+  }
+
+  chercher(texte: string): void {
+    this.recherche = texte;
+    this.group.controls.lieu.setValue('');
+  }
+
+  choisir(lieu: LieuReel): void {
+    this.group.patchValue({ zone: lieu.zone, lieu: lieu.nom });
+    this.recherche = null;
+  }
+
+  basculer(personnalise: boolean): void {
+    this.personnalise = personnalise;
+    this.changerZone('');
   }
 }

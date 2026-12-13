@@ -24,9 +24,13 @@ import { TrajetResponse } from '../models/trajet.model';
           <dt>{{ language.t('transport.travelDate') }}</dt>
           <dd>{{ data.trajet.date | ivoireDate: 'dd/MM/yyyy' }}</dd>
         </div>
-        <div>
-          <dt>{{ language.t('voyageur.public.time') }}</dt>
-          <dd>{{ data.trajet.heureDebut.slice(0, 5) }} – {{ data.trajet.heureFin.slice(0, 5) }}</dd>
+        <div class="itineraire">
+          <dt>Départ · {{ data.trajet.heureDebut.slice(0, 5) }}</dt>
+          <dd>{{ ville(data.trajet.villeDepart, data.trajet.villeDepartLibelle) }}
+            {{ data.trajet.geographie?.communeDepartLibelle }} {{ data.trajet.geographie?.zoneDepart }}</dd>
+          <dt>Arrivée prévue · {{ data.trajet.heureFin.slice(0, 5) }}</dt>
+          <dd>{{ ville(data.trajet.villeArrivee, data.trajet.villeArriveeLibelle) }}
+            {{ data.trajet.geographie?.communeArriveeLibelle }} {{ data.trajet.geographie?.zoneArrivee }}</dd>
         </div>
         <div>
           <dt>{{ language.t('transport.driver') }}</dt>
@@ -75,7 +79,9 @@ import { TrajetResponse } from '../models/trajet.model';
         {{ language.t('ui.pendingNote') }} {{ language.t('transport.paymentDemo') }}
       </p>
       @if (voyageurSession.isAuthenticated() || adminSession.isAuthenticated()) {
-        <app-rendez-vous [trajetId]="data.trajet.id" />
+        <app-rendez-vous [trajetId]="data.trajet.id" [villeDepart]="data.trajet.villeDepart ?? ''"
+          [villeArrivee]="data.trajet.villeArrivee ?? ''" [libelleDepart]="data.trajet.villeDepartLibelle ?? ''"
+          [libelleArrivee]="data.trajet.villeArriveeLibelle ?? ''" />
       } @else {
         <p>Les lieux exacts sont disponibles après confirmation de la réservation.</p>
       }
@@ -109,6 +115,8 @@ import { TrajetResponse } from '../models/trajet.model';
         color: var(--ui-navy);
         overflow-wrap: anywhere;
       }
+      .itineraire { grid-column: 1 / -1; border-inline-start: 2px solid var(--ui-primary); padding-inline-start: 1rem; }
+      .itineraire dd + dt { margin-top: .75rem; }
       .detail-price {
         display: flex;
         justify-content: space-between;

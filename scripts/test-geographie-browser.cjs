@@ -2,6 +2,12 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const catalogueLieux = require("../frontend/src/app/shared/data/lieux-rendez-vous.json");
+const lieu = (id) => {
+  const result = catalogueLieux.find((entree) => entree.id === id);
+  assert.ok(result, id);
+  return result;
+};
 const { chromium } = require(
   process.env.PLAYWRIGHT_MODULE ||
     "../.local-validation/ui/browser/node_modules/playwright",
@@ -84,9 +90,19 @@ async function capture(page, name) {
   await page.screenshot({ path: path.join(output, name), fullPage: true });
 }
 
+async function choisirLieu(page, panneau, point, recherche = point.nom) {
+  await panneau.getByLabel("Quartier, secteur ou village").click();
+  await page.getByRole("option", { name: point.zone, exact: true }).click();
+  const champ = panneau.getByRole("combobox", { name: /^Rechercher le lieu/ });
+  await champ.fill(recherche);
+  await page.getByRole("option", { name: `${point.nom} · ${point.type}`, exact: true }).click();
+  assert.equal(await champ.inputValue(), point.nom);
+}
+
 async function verifierModificationPrivee(owner, report) {
   const date = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
-  const point = { zone: "Zone fictive", lieu: "Lieu privé fictif du test" };
+  const depart = lieu("osm-w1284522079");
+  const arrivee = lieu("osm-w484678225");
   const trip = await api(
     owner.page,
     "/trajets",
@@ -99,8 +115,8 @@ async function verifierModificationPrivee(owner, report) {
       villeArrivee: "BOUAKE",
       geographie: {
         typeDeplacement: "INTERURBAIN",
-        depart: { ...point, communePrecision: "ADJAME" },
-        arrivee: point,
+        depart: { zone: depart.zone, lieu: depart.nom, communePrecision: "ADJAME" },
+        arrivee: { zone: arrivee.zone, lieu: arrivee.nom },
       },
     },
     [201],
@@ -114,9 +130,13 @@ async function verifierModificationPrivee(owner, report) {
     .click();
   const editor = owner.page.locator("app-trajet-localisation-editor");
   await editor.getByRole("checkbox").check();
-  const lieu = editor.locator("[formcontrolname=lieu]").first();
-  assert.equal(await lieu.inputValue(), point.lieu);
-  await lieu.fill("Lieu privé modifié du test");
+  const panneau = editor.locator("app-location-details").first();
+  assert.equal(await panneau.getByRole("combobox", { name: /Rechercher le lieu/ }).inputValue(), depart.nom);
+  const nouveauLieu = lieu("osm-w331986589");
+  await select(owner.page, "communePrecision", "Marcory", panneau);
+  assert.equal(await panneau.getByRole("combobox", { name: /Rechercher le lieu/ }).inputValue(), "");
+  await choisirLieu(owner.page, panneau, nouveauLieu);
+  await capture(owner.page, "modification-privee.png");
   const updated = owner.page.waitForResponse(
     (r) =>
       r.url().endsWith(`/api/trajets/${trip.id}`) &&
@@ -125,9 +145,9 @@ async function verifierModificationPrivee(owner, report) {
   await owner.page.locator("form button[type=submit]").click();
   assert.equal((await updated).status(), 200);
   const saved = await api(owner.page, `/trajets/${trip.id}/rendez-vous`);
-  assert.equal(saved.depart.lieu, "Lieu privé modifié du test");
-  assert.equal(saved.depart.communePrecision, "ADJAME");
-  await capture(owner.page, "modification-privee.png");
+  assert.equal(saved.depart.lieu, nouveauLieu.nom);
+  assert.equal(saved.depart.zone, nouveauLieu.zone);
+  assert.equal(saved.depart.communePrecision, "MARCORY");
   report.modificationPrivee = true;
 }
 
@@ -267,13 +287,17 @@ async function verifierRecherche(browser, report) {
       catalogue.filter((v) => v.typeDeplacement === "DISTRICT_ABIDJAN").length,
       13,
     );
+    assert.deepEqual(
+      [...new Set(catalogueLieux.map((point) => point.destination))].sort(),
+      catalogue.filter((v) => v.code !== "ABIDJAN").map((v) => v.code).sort(),
+    );
     const cases = [
       {
         mode: "DISTRICT_ABIDJAN",
         depart: "Yopougon",
         arrivee: "Cocody",
-        zoneDepart: "Niangon",
-        zoneArrivee: "Angré",
+        pointDepart: lieu("osm-w302522522"),
+        pointArrivee: lieu("osm-w329167781"),
         days: 1,
         hour: "08:00",
       },
@@ -282,8 +306,8 @@ async function verifierRecherche(browser, report) {
         depart: "Abidjan",
         arrivee: "Bouaké",
         communeDepart: "Adjamé",
-        zoneDepart: "Secteur gare",
-        zoneArrivee: "Commerce",
+        pointDepart: lieu("osm-w1284522079"),
+        pointArrivee: lieu("osm-w484678225"),
         days: 5,
         hour: "08:00",
       },
@@ -292,8 +316,8 @@ async function verifierRecherche(browser, report) {
         depart: "Yamoussoukro",
         arrivee: "Abidjan",
         communeArrivee: "Marcory",
-        zoneDepart: "Centre-ville",
-        zoneArrivee: "Zone 4",
+        pointDepart: lieu("osm-w1146111722"),
+        pointArrivee: lieu("osm-w331986589"),
         days: 5,
         hour: "10:00",
       },
@@ -301,8 +325,8 @@ async function verifierRecherche(browser, report) {
         mode: "INTERURBAIN",
         depart: "Korhogo",
         arrivee: "San-Pédro",
-        zoneDepart: "Centre-ville",
-        zoneArrivee: "Zone portuaire",
+        pointDepart: lieu("osm-w386078875"),
+        pointArrivee: lieu("osm-n4808223234"),
         days: 5,
         hour: "12:00",
       },
@@ -360,28 +384,27 @@ async function verifierRecherche(browser, report) {
           scenario.communeArrivee,
           arrivee,
         );
-      await depart.locator("[formcontrolname=zone]").fill(scenario.zoneDepart);
-      await arrivee
-        .locator("[formcontrolname=zone]")
-        .fill(scenario.zoneArrivee);
       const erreurLieu = (point) =>
-        point.locator("mat-error").filter({ hasText: "Indiquez un lieu identifiable" });
+        point.getByText("Indiquez un lieu identifiable pour ce point.", { exact: true });
       if (index === 0) {
         await page.locator("button[type=submit]").click();
         await erreurLieu(depart).waitFor({ state: "visible" });
         await erreurLieu(arrivee).waitFor({ state: "visible" });
       }
-      await depart
-        .locator("[formcontrolname=lieu]")
-        .fill(`Départ confidentiel du scénario ${index}`);
+      await choisirLieu(page, depart, scenario.pointDepart);
       if (index === 0) {
         await page.locator("button[type=submit]").click();
         await erreurLieu(depart).waitFor({ state: "hidden" });
         await erreurLieu(arrivee).waitFor({ state: "visible" });
       }
-      await arrivee
-        .locator("[formcontrolname=lieu]")
-        .fill(`Dépose confidentielle du scénario ${index}`);
+      await choisirLieu(page, arrivee, scenario.pointArrivee, index === 0 ? "RIVIÉRA mall" : scenario.pointArrivee.nom);
+      if (index === 0) {
+        await arrivee.getByRole("button", { name: "Saisir un lieu personnalisé" }).click();
+        await arrivee.locator("[formcontrolname=lieu]").fill("Rendez-vous privé du test");
+        assert.equal(await arrivee.getByText("Lieu du catalogue").count(), 0);
+        await arrivee.getByRole("button", { name: "Choisir dans le catalogue" }).click();
+        await choisirLieu(page, arrivee, scenario.pointArrivee);
+      }
       for (const width of [
         320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1920, 2560,
       ]) {
@@ -395,6 +418,11 @@ async function verifierRecherche(browser, report) {
       }
       await page.setViewportSize({ width: 1440, height: 1000 });
       await capture(page, `creation-${index}.png`);
+      if (index === 1) {
+        await page.setViewportSize({ width: 375, height: 900 });
+        await capture(page, "creation-interurbaine-375.png");
+        await page.setViewportSize({ width: 1440, height: 1000 });
+      }
       const response = page.waitForResponse(
         (r) =>
           r.url().endsWith("/api/trajets") && r.request().method() === "POST",
@@ -404,12 +432,12 @@ async function verifierRecherche(browser, report) {
       assert.equal(created.status(), 201);
       const trip = await created.json();
       assert.equal(trip.geographie.typeDeplacement, scenario.mode);
-      assert.ok(!JSON.stringify(trip).includes("confidentiel"));
+      assert.ok(!JSON.stringify(trip).includes(scenario.pointDepart.nom));
       const detail = await api(page, `/trajets/${trip.id}/rendez-vous`);
-      assert.equal(
-        detail.depart.lieu,
-        `Départ confidentiel du scénario ${index}`,
-      );
+      assert.equal(detail.depart.lieu, scenario.pointDepart.nom);
+      assert.equal(detail.depart.zone, scenario.pointDepart.zone);
+      assert.equal(detail.arrivee.lieu, scenario.pointArrivee.nom);
+      assert.equal(detail.arrivee.zone, scenario.pointArrivee.zone);
       report.creations.push(trip.id);
     }
     const first = report.creations[0];
@@ -440,9 +468,9 @@ async function verifierRecherche(browser, report) {
       },
       [400],
     );
-    const legacy = await api(owner.page, "/trajets/8/rendez-vous");
-    assert.equal(legacy.depart, null);
-    assert.equal(legacy.arrivee, null);
+    const sanction = await api(owner.page, "/trajets/8/rendez-vous");
+    assert.equal(sanction.depart.lieu, lieu("osm-n5076674130").nom);
+    assert.equal(sanction.arrivee.lieu, lieu("osm-w331571796").nom);
     const passenger = await login(browser, "L10001");
     await api(
       passenger.page,
@@ -455,7 +483,8 @@ async function verifierRecherche(browser, report) {
       passenger.page,
       "/trajets/public?typeDeplacement=DISTRICT_ABIDJAN",
     );
-    assert.ok(!JSON.stringify(publicResults).includes("confidentiel"));
+    assert.ok(!JSON.stringify(publicResults).includes(cases[0].pointDepart.nom));
+    assert.ok(!JSON.stringify(publicResults).includes(cases[0].pointArrivee.nom));
     await passenger.page.goto(front + "/voyageur/trajets", {
       waitUntil: "networkidle",
     });
@@ -484,6 +513,7 @@ async function verifierRecherche(browser, report) {
         r.url().endsWith(`/api/paiements/reservation/${reservation.id}/pay`) &&
         r.request().method() === "POST",
     );
+    assert.equal(await card.getByRole("link", { name: /^Voir sur la carte/ }).count(), 0);
     await card.getByRole("button", { name: /Payer/ }).click();
     const payment = await paymentResponse;
     assert.equal(payment.status(), 200);
@@ -494,8 +524,15 @@ async function verifierRecherche(browser, report) {
       .getByRole("button", { name: "Afficher les lieux exacts", exact: true })
       .click();
     await card
-      .getByText("Départ confidentiel du scénario 0", { exact: true })
+      .getByText(cases[0].pointDepart.nom, { exact: true })
       .waitFor();
+    const cartes = card.getByRole("link", { name: /^Voir sur la carte/ });
+    assert.deepEqual(await cartes.evaluateAll((elements) => elements.map((lien) => lien.href)),
+      [cases[0].pointDepart.source, cases[0].pointArrivee.source]);
+    await passenger.context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await card.getByRole("button", { name: "Copier le lieu", exact: true }).first().click();
+    await card.getByText("Copié dans le presse-papiers.", { exact: true }).waitFor();
+    assert.ok((await passenger.page.evaluate(() => navigator.clipboard.readText())).includes(cases[0].pointDepart.nom));
     await capture(passenger.page, "rendez-vous-confirme.png");
     await api(
       passenger.page,

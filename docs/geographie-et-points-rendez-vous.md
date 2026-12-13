@@ -49,8 +49,8 @@ Exemple de fragment de création, en complément des champs métier existants
   "villeArrivee": "BOUAKE",
   "geographie": {
     "typeDeplacement": "INTERURBAIN",
-    "depart": {"communePrecision": "ADJAME", "zone": "Secteur gare", "lieu": "Point fictif de démonstration"},
-    "arrivee": {"zone": "Commerce", "lieu": "Point de dépose fictif de démonstration"}
+    "depart": {"communePrecision": "ADJAME", "zone": "220 Logements, secteur des gares", "lieu": "Gare UTB d’Adjamé"},
+    "arrivee": {"zone": "Commerce", "lieu": "Gare UTB de Bouaké"}
   }
 }
 ```
@@ -115,8 +115,8 @@ Script transactionnel `scripts/migrations/issue-120-points-rendez-vous.sql`, des
 aux démonstrations ivoiriennes isolées. Précontrôles de base et de catalogue,
 ajout conditionnel des colonnes et contrainte `ck_trajets_geographie_120`.
 Le schéma de démonstration est actualisé. Les migrations historiques restent conservées.
-La fixture neuve fournit un rendez-vous explicitement fictif sur le trajet 1,
-les autres lignes maintiennent les scénarios historiques sans lieu.
+La fixture ivoirienne réutilise les lieux exacts du
+[catalogue des lieux vérifiés](catalogue-lieux-reels-cote-ivoire.md) pour chaque scénario.
 
 Validation locale sur copie `transport_demo_ci_75e43e6e1fac`, sauvegarde SQL locale
 ignorée par Git, deux exécutions réussies, empreintes des données initiales des

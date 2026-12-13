@@ -70,7 +70,7 @@ import { GeographieTrajet, TypeDeplacement, modeDestination } from '../models/ge
             ><app-location-details
               title="Départ"
               [group]="form.controls.depart"
-              [abidjan]="form.controls.villeDepart.value === 'ABIDJAN'"
+              [destination]="form.controls.villeDepart.value"
               [communes]="communes()"
             />
           </div>
@@ -88,7 +88,7 @@ import { GeographieTrajet, TypeDeplacement, modeDestination } from '../models/ge
             ><app-location-details
               title="Arrivée"
               [group]="form.controls.arrivee"
-              [abidjan]="form.controls.villeArrivee.value === 'ABIDJAN'"
+              [destination]="form.controls.villeArrivee.value"
               [communes]="communes()"
             />
           </div>

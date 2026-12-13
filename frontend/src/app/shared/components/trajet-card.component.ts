@@ -20,9 +20,17 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
         >
       </div>
       <h3>
-        <span class="trip-city">{{ nomVille(trajet.villeDepart, trajet.villeDepartLibelle) }}<small>{{ trajet.heureDebut.slice(0,5) }} · {{ trajet.geographie?.communeDepartLibelle }} {{ trajet.geographie?.zoneDepart }}</small></span>
+        <span class="trip-city"><small>Départ · {{ trajet.heureDebut.slice(0,5) }}</small>{{ nomVille(trajet.villeDepart, trajet.villeDepartLibelle) }}
+          @if (trajet.geographie?.communeDepartLibelle || trajet.geographie?.zoneDepart) {
+            <small>{{ trajet.geographie?.communeDepartLibelle }} {{ trajet.geographie?.zoneDepart }}</small>
+          }
+        </span>
         <span class="trip-direction" aria-label="vers">→</span>
-        <span class="trip-city">{{ nomVille(trajet.villeArrivee, trajet.villeArriveeLibelle) }}<small>{{ trajet.heureFin.slice(0,5) }} · {{ trajet.geographie?.communeArriveeLibelle }} {{ trajet.geographie?.zoneArrivee }}</small></span>
+        <span class="trip-city"><small>Arrivée prévue · {{ trajet.heureFin.slice(0,5) }}</small>{{ nomVille(trajet.villeArrivee, trajet.villeArriveeLibelle) }}
+          @if (trajet.geographie?.communeArriveeLibelle || trajet.geographie?.zoneArrivee) {
+            <small>{{ trajet.geographie?.communeArriveeLibelle }} {{ trajet.geographie?.zoneArrivee }}</small>
+          }
+        </span>
       </h3>
       @if (trajet.geographie; as geographie) {
         <p class="trip-mode">{{ geographie.typeDeplacement === 'DISTRICT_ABIDJAN' ? 'District d’Abidjan' : 'Interurbain' }}</p>

@@ -97,7 +97,9 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             <mat-card-content class="adm-trajet-content">
               <p><strong>{{ trajet.villeDepartLibelle ?? trajet.villeDepart }} → {{ trajet.villeArriveeLibelle ?? trajet.villeArrivee }}</strong></p>
               <p>{{ trajet.geographie?.zoneDepart }} → {{ trajet.geographie?.zoneArrivee }}</p>
-              <app-rendez-vous [trajetId]="trajet.id" />
+              <app-rendez-vous [trajetId]="trajet.id" [villeDepart]="trajet.villeDepart ?? ''"
+                [villeArrivee]="trajet.villeArrivee ?? ''" [libelleDepart]="trajet.villeDepartLibelle ?? ''"
+                [libelleArrivee]="trajet.villeArriveeLibelle ?? ''" />
               <div class="adm-trajet-info-grid">
                 <div class="adm-info-item">
                   <span class="adm-info-label">{{ language.t('admin.trajets.organizer') }}</span>

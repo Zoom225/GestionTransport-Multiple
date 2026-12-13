@@ -7,8 +7,38 @@ import { modeDestination } from '../models/geographie.model';
 import { TrajetLocalisationEditorComponent } from './trajet-localisation-editor.component';
 import { RendezVousComponent } from './rendez-vous.component';
 import { TrajetsApiService } from '../../core/api/trajets-api.service';
+import { carteDuLieu, lieuxDe, lieuxRendezVous, rechercherLieux } from '../models/lieux-rendez-vous';
 
 afterEach(() => TestBed.resetTestingModule());
+
+it('charge trois lieux distincts par destination et utilise les communes pour Abidjan', () => {
+  const destinations = new Set(lieuxRendezVous.map((lieu) => lieu.destination));
+  expect(destinations.size).toBe(39);
+  expect(new Set(lieuxRendezVous.map((lieu) => lieu.id)).size).toBe(lieuxRendezVous.length);
+  for (const destination of destinations) {
+    expect(lieuxDe(destination)).toHaveLength(3);
+  }
+  expect(lieuxDe('ABIDJAN')).toEqual([]);
+  expect(lieuxDe('ABIDJAN', 'COCODY')).toEqual(lieuxDe('COCODY'));
+  expect(lieuxDe('BOUAKE', 'COCODY')).toEqual(lieuxDe('BOUAKE'));
+});
+
+it('recherche par nom, quartier, commune et type sans distinguer accents et casse', () => {
+  const lieux = lieuxDe('ABIDJAN', 'COCODY');
+  const trouve = rechercherLieux(lieux, 'RIVIÉRA cocody centre abidjan', '');
+  expect(trouve.map((lieu) => lieu.nom)).toEqual(['Abidjan Mall']);
+  expect(rechercherLieux(lieux, 'RIVIÉRA cocody centre abidjan', 'Angré')).toEqual([]);
+  expect(rechercherLieux(lieux, 'CAP SUD', '')).toEqual([]);
+});
+
+it('associe un lien cartographique au nom et à la zone du lieu dans la destination', () => {
+  const [lieu] = lieuxDe('MARCORY');
+  const point = { lieu: lieu.nom, zone: lieu.zone, communePrecision: 'MARCORY' };
+  expect(carteDuLieu('ABIDJAN', point)).toBe(lieu.source);
+  expect(carteDuLieu('ABIDJAN', { ...point, communePrecision: 'COCODY' })).toBeUndefined();
+  expect(carteDuLieu('ABIDJAN', { ...point, zone: 'Autre zone' })).toBeUndefined();
+  expect(carteDuLieu('MARCORY', { ...point, lieu: 'Saisie personnelle' })).toBeUndefined();
+});
 
 it('efface les précisions devenues incompatibles au changement de commune secondaire', () => {
   const depart = pointTrajetForm();

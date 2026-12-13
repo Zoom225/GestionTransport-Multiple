@@ -110,8 +110,8 @@ const formatDateForInput = (date: Date): string => {
                 }
               </mat-select></mat-form-field
             >
-  <app-location-details title="Départ" [group]="geographie.controls.depart" [abidjan]="form.controls.villeDepart.value === 'ABIDJAN'" [communes]="communes()" />
-  <app-location-details title="Arrivée" [group]="geographie.controls.arrivee" [abidjan]="form.controls.villeArrivee.value === 'ABIDJAN'" [communes]="communes()" />
+  <app-location-details title="Départ" [group]="geographie.controls.depart" [destination]="form.controls.villeDepart.value" [communes]="communes()" />
+  <app-location-details title="Arrivée" [group]="geographie.controls.arrivee" [destination]="form.controls.villeArrivee.value" [communes]="communes()" />
   <div class="md:col-span-2 card-soft p-4" aria-live="polite">
     <strong>{{ libelles()[form.controls.villeDepart.value] }} — {{ geographie.controls.depart.controls.zone.value }} → {{ libelles()[form.controls.villeArrivee.value] }} — {{ geographie.controls.arrivee.controls.zone.value }}</strong>
     <p>Rendez-vous · {{ geographie.controls.depart.controls.lieu.value }}</p>
