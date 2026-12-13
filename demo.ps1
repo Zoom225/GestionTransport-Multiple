@@ -19,8 +19,15 @@ $backendUrl = 'http://localhost:8080'
 $services = [ordered]@{ backend = 8080; frontend = 4200 }
 
 function Invoke-Docker {
-    & docker @args
-    if ($LASTEXITCODE) { throw 'Commande Docker échouée.' }
+    # Sous Windows PowerShell, Docker ecrit aussi sa progression sur stderr.
+    # Une ligne stderr ne remplace pas le code de sortie de la commande.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & docker @args
+        $dockerExitCode = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousPreference }
+    if ($dockerExitCode) { throw 'Commande Docker échouée.' }
 }
 
 function Invoke-Compose { Invoke-Docker compose --project-directory $root -f $composeFile @args }
@@ -160,9 +167,16 @@ function Wait-Http([string]$Url, [string]$Service) {
 
 function Get-Java {
     $java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java.exe' } else { (Get-Command java.exe).Source }
-    try { $ErrorActionPreference = 'Continue'; $version = (& $java -version 2>&1 | Select-Object -First 1).ToString() }
+    try {
+        $ErrorActionPreference = 'Continue'
+        $versionLines = @(& $java -version 2>&1 | ForEach-Object { [string]$_ })
+        $javaExitCode = $LASTEXITCODE
+    }
     finally { $ErrorActionPreference = 'Stop' }
-    if ($version -notmatch 'version "21\.') { throw 'Configurer JAVA_HOME vers le JDK 21.' }
+    # JAVA_TOOL_OPTIONS peut preceder la version : analyser la vraie ligne du JDK.
+    if ($javaExitCode -ne 0 -or !($versionLines -match '^(java|openjdk) version "21\.')) {
+        throw 'Configurer JAVA_HOME vers le JDK 21.'
+    }
     $java
 }
 
@@ -186,6 +200,12 @@ function Install-Frontend {
     $stamp = Join-Path $local 'frontend-lock.txt'
     if (!(Test-Path frontend/node_modules/@angular/cli/bin/ng.js) -or
         !(Test-Path $stamp) -or (Get-Content -Raw $stamp) -ne $lockHash) {
+        & node.exe (Join-Path $root 'scripts/verifier-dependances-frontend.cjs') | Out-Null
+        if ($LASTEXITCODE -gt 1) { throw 'Verification du verrou frontend impossible.' }
+        if ($LASTEXITCODE -eq 0) {
+            [IO.File]::WriteAllText($stamp, $lockHash)
+            return
+        }
         Push-Location frontend
         try {
             # L'installation utilise le lockfile. L'audit reste un contrôle séparé.

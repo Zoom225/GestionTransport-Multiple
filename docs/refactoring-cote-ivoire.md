@@ -141,3 +141,114 @@ les illustrations originales et les nouvelles preuves CI. Aucun PDF n’a été 
 Skills : le catalogue disponible a été identifié précédemment ; aucun Skill Java,
 Angular, PostgreSQL, UI UX Pro Max ou Playwright n’y était disponible. Les pratiques
 ont été appliquées directement, sans prétendre utiliser ces Skills ni en installer.
+
+## Réparation et validation locale Windows — 13 décembre 2026
+
+Cette validation remplace le constat de blocage Docker local ci-dessus. Branche
+`feature/localisation-cote-ivoire`, base de départ `be4708f`, Issue #116 / PR #117
+conservées. Aucun changement de code métier Java/Angular, de dépendance, de règle,
+de migration historique ou de configuration de sécurité pour réparer le poste.
+
+### Diagnostic et réparation
+
+- Windows 11 Pro 21H2, build 22000.2538 ; environ 8 Go de RAM, 516 Mo disponibles
+  au diagnostic initial ; environ 14,8 Go libres sur C:. Compilations séquentielles.
+- Java 21.0.9 et `JAVA_HOME` corrects ; Node 24.19.0, npm 11.17.0 ; dépendances
+  existantes réutilisées. SDK IntelliJ `ms-21` disponible.
+- WSL 3.0.5.0, noyau 6.18.58.1 ; seule distribution enregistrée : `docker-desktop`.
+  Hyperviseur présent ; fonctionnalités WSL et VirtualMachinePlatform activées.
+- Le journal Desktop identifiait un délai dépassé lors du démarrage de la VM :
+  `Wsl/Service/CreateInstance/CreateVm/ERROR_TIMEOUT`, pendant la remise en place
+  du socket forwarder / vpnkit-bridge. La pression mémoire est constatée ; elle
+  n’est pas démontrée comme cause unique de cet incident.
+- Réparation effective : `docker desktop stop --timeout 30`, `wsl --shutdown`,
+  `docker desktop start --timeout 45`. Aucun reset, désenregistrement, nettoyage,
+  effacement de volume, de conteneur métier ou de base. Aucune mise à jour WSL ni
+  modification des fonctionnalités Windows n’a été nécessaire.
+- Moteur Docker 29.9.3 et Compose 5.7.1 ensuite opérationnels, contexte
+  `desktop-linux`. Image `gestiontransport:local` construite avec succès :
+  `sha256:223d51a7ea58c055885ca52375249e3a108d6acd9a3180a6982f92e3ebf963b0`.
+  La construction ne démarre pas le backend ; le lanceur utilise le JAR local.
+
+Le poste reste sur une version Windows antérieure aux prérequis actuellement
+publiés pour Docker Desktop (Windows 11 23H2 / build 22631 minimum). Le moteur
+fonctionne après réparation ; une mise à niveau Windows reste un chantier système
+distinct : [prérequis officiels](https://docs.docker.com/desktop/setup/install/windows-install/).
+
+### Outillage corrigé
+
+- `demo.ps1` distingue la progression Docker écrite sur stderr d’un véritable
+  code de sortie en échec sous PowerShell 5.1. La détection Java analyse la ligne
+  de version même lorsque `JAVA_TOOL_OPTIONS` la précède.
+- `scripts/verifier-dependances-frontend.cjs` compare les dépendances directes
+  installées au verrou npm ; Node lit correctement sa clé JSON vide, contrairement
+  à `ConvertFrom-Json` de Windows PowerShell 5.1. Le lanceur et le compilateur
+  partagent ce contrôle avant de décider si `npm ci` est nécessaire.
+- `compile-all.ps1` contrôle les prérequis, construit/réutilise l’image, lance
+  `scripts/test-all.ps1 -NoIdeConfig` (qui comprend déjà `mvnw.cmd clean verify`),
+  puis les tests et la compilation Angular. Exécution séquentielle, mémoire
+  plafonnée par défaut, codes de sortie contrôlés, erreurs conservées, étapes
+  dépendantes bloquées après échec ; aucun effacement de données.
+- `-Start` réutilise `demo.ps1 Prepare/Start/Status` ; `-TestParcours` ajoute le
+  parcours fonctionnel réel. `-SkipDocker` exclut explicitement Docker/PostgreSQL
+  et ne prétend pas valider les tests PostgreSQL opt-in ; incompatible avec Start.
+- `-Resume` réutilise seulement les compilations dont sources, versions,
+  paramètres et artefacts correspondent aux empreintes d’une validation locale
+  réussie. Le bilan conserve leur provenance. Le démarrage et le parcours ne sont
+  jamais mis en cache. Mode normal complet et reprise avec démarrage : codes 0.
+- README et guide de démonstration corrigés : `Prepare` réutilise une base valide ;
+  `Reset` crée un nouveau jeu isolé après arrêt et conserve les anciennes bases.
+
+### Résultats effectivement obtenus sur ce poste
+
+- Validation complète : `.local-validation/compile-all/20261213-005433-327/`.
+  Backend : **247 tests, zéro échec, zéro erreur, zéro ignoré**, compilation Maven
+  réussie. PostgreSQL testé dans deux bases temporaires isolées du conteneur de
+  test sur 5542 ; aucune écriture métier historique.
+- Frontend : **98 tests réussis / 17 fichiers**, build Angular et postbuild réussis.
+- Reprise vérifiée : `.local-validation/compile-all/20261213-010137-096/` ; trois
+  étapes de compilation explicitement réutilisées, contrôles et démarrage exécutés.
+- Démonstration : projet `gestiontransport-ci`, PostgreSQL 15 sain sur
+  `127.0.0.1:5545`, base **`transport_demo_ci_5522af1491a2`**, neuf tables,
+  treize clés étrangères, cinq agences, fuseau SQL `Africa/Abidjan`.
+  API des destinations : **40 entrées**. Prix fictif : **2 500 FCFA / XOF**.
+- `demo.ps1 Start`, `Status`, `Test -Parcours` et `Open -Identifiants` exécutés.
+  Six profils connectés, contrôles JWT/401/403, CORS/proxy, agences, restrictions,
+  création, réservation, refus de doublon, paiement, confirmation, annulation et
+  remboursement validés ; journal `.local-validation/parcours-local.log`.
+- HTTP **200** sur Angular 4200, santé backend 8080, Swagger et OpenAPI.
+  L’instance Angular existante a été identifiée par son chemin et son proxy puis
+  adoptée dans l’état local du lanceur ; aucune seconde instance démarrée.
+- Navigateur Chrome/Playwright réel, API réelle : **six connexions/reconnexions**,
+  **18 vues authentifiées**, accueil à 375/768/1440 px, aucun débordement horizontal,
+  **zéro erreur JavaScript/console inattendue**. Création via Angular, paiement de
+  2 500 FCFA, confirmation, annulation/remboursement et affichage de l’heure
+  ivoirienne depuis un navigateur `Europe/Brussels` réellement vérifiés.
+- **23 captures** et rapport conservés hors `target` dans
+  `.local-validation/ci-demo/browser-proof/`. Le runner local reprend le scénario
+  versionné avec le créneau libre 19:45 au lieu de 18:00 pour éviter le trajet créé
+  par sa première exécution ; aucune règle de planification modifiée.
+- Configurations IntelliJ locales ajoutées : backend Java 21, frontend/proxy et
+  source PostgreSQL CI sur 5545 avec le nom exact ci-dessus. Anciennes configurations
+  conservées et identifiées comme historiques. Connexion SQL validée par le client
+  PostgreSQL ; le mot de passe du panneau Database IntelliJ n’est pas enregistré
+  dans son PasswordSafe par ce chantier.
+
+Tous les journaux, captures, identifiants chiffrés et configurations `.idea` restent
+ignorés par Git. Aucun secret affiché dans les preuves publiables. Base historique
+sur 5440 non connectée et non modifiée ; anciens volumes/bases et release
+`v1.0.0-tfe` préservés. Ces résultats sont locaux ; ils ne constituent pas une
+nouvelle exécution de GitHub Actions pour les changements d’outillage.
+
+### Reprise locale
+
+Application laissée démarrée : http://localhost:4200 ;
+http://localhost:8080/swagger-ui/index.html ; http://localhost:8080/v3/api-docs.
+Contrôle : `.\demo.ps1 Status`. Compilation complète : `.\compile-all.ps1`.
+Reprise vérifiée sans refaire les compilations identiques :
+`.\compile-all.ps1 -Resume -Start`. Sans moteur : `.\compile-all.ps1 -SkipDocker`.
+Les identifiants fictifs peuvent être consultés par l’utilisateur dans son terminal
+avec `.\demo.ps1 Open -Identifiants`, sans les copier dans les journaux ou Git.
+Le parcours consomme certains scénarios : pour une nouvelle soutenance, arrêter,
+utiliser `.\demo.ps1 Reset` (nouvelle base, anciennes conservées), puis redémarrer
+et actualiser le nom de base dans les configurations IntelliJ locales.

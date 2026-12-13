@@ -36,8 +36,9 @@ ainsi que deux administrateurs (GLOBAL et AGENCE).
 Le lanceur utilise le projet Compose **gestiontransport-ci**, son propre volume,
 le port PostgreSQL **5545** et une nouvelle base `transport_demo_ci_<12 caractères hexadécimaux>`.
 L’état et les secrets restent dans `.local-validation/ci-demo`, ignoré par Git.
-L’ancienne démonstration et la base métier sont conservées. `Prepare`/`Reset` créent
-une nouvelle base dédiée et ne suppriment pas la précédente.
+L’ancienne démonstration et la base métier sont conservées. `Prepare` réutilise la base
+active valide, ou en crée une si nécessaire. `Reset` crée une nouvelle base dédiée
+sans supprimer la précédente ; arrêter d’abord la démonstration.
 
 ```powershell
 .\demo.ps1 Status
@@ -56,6 +57,30 @@ Le schéma historique `scripts/schema-transport.sql`, les migrations appliquées
 fixture belge archivée dans `scripts/historique/` sont conservés.
 
 ## Compilation et tests
+
+Compilation générale séquentielle (adaptée au poste de 8 Go de RAM) :
+
+```powershell
+.\compile-all.ps1
+.\compile-all.ps1 -Start -TestParcours
+.\compile-all.ps1 -Resume -Start
+```
+
+Le script vérifie les prérequis, construit ou réutilise l’image correspondant aux
+sources, exécute la validation backend PostgreSQL isolée, puis les tests et la
+compilation Angular. Les dépendances npm compatibles avec le verrou sont réutilisées.
+`-Start` réutilise ensuite le lanceur ; `-TestParcours` implique `-Start` et consomme
+le scénario fictif de réservation/paiement. Un échec conserve un code de sortie non nul
+et bloque les étapes dépendantes, sans empêcher les compilations indépendantes.
+`-Resume` reprend les compilations déjà validées uniquement si les sources,
+versions, paramètres et artefacts correspondent à la preuve locale conservée.
+Le bilan identifie explicitement les validations réutilisées ; démarrage et parcours
+sont toujours exécutés à nouveau. Une modification invalide la reprise.
+
+Sans Docker : `.\compile-all.ps1 -SkipDocker` compile et teste Java/Angular seulement ;
+les tests PostgreSQL opt-in ne sont alors pas validés. Cette option ne se combine pas
+avec `-Start` ou `-TestParcours`. Les journaux filtrés et le bilan JSON restent dans
+`.local-validation/compile-all/`, ignoré par Git. Aucun volume ni aucune base n’est supprimé.
 
 Backend à la racine, avec Java 21 :
 
