@@ -51,6 +51,10 @@ fs.mkdirSync(output,{recursive:true});
         }
         await page.locator('[formcontrolname=date]').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));
         await page.locator('[formcontrolname=heureDebut]').fill('18:00');
+        await page.locator('app-location-details').nth(0).locator('[formcontrolname=zone]').fill('Niangon');
+        await page.locator('app-location-details').nth(0).locator('[formcontrolname=lieu]').fill('Carrefour de démonstration');
+        await page.locator('app-location-details').nth(1).locator('[formcontrolname=zone]').fill('Plateau');
+        await page.locator('app-location-details').nth(1).locator('[formcontrolname=lieu]').fill('Parking de démonstration');
         const response=page.waitForResponse(r=>r.url().endsWith('/api/trajets')&&r.request().method()==='POST');
         await page.locator('button[type=submit]').click();
         const creation=await response;

@@ -143,11 +143,24 @@ jobs:
         env:
           VALIDATION_DATABASE: transport_demo_ci_000000000001
         run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/transport-browser/node_modules/playwright" node scripts/test-demo-browser.cjs
+      - name: Vérifier les modes géographiques et les rendez-vous confidentiels
+        env:
+          VALIDATION_DATABASE: transport_demo_ci_000000000001
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/transport-browser/node_modules/playwright" node scripts/test-geographie-browser.cjs
+      - name: Vérifier la migration additive sur copie ivoirienne
+        run: |
+          pg15() { docker exec -i "${{ job.services.postgres.id }}" "$@"; }
+          pg15 createdb -U transport transport_demo_ci_000000000002
+          pg15 pg_dump -U transport --no-owner transport_demo_ci_000000000001 | pg15 psql -U transport -d transport_demo_ci_000000000002 -v ON_ERROR_STOP=1
+          pg15 psql -U transport -d transport_demo_ci_000000000002 -v ON_ERROR_STOP=1 < scripts/migrations/issue-120-points-rendez-vous.sql
+          pg15 psql -U transport -d transport_demo_ci_000000000002 -v ON_ERROR_STOP=1 < scripts/migrations/issue-120-points-rendez-vous.sql
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: preuves-navigateur-ivoire
-          path: target/browser-ivoire
+          path: |
+            target/browser-ivoire
+            target/browser-geographie
           retention-days: 14
 
   frontend:

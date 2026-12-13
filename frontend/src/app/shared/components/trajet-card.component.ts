@@ -20,10 +20,13 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
         >
       </div>
       <h3>
-        <span class="trip-city">{{ nomVille(trajet.villeDepart, trajet.villeDepartLibelle) }}</span>
+        <span class="trip-city">{{ nomVille(trajet.villeDepart, trajet.villeDepartLibelle) }}<small>{{ trajet.heureDebut.slice(0,5) }} · {{ trajet.geographie?.communeDepartLibelle }} {{ trajet.geographie?.zoneDepart }}</small></span>
         <span class="trip-direction" aria-label="vers">→</span>
-        <span class="trip-city">{{ nomVille(trajet.villeArrivee, trajet.villeArriveeLibelle) }}</span>
+        <span class="trip-city">{{ nomVille(trajet.villeArrivee, trajet.villeArriveeLibelle) }}<small>{{ trajet.heureFin.slice(0,5) }} · {{ trajet.geographie?.communeArriveeLibelle }} {{ trajet.geographie?.zoneArrivee }}</small></span>
       </h3>
+      @if (trajet.geographie; as geographie) {
+        <p class="trip-mode">{{ geographie.typeDeplacement === 'DISTRICT_ABIDJAN' ? 'District d’Abidjan' : 'Interurbain' }}</p>
+      }
       <p class="driver">
         {{ language.t('transport.driver') }} ·
         <strong>{{ trajet.chauffeurNom || trajet.organisateurNom }}</strong>
@@ -117,8 +120,13 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
         text-wrap: wrap;
       }
       .trip-direction {
-        color: var(--ui-teal-strong);
+        display: none;
       }
+      h3 { display: block; }
+      .trip-city { display:block; position:relative; padding-inline-start:1.2rem; padding-bottom:.8rem; }
+      .trip-city::before { content:''; position:absolute; inset-inline-start:0; top:.5rem; width:8px; height:8px; border:2px solid var(--ui-primary); border-radius:50%; }
+      .trip-city:first-child::after { content:''; position:absolute; inset-inline-start:3px; top:1rem; bottom:-.5rem; border-inline-start:1px solid var(--ui-border); }
+      .trip-city small {display:block; font-size:.8rem; color:var(--ui-text-secondary); font-weight:400; margin-top:.3rem;}
       p {
         font-size: 0.85rem;
         color: var(--ui-text-secondary);

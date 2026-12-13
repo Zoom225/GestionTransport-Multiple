@@ -1,5 +1,5 @@
 import { LanguageService } from '../../../core/i18n/language.service';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -75,7 +75,7 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
         <h2>{{ language.locale() === 'fr' ? 'Découvrez la Côte d’Ivoire' : 'Discover Côte d’Ivoire' }}</h2>
         <div class="destination-grid">
           @for (destination of destinations; track destination.code) {
-            <button type="button" class="destination-card" (click)="rechercher({arrivee: destination.code})">
+            <button type="button" class="destination-card" (click)="rechercher({arrivee: destination.code, typeDeplacement: 'INTERURBAIN'})">
               <img [src]="'images/hero/' + destination.image + '.webp'" [alt]="destination.subject" width="640" height="426" loading="lazy" decoding="async" />
               <span><strong>{{ destination.name }}</strong><small>{{ destination.subject }}</small></span>
               <span aria-hidden="true">↗</span>
@@ -100,22 +100,22 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
         <h2>{{ language.t('transport.popular') }}</h2>
         <p>{{ language.t('transport.suggestions') }}</p>
         <div class="popular-grid">
-          <button (click)="rechercher({ depart: 'YOPOUGON', arrivee: 'PLATEAU' })">
+          <button (click)="rechercher({ depart: 'YOPOUGON', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
             Yopougon <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'ABOBO', arrivee: 'PLATEAU' })">
+          <button (click)="rechercher({ depart: 'ABOBO', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
             Abobo <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'COCODY', arrivee: 'PLATEAU' })">
+          <button (click)="rechercher({ depart: 'COCODY', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
             Cocody <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'ADJAME' })">
+          <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'ADJAME', typeDeplacement: 'DISTRICT_ABIDJAN' })">
             Plateau <span>→</span> Adjamé
           </button>
-          <button (click)="rechercher({ depart: 'ADJAME', arrivee: 'PLATEAU' })">
+          <button (click)="rechercher({ depart: 'ADJAME', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
             Adjamé <span>→</span> Plateau
           </button>
-          <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'MARCORY' })">
+          <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'MARCORY', typeDeplacement: 'DISTRICT_ABIDJAN' })">
             Plateau <span>→</span> {{ language.t('ui.antwerp') }}
           </button>
         </div>
@@ -343,6 +343,7 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
   ],
 })
 export class LandingPage {
+  @ViewChild(TrajetSearchComponent) searchForm?: TrajetSearchComponent;
   readonly language = inject(LanguageService);
   private readonly api = inject(TrajetsApiService);
   private readonly agencesApi = inject(AgencesApiService);
@@ -366,6 +367,11 @@ export class LandingPage {
     this.agencesApi.getAll().subscribe({next: agences => this.agences.set(agences), error: () => this.agences.set([])});
   }
   rechercher(filtres: RechercheTrajet): void {
+    const mode = filtres.typeDeplacement;
+    if (mode === 'DISTRICT_ABIDJAN' || mode === 'INTERURBAIN') {
+      this.searchForm?.form.patchValue({typeDeplacement: mode, depart: filtres.depart ?? '',
+        arrivee: filtres.arrivee ?? '', date: filtres.date ?? ''}, {emitEvent: false});
+    }
     this.derniereRecherche = filtres;
     this.loading.set(true);
     this.erreur.set('');

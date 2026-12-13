@@ -1,4 +1,4 @@
-﻿param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
+param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:4200'
 $backend = 'http://localhost:8080'
@@ -12,7 +12,7 @@ function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, 
     if ($Token) { $headers.Authorization = "Bearer $Token" }
     if ($ExtraHeaders) { foreach ($key in $ExtraHeaders.Keys) { $headers[$key] = $ExtraHeaders[$key] } }
     $arguments = @{ UseBasicParsing=$true; Method=$Method; Uri=$Url; Headers=$headers; TimeoutSec=15 }
-    if ($null -ne $Payload) { $arguments.ContentType='application/json'; $arguments.Body=$Payload | ConvertTo-Json -Compress }
+    if ($null -ne $Payload) { $arguments.ContentType='application/json'; $arguments.Body=$Payload | ConvertTo-Json -Depth 6 -Compress }
     try { $response = Invoke-WebRequest @arguments }
     catch {
         $http = $_.Exception.Response
@@ -108,7 +108,8 @@ Request PATCH "$base/api/reservations/$($created.id)/cancel" @(200,204) $agence.
 
 $localDate = [DateTimeOffset]::UtcNow.Date
 $newTrip = @{vehiculeId=4; trajetDate=$localDate.AddDays(2).AddHours(13).ToString('s')
-    trajetType='PUBLIC'; villeDepart='ABOBO'; villeArrivee='YOPOUGON'}
+    trajetType='PUBLIC'; villeDepart='ABOBO'; villeArrivee='YOPOUGON'
+    geographie=@{typeDeplacement='DISTRICT_ABIDJAN'; depart=@{zone='Zone fictive';lieu='Entrée du parking de démonstration'};arrivee=@{zone='Zone fictive';lieu='Point de dépose de démonstration'}}}
 Request POST "$base/api/trajets" 400 $penalise.token $newTrip | Out-Null
 Request POST "$base/api/trajets" 201 $sessions['G1001'].token $newTrip | Out-Null
 

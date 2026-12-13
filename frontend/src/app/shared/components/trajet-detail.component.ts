@@ -1,3 +1,6 @@
+import { RendezVousComponent } from './rendez-vous.component';
+import { VoyageurSessionService } from '../../core/auth/voyageur-session.service';
+import { AdminSessionService } from '../../core/auth/admin-session.service';
 import { IvoireDatePipe } from '../../core/i18n/ivoire-date.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
@@ -9,7 +12,7 @@ import { TrajetResponse } from '../models/trajet.model';
 @Component({
   selector: 'app-trajet-detail',
   standalone: true,
-  imports: [IvoireDatePipe,CommonModule, MatDialogModule, MatButtonModule],
+  imports: [RendezVousComponent, IvoireDatePipe,CommonModule, MatDialogModule, MatButtonModule],
   template: `
     <h2 mat-dialog-title>
       {{ ville(data.trajet.villeDepart, data.trajet.villeDepartLibelle) }} → {{ ville(data.trajet.villeArrivee, data.trajet.villeArriveeLibelle) }}
@@ -71,6 +74,11 @@ import { TrajetResponse } from '../models/trajet.model';
       <p class="ui-payment-note">
         {{ language.t('ui.pendingNote') }} {{ language.t('transport.paymentDemo') }}
       </p>
+      @if (voyageurSession.isAuthenticated() || adminSession.isAuthenticated()) {
+        <app-rendez-vous [trajetId]="data.trajet.id" />
+      } @else {
+        <p>Les lieux exacts sont disponibles après confirmation de la réservation.</p>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-stroked-button mat-dialog-close>{{ language.t('ui.close') }}</button>
@@ -121,6 +129,8 @@ import { TrajetResponse } from '../models/trajet.model';
   ],
 })
 export class TrajetDetailComponent {
+  readonly voyageurSession = inject(VoyageurSessionService);
+  readonly adminSession = inject(AdminSessionService);
   readonly language = inject(LanguageService);
   readonly data = inject<{ trajet: TrajetResponse; disabled: boolean }>(MAT_DIALOG_DATA);
   ville(code?: string | null, libelle?: string | null): string {
