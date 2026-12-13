@@ -166,39 +166,82 @@ async function verifierConservation(owner, passenger, tripId, reservation) {
 }
 
 async function verifierAdministration(browser, trajetId, report) {
-  for (const account of ['admin@transport.com', 'admin.lyon@transport.com']) {
+  for (const account of ["admin@transport.com", "admin.lyon@transport.com"]) {
     const admin = await login(browser, account, true);
-    await api(admin.page, `/trajets/${trajetId}/rendez-vous`);
-    if (account === 'admin.lyon@transport.com') {
-      await api(admin.page, '/trajets/3/rendez-vous', 'GET', null, [403]);
+    const rendezVous = await api(
+      admin.page,
+      `/trajets/${trajetId}/rendez-vous`,
+    );
+    if (account === "admin.lyon@transport.com") {
+      await api(admin.page, "/trajets/3/rendez-vous", "GET", null, [403]);
     } else {
-      await api(admin.page, '/trajets/3/rendez-vous');
+      await api(admin.page, "/trajets/3/rendez-vous");
     }
-    await admin.page.goto(front + '/admin/trajets', {waitUntil:'networkidle'});
-    await admin.page.getByLabel('Type de déplacement', {exact:true}).click();
-    await admin.page.getByRole('option', {name:'District autonome d’Abidjan',exact:true}).click();
-    await admin.page.getByRole('button', {name:'Afficher les lieux exacts',exact:true}).first().click();
-    await admin.page.getByText('Point de rendez-vous fictif de démonstration', {exact:true}).waitFor();
-    await capture(admin.page, account.startsWith('admin@') ? 'admin-global.png' : 'admin-agence.png');
+    await admin.page.goto(front + "/admin/trajets", {
+      waitUntil: "networkidle",
+    });
+    await admin.page.getByLabel("Type de déplacement", { exact: true }).click();
+    await admin.page
+      .getByRole("option", { name: "District autonome d’Abidjan", exact: true })
+      .click();
+    const card = admin.page
+      .locator(".adm-trajet-card")
+      .filter({ hasText: "Yopougon → Cocody" })
+      .first();
+    await card
+      .getByRole("button", { name: "Afficher les lieux exacts", exact: true })
+      .click();
+    await card.getByText(rendezVous.depart.lieu, { exact: true }).waitFor();
+    await capture(
+      admin.page,
+      account.startsWith("admin@") ? "admin-global.png" : "admin-agence.png",
+    );
     await admin.context.close();
   }
   report.perimetresAdministratifs = true;
 }
 
 async function verifierRecherche(browser, report) {
-  const context = await browser.newContext({locale:'fr-CI',reducedMotion:'reduce'});
+  const context = await browser.newContext({
+    locale: "fr-CI",
+    reducedMotion: "reduce",
+  });
   const page = await context.newPage();
-  await page.addInitScript(()=>localStorage.setItem('gestiontransport_language','fr'));
-  await page.goto(front,{waitUntil:'networkidle'});
-  const response = page.waitForResponse(r=>r.url().includes('/api/trajets/public') && r.url().includes('typeDeplacement=INTERURBAIN') && r.url().includes('arrivee=ABIDJAN'));
-  await page.locator('.destination-card').first().click();
-  assert.equal((await response).status(),200);
-  assert.ok((await page.locator('mat-select[formcontrolname=typeDeplacement]').innerText()).includes('Interurbain'));
-  assert.equal((await page.locator('mat-select[formcontrolname=arrivee]').innerText()).trim(),'Abidjan');
-  await page.locator('mat-select[formcontrolname=typeDeplacement]').click();
-  await page.getByRole('option',{name:'District autonome d’Abidjan',exact:true}).click();
-  assert.ok(!(await page.locator('mat-select[formcontrolname=arrivee]').innerText()).includes('Abidjan'));
-  await capture(page,'recherche.png');
+  await page.addInitScript(() =>
+    localStorage.setItem("gestiontransport_language", "fr"),
+  );
+  await page.goto(front, { waitUntil: "networkidle" });
+  const response = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/trajets/public") &&
+      r.url().includes("typeDeplacement=INTERURBAIN") &&
+      r.url().includes("arrivee=ABIDJAN"),
+  );
+  await page.locator(".destination-card").first().click();
+  assert.equal((await response).status(), 200);
+  assert.ok(
+    (
+      await page
+        .locator("mat-select[formcontrolname=typeDeplacement]")
+        .innerText()
+    ).includes("Interurbain"),
+  );
+  assert.equal(
+    (
+      await page.locator("mat-select[formcontrolname=arrivee]").innerText()
+    ).trim(),
+    "Abidjan",
+  );
+  await page.locator("mat-select[formcontrolname=typeDeplacement]").click();
+  await page
+    .getByRole("option", { name: "District autonome d’Abidjan", exact: true })
+    .click();
+  assert.ok(
+    !(
+      await page.locator("mat-select[formcontrolname=arrivee]").innerText()
+    ).includes("Abidjan"),
+  );
+  await capture(page, "recherche.png");
   report.rechercheModes = true;
   await context.close();
 }
@@ -433,13 +476,11 @@ async function verifierRecherche(browser, report) {
     await passenger.page.goto(front + "/voyageur/reservations", {
       waitUntil: "networkidle",
     });
-    const card = passenger.page
-      .locator("mat-card")
-      .filter({
-        has: passenger.page
-          .locator("mat-card-title")
-          .filter({ hasText: new RegExp("#" + reservation.id + "\\b") }),
-      });
+    const card = passenger.page.locator("mat-card").filter({
+      has: passenger.page
+        .locator("mat-card-title")
+        .filter({ hasText: new RegExp("#" + reservation.id + "\\b") }),
+    });
     const paymentResponse = passenger.page.waitForResponse(
       (r) =>
         r.url().endsWith(`/api/paiements/reservation/${reservation.id}/pay`) &&

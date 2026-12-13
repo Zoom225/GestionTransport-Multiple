@@ -5,6 +5,10 @@
 La refonte photographique et ses validations sont documentées dans
 [le guide UI/UX](docs/ui-ux-premium-cote-ivoire.md).
 
+Les modes District d’Abidjan / Interurbain, les points de rendez-vous, leur
+confidentialité et la migration isolée sont décrits dans
+[le guide géographique](docs/geographie-et-points-rendez-vous.md).
+
 ![Accueil Côte d’Ivoire, interface photographique](docs/images/premium/apres-1440.png)
 
 Projet académique de TFE : rechercher, proposer et réserver des trajets entre villes
