@@ -364,22 +364,20 @@ async function verifierRecherche(browser, report) {
       await arrivee
         .locator("[formcontrolname=zone]")
         .fill(scenario.zoneArrivee);
+      const erreurLieu = (point) =>
+        point.locator("mat-error").filter({ hasText: "Indiquez un lieu identifiable" });
       if (index === 0) {
         await page.locator("button[type=submit]").click();
-        assert.ok(
-          (await page.locator("mat-error").count()) >= 2,
-          "Deux lieux obligatoires",
-        );
+        await erreurLieu(depart).waitFor({ state: "visible" });
+        await erreurLieu(arrivee).waitFor({ state: "visible" });
       }
       await depart
         .locator("[formcontrolname=lieu]")
         .fill(`Départ confidentiel du scénario ${index}`);
       if (index === 0) {
         await page.locator("button[type=submit]").click();
-        assert.ok(
-          (await arrivee.locator("mat-error").count()) >= 1,
-          "Lieu d’arrivée obligatoire",
-        );
+        await erreurLieu(depart).waitFor({ state: "hidden" });
+        await erreurLieu(arrivee).waitFor({ state: "visible" });
       }
       await arrivee
         .locator("[formcontrolname=lieu]")
