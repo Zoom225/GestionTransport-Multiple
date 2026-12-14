@@ -199,6 +199,8 @@ describe('VoyageurCreateTrajetPage', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
     component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'YOPOUGON',date:component.todayDate(),heureDebut:'10:00'});
+    component.geographie.controls.depart.patchValue({zone: 'Zone test', lieu: 'Rendez-vous du test'});
+    component.geographie.controls.arrivee.patchValue({zone: 'Zone test', lieu: 'Dépose du test'});
     component.submit();
     expect(trajetsApiMock.create).not.toHaveBeenCalled();
     expect(component.form.hasError('sameCity')).toBe(true);
@@ -234,9 +236,14 @@ describe('VoyageurCreateTrajetPage', () => {
       passager2: 'l10001'
     });
 
+    component.geographie.controls.depart.patchValue({zone: 'Zone test', lieu: 'Rendez-vous du test'});
+    component.geographie.controls.arrivee.patchValue({zone: 'Zone test', lieu: 'Dépose du test'});
     component.submit();
 
     expect(trajetsApiMock.create).toHaveBeenCalledWith({
+      geographie: {typeDeplacement: 'DISTRICT_ABIDJAN',
+        depart: {communePrecision: null, zone: 'Zone test', lieu: 'Rendez-vous du test', instructions: ''},
+        arrivee: {communePrecision: null, zone: 'Zone test', lieu: 'Dépose du test', instructions: ''}},
       vehiculeId: 10,
       trajetDate: `${component.todayDate()}T09:00:00`,
       trajetType: 'PRIVE',
@@ -257,6 +264,8 @@ describe('VoyageurCreateTrajetPage', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;
     component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU',date:component.todayDate(),heureDebut:'10:00'});
+    component.geographie.controls.depart.patchValue({zone: 'Zone test', lieu: 'Rendez-vous du test'});
+    component.geographie.controls.arrivee.patchValue({zone: 'Zone test', lieu: 'Dépose du test'});
     component.submit();
     expect(trajetsApiMock.create).not.toHaveBeenCalled();
     expect(component.errorMessage()).toContain("n'est pas autorisé");
@@ -282,10 +291,49 @@ describe('VoyageurCreateTrajetPage', () => {
       typeTrajet: 'PUBLIC'
     });
 
+    component.geographie.controls.depart.patchValue({zone: 'Zone test', lieu: 'Rendez-vous du test'});
+    component.geographie.controls.arrivee.patchValue({zone: 'Zone test', lieu: 'Dépose du test'});
     component.submit();
 
     expect(component.errorMessage()).toContain('Vous avez une restriction active');
     expect(component.errorMessage()).not.toContain('code 400');
     expect(component.errorMessage()).not.toContain('Erreur :');
+  });
+  it('réinitialise les points incompatibles au changement de mode en conservant la date', () => {
+    const component = TestBed.createComponent(VoyageurCreateTrajetPage).componentInstance;
+    component.villes.set([{code:'YOPOUGON',libelle:'Yopougon',groupe:'ABIDJAN'}, {code:'BOUAKE',libelle:'Bouaké',groupe:'AUTRES'}]);
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'YOPOUGON',date:'2027-01-20'});
+    component.geographie.controls.depart.patchValue({zone:'Niangon',lieu:'Carrefour du test'});
+    component.changerMode('INTERURBAIN');
+    expect(component.form.controls.villeDepart.value).toBe('');
+    expect(component.form.controls.villeArrivee.value).toBe('');
+    expect(component.geographie.controls.depart.controls.lieu.value).toBe('');
+    expect(component.form.controls.date.value).toBe('2027-01-20');
+    expect(component.villesDuMode().map(v=>v.code)).toEqual(['BOUAKE']);
+  });
+
+  it('inverse toutes les précisions avec les destinations', () => {
+    const component = TestBed.createComponent(VoyageurCreateTrajetPage).componentInstance;
+    component.changerMode('INTERURBAIN');
+    component.form.patchValue({villeDepart:'ABIDJAN',villeArrivee:'BOUAKE'});
+    const depart={communePrecision:'ADJAME',zone:'Secteur gare',lieu:'Gare fictive A',instructions:'Entrée A'};
+    const arrivee={communePrecision:'',zone:'Commerce',lieu:'Gare fictive B',instructions:'Entrée B'};
+    component.geographie.controls.depart.setValue(depart);
+    component.geographie.controls.arrivee.setValue(arrivee);
+    component.inverserPoints();
+    expect(component.form.controls.villeDepart.value).toBe('BOUAKE');
+    expect(component.form.controls.villeArrivee.value).toBe('ABIDJAN');
+    expect(component.geographie.controls.depart.getRawValue()).toEqual(arrivee);
+    expect(component.geographie.controls.arrivee.getRawValue()).toEqual(depart);
+    expect(component.mode()).toBe('INTERURBAIN');
+  });
+
+  it('refuse une création dont un lieu exact manque', () => {
+    const component = TestBed.createComponent(VoyageurCreateTrajetPage).componentInstance;
+    component.form.patchValue({villeDepart:'YOPOUGON',villeArrivee:'PLATEAU',heureDebut:'10:00'});
+    component.geographie.controls.depart.controls.lieu.setValue('Départ fictif');
+    component.submit();
+    expect(trajetsApiMock.create).not.toHaveBeenCalled();
+    expect(component.geographie.controls.arrivee.controls.lieu.hasError('required')).toBe(true);
   });
 });

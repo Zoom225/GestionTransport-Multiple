@@ -1,3 +1,4 @@
+# Vérification de l'environnement belge historique. Pour la démo ivoirienne, utiliser demo.ps1 Test.
 [CmdletBinding()]
 param(
     [switch]$UseIntelliJDatabaseConfig,

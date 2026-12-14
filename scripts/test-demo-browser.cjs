@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const lieux = require('../src/main/resources/geographie/lieux-rendez-vous.json');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || '../.local-validation/ui/browser/node_modules/playwright');
 if (!/^transport_demo_ci_[0-9a-f]{12}$/.test(process.env.VALIDATION_DATABASE || '')) throw Error('Base ivoirienne isolée obligatoire');
 const front='http://localhost:4200';
@@ -51,6 +52,13 @@ fs.mkdirSync(output,{recursive:true});
         }
         await page.locator('[formcontrolname=date]').fill(new Date(Date.now()+2*86400000).toISOString().slice(0,10));
         await page.locator('[formcontrolname=heureDebut]').fill('18:00');
+        const points = ['osm-w302522522', 'osm-w331571796'].map(id => lieux.find(lieu => lieu.id === id));
+        for (const [index, point] of points.entries()) {
+          const champ = page.locator('app-location-details').nth(index)
+            .getByRole('combobox', { name: /^Rechercher le lieu/ });
+          await champ.fill(point.nom);
+          await page.getByRole('option', { name: `${point.nom} · ${point.type}`, exact: true }).click();
+        }
         const response=page.waitForResponse(r=>r.url().endsWith('/api/trajets')&&r.request().method()==='POST');
         await page.locator('button[type=submit]').click();
         const creation=await response;

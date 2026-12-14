@@ -57,6 +57,29 @@ public class Trajet extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee;
 
+    @Enumerated(EnumType.STRING)
+    private com.transport.gestiontransport.entity.enums.TypeDeplacement typeDeplacement;
+
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name="communePrecision", column=@Column(name="depart_commune_precision")),
+        @AttributeOverride(name="zone", column=@Column(name="depart_zone", length=120)),
+        @AttributeOverride(name="lieu", column=@Column(name="depart_lieu", length=200)),
+        @AttributeOverride(name="instructions", column=@Column(name="depart_instructions", length=500))
+    })
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private PointTrajet pointDepart;
+
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name="communePrecision", column=@Column(name="arrivee_commune_precision")),
+        @AttributeOverride(name="zone", column=@Column(name="arrivee_zone", length=120)),
+        @AttributeOverride(name="lieu", column=@Column(name="arrivee_lieu", length=200)),
+        @AttributeOverride(name="instructions", column=@Column(name="arrivee_instructions", length=500))
+    })
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private PointTrajet pointArrivee;
+
     @Builder.Default
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean publicationAutomatiqueAutorisee = false;

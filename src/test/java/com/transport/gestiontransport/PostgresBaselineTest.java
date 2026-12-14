@@ -392,7 +392,7 @@ class PostgresBaselineTest {
     void apiCreeLeTrajetAvecLeChauffeurAuthentifieEtProtegeLePrive() throws Exception {
         Trajet existant = trajetVide();
         Voyageur chauffeur = voyageurs.findById(existant.getChauffeur().getId()).orElseThrow();
-        var request = new com.transport.gestiontransport.dto.request.CreateTrajetRequest(existant.getVehicule().getId(),
+        var request = com.transport.gestiontransport.GeographieTestRequests.create(existant.getVehicule().getId(),
                 LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(4).withHour(10).withMinute(0), "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/trajets")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(chauffeur.getMatricule()).roles("VOYAGEUR"))

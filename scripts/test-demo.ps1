@@ -12,7 +12,10 @@ function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, 
     if ($Token) { $headers.Authorization = "Bearer $Token" }
     if ($ExtraHeaders) { foreach ($key in $ExtraHeaders.Keys) { $headers[$key] = $ExtraHeaders[$key] } }
     $arguments = @{ UseBasicParsing=$true; Method=$Method; Uri=$Url; Headers=$headers; TimeoutSec=15 }
-    if ($null -ne $Payload) { $arguments.ContentType='application/json'; $arguments.Body=$Payload | ConvertTo-Json -Compress }
+    if ($null -ne $Payload) {
+        $arguments.ContentType='application/json; charset=utf-8'
+        $arguments.Body=[Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 6 -Compress))
+    }
     try { $response = Invoke-WebRequest @arguments }
     catch {
         $http = $_.Exception.Response
@@ -24,7 +27,10 @@ function Request([string]$Method, [string]$Url, [int[]]$Status, [string]$Token, 
     $response
 }
 
-function Json($Response) { ConvertFrom-Json -InputObject $Response.Content | ForEach-Object { $_ } }
+function Json($Response) {
+    $json = [Text.Encoding]::UTF8.GetString($Response.RawContentStream.ToArray())
+    ConvertFrom-Json -InputObject $json | ForEach-Object { $_ }
+}
 
 $cors = Request OPTIONS "$backend/api/voyageurs/me" 200 '' $null @{
     'Access-Control-Request-Method'='GET'; 'Access-Control-Request-Headers'='Authorization'
@@ -78,6 +84,10 @@ Assert ($sanctions.Count -eq 1 -and $sanctions[0].motif -and $sanctions[0].debut
 Write-Output 'CORS, proxy, Swagger, OpenAPI, agences, recherche et sanction OK.'
 
 if (!$Parcours) { return }
+$lieux = @(Json (Request GET "$base/api/trajets/lieux" 200))
+Assert ($lieux.Count -eq 117) 'Catalogue des lieux ivoiriens incomplet.'
+$pointAbobo = $lieux | Where-Object id -eq 'osm-n1140749261'
+$pointYopougon = $lieux | Where-Object id -eq 'osm-w302522522'
 $libre = $sessions['L10001']
 $agence = $sessions['S10001']
 $reservations = @(Json (Request GET "$base/api/reservations/voyageur/$($libre.id)" 200 $libre.token))
@@ -98,6 +108,8 @@ $payment = Json (Request POST "$base/api/paiements/reservation/$($pending.id)/pa
 Assert ($payment.statut -eq 'PAYE' -and $payment.montant -eq 2500) 'Paiement simulé non validé.'
 $after = Json (Request GET "$base/api/reservations/$($pending.id)" 200 $libre.token)
 Assert ($after.statut -eq 'CONFIRMEE') 'Réservation non confirmée.'
+$points = Json (Request GET "$base/api/trajets/1/rendez-vous" 200 $libre.token)
+Assert ($points.depart.lieu -eq $pointYopougon.nom -and $points.depart.zone -eq $pointYopougon.zone -and $points.arrivee.lieu) 'Rendez-vous exacts de la fixture absents.'
 Request POST "$base/api/paiements/reservation/$($pending.id)/pay" 400 $libre.token @{} | Out-Null
 Request PATCH "$base/api/reservations/$($pending.id)/cancel" @(200,204) $libre.token @{} | Out-Null
 $after = Json (Request GET "$base/api/reservations/$($pending.id)" 200 $libre.token)
@@ -108,7 +120,8 @@ Request PATCH "$base/api/reservations/$($created.id)/cancel" @(200,204) $agence.
 
 $localDate = [DateTimeOffset]::UtcNow.Date
 $newTrip = @{vehiculeId=4; trajetDate=$localDate.AddDays(2).AddHours(13).ToString('s')
-    trajetType='PUBLIC'; villeDepart='ABOBO'; villeArrivee='YOPOUGON'}
+    trajetType='PUBLIC'; villeDepart='ABOBO'; villeArrivee='YOPOUGON'
+    geographie=@{typeDeplacement='DISTRICT_ABIDJAN'; depart=@{zone=$pointAbobo.zone;lieu=$pointAbobo.nom};arrivee=@{zone=$pointYopougon.zone;lieu=$pointYopougon.nom}}}
 Request POST "$base/api/trajets" 400 $penalise.token $newTrip | Out-Null
 Request POST "$base/api/trajets" 201 $sessions['G1001'].token $newTrip | Out-Null
 

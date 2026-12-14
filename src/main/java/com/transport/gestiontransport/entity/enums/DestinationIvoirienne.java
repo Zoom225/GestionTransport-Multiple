@@ -53,7 +53,14 @@ public enum DestinationIvoirienne {
         this.libelle = libelle; this.nature = nature; this.groupe = groupe;
     }
     public String getLibelle() { return libelle; }
-    public record Option(String code, String libelle, String nature, String groupe) {}
+    public boolean estDansDistrictAbidjan() { return "ABIDJAN".equals(groupe) && this != ABIDJAN; }
+    public record Option(String code, String libelle, String nature, String groupe) {
+        @com.fasterxml.jackson.annotation.JsonProperty
+        public TypeDeplacement typeDeplacement() {
+            return DestinationIvoirienne.valueOf(code).estDansDistrictAbidjan()
+                    ? TypeDeplacement.DISTRICT_ABIDJAN : TypeDeplacement.INTERURBAIN;
+        }
+    }
     public static List<Option> options() {
         return Arrays.stream(values()).map(d -> new Option(d.name(), d.libelle, d.nature, d.groupe)).toList();
     }

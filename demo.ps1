@@ -18,17 +18,18 @@ $baseUrl = 'http://localhost:4200'
 $backendUrl = 'http://localhost:8080'
 $services = [ordered]@{ backend = 8080; frontend = 4200 }
 
-function Invoke-Docker {
-    # Sous Windows PowerShell, Docker ecrit aussi sa progression sur stderr.
-    # Une ligne stderr ne remplace pas le code de sortie de la commande.
+function Invoke-Tool([string]$Executable, [string[]]$Arguments, [string]$Failure) {
+    # Les outils natifs peuvent écrire leur progression sur stderr.
     $previousPreference = $ErrorActionPreference
     try {
         $ErrorActionPreference = 'Continue'
-        & docker @args
-        $dockerExitCode = $LASTEXITCODE
+        & $Executable @Arguments
+        $code = $LASTEXITCODE
     } finally { $ErrorActionPreference = $previousPreference }
-    if ($dockerExitCode) { throw 'Commande Docker échouée.' }
+    if ($code -ne 0) { throw $Failure }
 }
+
+function Invoke-Docker { Invoke-Tool 'docker' $args 'Commande Docker échouée.' }
 
 function Invoke-Compose { Invoke-Docker compose --project-directory $root -f $composeFile @args }
 
@@ -97,6 +98,7 @@ function New-DemoFixture([string]$Container) {
     $database = New-Database $Container
     Invoke-Docker cp (Join-Path $root 'scripts/schema-cote-ivoire.sql') "${Container}:/tmp/tfe-schema.sql" | Out-Null
     Invoke-Docker cp (Join-Path $root 'scripts/demo-fixture.sql') "${Container}:/tmp/tfe-fixture.sql" | Out-Null
+    Invoke-Docker cp (Join-Path $root 'src/main/resources/geographie/lieux-rendez-vous.json') "${Container}:/tmp/tfe-lieux.json" | Out-Null
     # Transmission sur stdin, sans arguments contenant les mots de passe.
     @(
         '\set demo_admin ' + (Get-Secret 'Admin')
@@ -188,8 +190,7 @@ function Build-App([string]$Java) {
     $inputHash = ((Get-FileHash -LiteralPath $sources.FullName).Hash -join '')
     $demoArchive = Join-Path $local 'gestiontransport.jar'
     if (!(Test-Path $demoArchive) -or !(Test-Path $buildStamp) -or (Get-Content -Raw $buildStamp) -ne $inputHash) {
-        & .\mvnw.cmd -B -ntp '-DskipTests' package
-        if ($LASTEXITCODE) { throw 'Assemblage Maven échoué.' }
+        Invoke-Tool '.\mvnw.cmd' @('-B','-ntp','-DskipTests','package') 'Assemblage Maven échoué.'
         Copy-Item -LiteralPath $archive -Destination $demoArchive -Force
         [IO.File]::WriteAllText($buildStamp, $inputHash)
     }
@@ -209,8 +210,7 @@ function Install-Frontend {
         Push-Location frontend
         try {
             # L'installation utilise le lockfile. L'audit reste un contrôle séparé.
-            & npm.cmd ci --prefer-offline --no-audit --no-fund
-            if ($LASTEXITCODE) { throw 'Installation npm échouée.' }
+            Invoke-Tool 'npm.cmd' @('ci','--prefer-offline','--no-audit','--no-fund') 'Installation npm échouée.'
         }
         finally { Pop-Location }
         [IO.File]::WriteAllText($stamp, $lockHash)
@@ -273,8 +273,7 @@ function Build-Frontend {
     try {
         $env:TRANSPORT_API_BASE_URL = $null
         $env:VERCEL_ENV = $null
-        & npm.cmd run build
-        if ($LASTEXITCODE) { throw 'Compilation Angular échouée.' }
+        Invoke-Tool 'npm.cmd' @('run','build') 'Compilation Angular échouée.'
     } finally {
         $env:TRANSPORT_API_BASE_URL = $previousApi
         $env:VERCEL_ENV = $previousVercel

@@ -11,6 +11,13 @@ BEGIN
     END IF;
 END $$;
 
+\set lieux_reels `cat /tmp/tfe-lieux.json`
+CREATE TEMP TABLE lieux_demo ON COMMIT DROP AS
+SELECT id, destination, commune, zone, nom
+FROM jsonb_to_recordset(:'lieux_reels'::jsonb)
+    AS lieu(id text, destination text, commune text, zone text, nom text);
+ALTER TABLE lieux_demo ADD PRIMARY KEY (id);
+
 SET search_path TO public;
 SET TIME ZONE 'Africa/Abidjan';
 CREATE SCHEMA encodage_demo;
@@ -76,7 +83,9 @@ FROM (VALUES
     (7, 18, '10:00', 'YAMOUSSOUKRO', 'BOUAKE', 5, 5, 3, 'PUBLIC', 'PLANIFIE', 0),
     (8, -2, '16:00', 'YOPOUGON', 'PLATEAU', 1, 4, 1, 'PRIVE', 'PLANIFIE', 0),
     (9, 0, '20:00', 'ATTECOUBE', 'PLATEAU', 2, 2, 2, 'PUBLIC', 'PLANIFIE', 0),
-    (10, 4, '11:00', 'PLATEAU', 'YOPOUGON', 1, 1, 1, 'PUBLIC', 'PLANIFIE', 0)
+    (10, 4, '11:00', 'PLATEAU', 'YOPOUGON', 1, 1, 1, 'PUBLIC', 'PLANIFIE', 0),
+    (11, 6, '09:00', 'ABIDJAN', 'BOUAKE', 1, 1, 1, 'PUBLIC', 'PLANIFIE', 0),
+    (12, 8, '14:00', 'YAMOUSSOUKRO', 'ABIDJAN', 2, 2, 2, 'PUBLIC', 'PLANIFIE', 0)
 ) p(id, jour, heure, origine, destination, chauffeur, organisateur, vehicule, type, statut, places)
 CROSS JOIN LATERAL (SELECT current_date+p.jour+p.heure::time AS depart) d
 WHERE p.jour<>0 OR d.depart>localtimestamp + interval '30 minutes';
@@ -109,6 +118,41 @@ FROM (
     SELECT t.*, t.sanction_incomplet_imputee_le AT TIME ZONE 'Africa/Abidjan' AS debut
     FROM trajets t WHERE t.id=8
 ) origine;
+
+-- Les points viennent du même catalogue que les formulaires. Les créneaux restent simulés.
+UPDATE trajets t SET type_deplacement = p.mode,
+    depart_commune_precision = CASE WHEN t.ville_depart = 'ABIDJAN' THEN d.destination END,
+    arrivee_commune_precision = CASE WHEN t.ville_arrivee = 'ABIDJAN' THEN a.destination END,
+    depart_zone = d.zone, depart_lieu = d.nom, arrivee_zone = a.zone, arrivee_lieu = a.nom,
+    depart_instructions = 'Retrouvez le chauffeur à l’extérieur du site, côté accès public.'
+FROM (VALUES
+    (1,  'DISTRICT_ABIDJAN', 'osm-w302522522', 'osm-w331571796'),
+    (2,  'DISTRICT_ABIDJAN', 'osm-n4787169222', 'osm-w329167781'),
+    (3,  'INTERURBAIN',      'osm-w484678225', 'osm-w386078875'),
+    (4,  'DISTRICT_ABIDJAN', 'osm-n773848861', 'osm-n3784811219'),
+    (5,  'DISTRICT_ABIDJAN', 'osm-w240003199', 'osm-w147068724'),
+    (6,  'DISTRICT_ABIDJAN', 'osm-n3784811219', 'osm-w331986589'),
+    (7,  'INTERURBAIN',      'osm-w72065966', 'osm-n4053875665'),
+    (8,  'DISTRICT_ABIDJAN', 'osm-n5076674130', 'osm-w331571796'),
+    (9,  'DISTRICT_ABIDJAN', 'osm-n2364395466', 'osm-n4787169222'),
+    (10, 'DISTRICT_ABIDJAN', 'osm-w331571796', 'osm-w639813739'),
+    (11, 'INTERURBAIN',      'osm-w1284522079', 'osm-w484678225'),
+    (12, 'INTERURBAIN',      'osm-w1146111722', 'osm-w331986589')
+) p(id, mode, depart, arrivee)
+JOIN lieux_demo d ON d.id = p.depart
+JOIN lieux_demo a ON a.id = p.arrivee
+WHERE t.id = p.id AND t.ville_depart IN (d.destination, 'ABIDJAN')
+    AND t.ville_arrivee IN (a.destination, 'ABIDJAN')
+    AND (d.commune IS NOT NULL) = (p.mode = 'DISTRICT_ABIDJAN' OR t.ville_depart = 'ABIDJAN')
+    AND (a.commune IS NOT NULL) = (p.mode = 'DISTRICT_ABIDJAN' OR t.ville_arrivee = 'ABIDJAN');
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM trajets WHERE type_deplacement IS NULL
+        OR depart_lieu IS NULL OR depart_zone IS NULL OR arrivee_lieu IS NULL OR arrivee_zone IS NULL) THEN
+        RAISE EXCEPTION 'Des trajets de démonstration ne correspondent pas au catalogue de lieux.';
+    END IF;
+END $$;
 
 SELECT setval(pg_get_serial_sequence('agences', 'id'), (SELECT max(id) FROM agences));
 SELECT setval(pg_get_serial_sequence('voyageurs', 'id'), (SELECT max(id) FROM voyageurs));

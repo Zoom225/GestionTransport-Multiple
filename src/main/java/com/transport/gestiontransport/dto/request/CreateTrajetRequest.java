@@ -21,8 +21,15 @@ public record CreateTrajetRequest(
     @NotNull(message = "La ville de départ est obligatoire") DestinationIvoirienne villeDepart,
     @NotNull(message = "La destination est obligatoire") DestinationIvoirienne villeArrivee,
     boolean publicationAutomatiqueAutorisee,
-    Long chauffeurId
+    Long chauffeurId,
+    @jakarta.validation.Valid @NotNull GeographieTrajetRequest geographie
 ) {
+    public CreateTrajetRequest(Long vehiculeId, LocalDateTime trajetDate, String trajetType,
+            DestinationIvoirienne villeDepart, DestinationIvoirienne villeArrivee,
+            boolean publicationAutomatiqueAutorisee, Long chauffeurId) {
+        this(vehiculeId, trajetDate, trajetType, villeDepart, villeArrivee,
+                publicationAutomatiqueAutorisee, chauffeurId, null);
+    }
     public CreateTrajetRequest(Long vehiculeId, LocalDateTime trajetDate, String trajetType) {
         this(vehiculeId, trajetDate, trajetType, null, null, false, null);
     }

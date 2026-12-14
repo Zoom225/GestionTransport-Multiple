@@ -29,7 +29,10 @@ classDiagram
         LocalDateTime dateDebut
         LocalDateTime dateFin
         int maximumClientsQuatre
-        Double prixParPassager
+        BigDecimal prixParPassager
+        TypeDeplacement typeDeplacement
+        PointTrajet pointDepart
+        PointTrajet pointArrivee
         TypeTrajet type
         boolean publicationAutomatiqueAutorisee
     }
@@ -38,6 +41,13 @@ classDiagram
         LocalDateTime createdAt
         StatutReservation statut
     }
+    class PointTrajet {
+        DestinationIvoirienne communePrecision
+        String zone
+        String lieu
+        String instructions
+    }
+    Trajet "1" *-- "0..2" PointTrajet : valeurs_embarquees
     class Paiement {
         Decimal montant
         Instant datePaiement
@@ -65,6 +75,9 @@ classDiagram
 ```
 
 Le diagramme exprime le modèle logique, pas des noms de champs à dupliquer.
+`PointTrajet` est une valeur JPA embarquée dans `trajets`, sans table ni clé étrangère
+supplémentaire. L’issue #120 ajoute neuf colonnes facultatives pour les anciens
+trajets. [Règles, confidentialité et migration](../geographie-et-points-rendez-vous.md).
 Les références de faits sont des clés stables `absence:id`, `annulation-client:id`
 ou `annulation-chauffeur:id` ; elles ne constituent pas deux nouvelles associations JPA.
 La réservation conserve `absence_declaree_le`, `motif_absence` et sa FK nullable

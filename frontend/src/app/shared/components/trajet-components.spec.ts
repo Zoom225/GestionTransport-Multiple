@@ -56,7 +56,7 @@ it('envoie les codes des villes et la date du formulaire de recherche', async ()
   fixture.nativeElement
     .querySelector('form')
     .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  expect(resultat).toHaveBeenCalledWith({
+  expect(resultat).toHaveBeenCalledWith({typeDeplacement: 'DISTRICT_ABIDJAN',
     depart: 'YOPOUGON',
     arrivee: 'PLATEAU',
     date: '2027-01-12',
@@ -79,9 +79,9 @@ it('bloque une recherche sur la même ville et accepte sa correction ou les filt
   expect(emitted).not.toHaveBeenCalled();
   expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('deux villes différentes');
   component.form.controls.arrivee.setValue('PLATEAU');component.search();
-  expect(emitted).toHaveBeenCalledWith({depart:'YOPOUGON',arrivee:'PLATEAU',date:''});
+  expect(emitted).toHaveBeenCalledWith({typeDeplacement: 'DISTRICT_ABIDJAN',depart:'YOPOUGON',arrivee:'PLATEAU',date:''});
   component.form.patchValue({depart:'',arrivee:''});component.search();
-  expect(emitted).toHaveBeenLastCalledWith({depart:'',arrivee:'',date:''});
+  expect(emitted).toHaveBeenLastCalledWith({typeDeplacement: 'DISTRICT_ABIDJAN',depart:'',arrivee:'',date:''});
 });
 
 const trajet: TrajetResponse = {

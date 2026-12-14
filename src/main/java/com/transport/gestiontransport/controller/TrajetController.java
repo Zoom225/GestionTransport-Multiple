@@ -4,9 +4,16 @@ import com.transport.gestiontransport.dto.request.TrajetRequest;
 import com.transport.gestiontransport.entity.Voyageur;
 import com.transport.gestiontransport.dto.request.CreateTrajetRequest;
 import com.transport.gestiontransport.dto.response.TrajetDto;
+import com.transport.gestiontransport.dto.response.LieuRendezVousDto;
+import com.transport.gestiontransport.dto.response.RendezVousDto;
+import com.transport.gestiontransport.entity.enums.DestinationIvoirienne;
+import com.transport.gestiontransport.entity.enums.TypeDeplacement;
+import com.transport.gestiontransport.exception.BusinessException;
+import com.transport.gestiontransport.service.CatalogueLieuxService;
 import com.transport.gestiontransport.service.TrajetService;
 import com.transport.gestiontransport.service.impl.AdminAuthorizationService;
 import com.transport.gestiontransport.service.impl.VoyageurCourantService;
+import com.transport.gestiontransport.service.impl.RendezVousService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -20,6 +27,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -32,6 +40,14 @@ public class TrajetController {
     private final TrajetService trajetService;
     private final AdminAuthorizationService adminAuthorizationService;
     private final VoyageurCourantService currentVoyageurService;
+    private final RendezVousService rendezVousService;
+    private final CatalogueLieuxService catalogueLieux;
+
+    @GetMapping("/{id}/rendez-vous")
+    @Operation(summary = "Consulter les lieux exacts", description = "Responsable, chauffeur, voyageur confirmé ou administrateur dans son périmètre.")
+    public RendezVousDto rendezVous(@PathVariable Long id) {
+        return rendezVousService.consulter(id);
+    }
 
     @PostMapping("/{id}/sanction/pay")
     public ResponseEntity<Void> payerSanction(@PathVariable Long id) {
@@ -78,15 +94,28 @@ public class TrajetController {
     )
     @GetMapping("/public")
     public ResponseEntity<List<TrajetDto>> getPublicTrajets(
-            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.DestinationIvoirienne depart,
-            @RequestParam(required = false) com.transport.gestiontransport.entity.enums.DestinationIvoirienne arrivee,
-            @RequestParam(required = false) java.time.LocalDate date) {
-        return ResponseEntity.ok(trajetService.searchPublicTrajets(depart, arrivee, date));
+            @RequestParam(required = false) DestinationIvoirienne depart,
+            @RequestParam(required = false) DestinationIvoirienne arrivee,
+            @RequestParam(required = false) LocalDate date,
+            @RequestParam(required = false) TypeDeplacement typeDeplacement) {
+        if (typeDeplacement != null && ((depart != null && !typeDeplacement.accepte(depart))
+                || (arrivee != null && !typeDeplacement.accepte(arrivee)))) {
+            throw new BusinessException("Destination incompatible avec le mode de déplacement.");
+        }
+        return ResponseEntity.ok(trajetService.searchPublicTrajets(depart, arrivee, date).stream()
+                .filter(t -> typeDeplacement == null || (typeDeplacement.accepte(t.villeDepart())
+                        && typeDeplacement.accepte(t.villeArrivee()))).toList());
     }
 
     @GetMapping("/villes")
-    public List<com.transport.gestiontransport.entity.enums.DestinationIvoirienne.Option> getVilles() {
-        return com.transport.gestiontransport.entity.enums.DestinationIvoirienne.options();
+    public List<DestinationIvoirienne.Option> getVilles() {
+        return DestinationIvoirienne.options();
+    }
+
+    @GetMapping("/lieux")
+    @Operation(summary = "Lister les lieux publics du catalogue de rendez-vous")
+    public List<LieuRendezVousDto> getLieux() {
+        return catalogueLieux.lister();
     }
 
     @Operation(
