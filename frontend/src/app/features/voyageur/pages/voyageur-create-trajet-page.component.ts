@@ -1,4 +1,4 @@
-import { LocationDetailsComponent, pointTrajetForm } from '../../../shared/components/location-details.component';
+import { LocationDetailsComponent, lirePointTrajet, pointTrajetForm } from '../../../shared/components/location-details.component';
 import { modeDestination, TypeDeplacement } from '../../../shared/models/geographie.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -74,7 +74,7 @@ const formatDateForInput = (date: Date): string => {
 
       <mat-card class="card-soft panel-gradient">
         <mat-card-content>
-          <form [formGroup]="form" class="grid gap-4 pt-4 md:grid-cols-2" (ngSubmit)="submit()">
+          <form [formGroup]="form" class="grid grid-cols-1 gap-4 pt-4 md:grid-cols-2" (ngSubmit)="submit()">
   <mat-form-field class="md:col-span-2" appearance="outline"><mat-label>Type de déplacement</mat-label>
     <mat-select [formControl]="geographie.controls.typeDeplacement" (selectionChange)="changerMode($event.value)">
       <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
@@ -526,9 +526,9 @@ export class VoyageurCreateTrajetPage {
 
     const payload: import('../../../shared/models/trajet.model').CreateTrajetRequest = {
       geographie: {
-        ...this.geographie.getRawValue(),
-        depart: {...this.geographie.controls.depart.getRawValue(), communePrecision: this.geographie.controls.depart.controls.communePrecision.value || null},
-        arrivee: {...this.geographie.controls.arrivee.getRawValue(), communePrecision: this.geographie.controls.arrivee.controls.communePrecision.value || null},
+        typeDeplacement: this.geographie.controls.typeDeplacement.value,
+        depart: lirePointTrajet(this.geographie.controls.depart),
+        arrivee: lirePointTrajet(this.geographie.controls.arrivee),
       },
       vehiculeId,
       trajetDate,

@@ -116,7 +116,7 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
             Adjamé <span>→</span> Plateau
           </button>
           <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'MARCORY', typeDeplacement: 'DISTRICT_ABIDJAN' })">
-            Plateau <span>→</span> {{ language.t('ui.antwerp') }}
+            Plateau <span>→</span> {{ language.t('ui.marcory') }}
           </button>
         </div>
       </section>

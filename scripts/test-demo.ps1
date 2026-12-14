@@ -1,4 +1,4 @@
-param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
+﻿param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:4200'
 $backend = 'http://localhost:8080'
@@ -84,7 +84,8 @@ Assert ($sanctions.Count -eq 1 -and $sanctions[0].motif -and $sanctions[0].debut
 Write-Output 'CORS, proxy, Swagger, OpenAPI, agences, recherche et sanction OK.'
 
 if (!$Parcours) { return }
-$lieux = Get-Content -Raw -Encoding utf8 (Join-Path $PSScriptRoot '../frontend/src/app/shared/data/lieux-rendez-vous.json') | ConvertFrom-Json
+$lieux = @(Json (Request GET "$base/api/trajets/lieux" 200))
+Assert ($lieux.Count -eq 117) 'Catalogue des lieux ivoiriens incomplet.'
 $pointAbobo = $lieux | Where-Object id -eq 'osm-n1140749261'
 $pointYopougon = $lieux | Where-Object id -eq 'osm-w302522522'
 $libre = $sessions['L10001']

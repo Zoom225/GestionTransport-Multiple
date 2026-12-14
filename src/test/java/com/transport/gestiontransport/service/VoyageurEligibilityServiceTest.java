@@ -6,7 +6,6 @@ import com.transport.gestiontransport.entity.Voyageur;
 import com.transport.gestiontransport.exception.ParticipationException;
 import com.transport.gestiontransport.repository.*;
 import com.transport.gestiontransport.service.impl.VoyageurEligibilityService;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import java.time.*;
 import java.util.Optional;

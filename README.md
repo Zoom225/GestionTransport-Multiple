@@ -55,11 +55,10 @@ sans supprimer la précédente ; arrêter d’abord la démonstration.
 .\demo.ps1 Backup
 ```
 
-Pour une installation manuelle, créer une **nouvelle base vide et isolée** selon les
-conventions du lanceur, puis charger `scripts/schema-cote-ivoire.sql` et
-`scripts/demo-fixture.sql` dans une transaction. Préférer `demo.ps1 Prepare`, qui
-transmet les mots de passe via stdin. Le schéma conserve neuf tables, treize clés
-étrangères, les index et les types `numeric(19,2)`.
+`demo.ps1 Prepare` charge `scripts/schema-cote-ivoire.sql`, le catalogue des lieux
+et `scripts/demo-fixture.sql` dans la même transaction, sur une base vide et isolée.
+Le lanceur transmet les mots de passe via stdin. Le schéma comprend neuf tables,
+treize clés étrangères, les index et les types `numeric(19,2)`.
 
 Ne charger ces scripts sur aucune base contenant des données métier ou un historique EUR.
 Le schéma historique `scripts/schema-transport.sql`, les migrations appliquées et la
@@ -112,8 +111,18 @@ Sur un premier poste uniquement : `npm.cmd --prefix frontend ci`.
 Développement Angular : `npm.cmd --prefix frontend start` ; le proxy `/api` cible le port 8080.
 Pour lancer le backend hors du lanceur, fournir `DB_URL`, `DB_USER`, `DB_PASSWORD`
 pour la **nouvelle base ivoirienne** et `JWT_SECRET`, puis `.\mvnw.cmd spring-boot:run`.
-Chaque terminal possède son environnement ; un fichier `.env` Compose ne configure
-pas automatiquement Maven. Aucun secret réel ne doit être publié.
+La valeur de `DB_URL` utilise le port **5545** et le nom de base affiché par
+`.\demo.ps1 Status`. Pour IntelliJ, fournir ces variables à la configuration
+locale du lanceur Maven `TransportMultiple` ou démarrer l’IDE avec cet environnement.
+L’image Docker reçoit les mêmes variables à son démarrage.
+
+[La configuration principale](src/main/resources/application.properties) regroupe
+les paramètres communs. Le [profil de production](src/main/resources/application-production.properties)
+rend l’origine CORS obligatoire, configure les en-têtes du proxy et désactive les fixtures.
+La [configuration des tests](src/test/resources/application.properties) sélectionne
+H2 en mémoire. Les tests PostgreSQL opt-in fournissent leur propre datasource isolée.
+Le compose belge historique reste disponible sous le profil `historique-belgique`.
+[Décisions de configuration et résultats des tests](docs/refactoring-clean-code.md).
 
 ## Image Docker
 
@@ -143,6 +152,8 @@ Docker Desktop est indisponible sur le poste.
 
 - 40 destinations avec codes stables et libellés accentués, exposées par
   `/api/trajets/villes`. Les sélecteurs distinguent Abidjan et communes des autres destinations.
+- 117 lieux publics sourcés, exposés par `/api/trajets/lieux`. Les lieux affectés
+  à un trajet restent accessibles via le rendez-vous protégé. [Catalogue et sources](docs/catalogue-lieux-reels-cote-ivoire.md).
 - Monnaie technique **XOF**, affichage **FCFA**, sans décimales inutiles.
   Tarif fictif : **2 500 FCFA par passager**, **10 000 FCFA pour quatre places**.
   Ces paramètres académiques ne constituent pas des tarifs commerciaux vérifiés.

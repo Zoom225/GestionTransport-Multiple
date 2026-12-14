@@ -51,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/agences/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/vehicules/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/voyageurs/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/trajets/public", "/api/trajets/villes").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/trajets/public", "/api/trajets/villes", "/api/trajets/lieux").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/trajets").hasAnyRole("VOYAGEUR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/trajets/*/sanction/pay").hasRole("VOYAGEUR")

@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { VilleOption } from '../models/trajet.model';
 import { LieuReel, lieuVerifie, lieuxDe, rechercherLieux } from '../models/lieux-rendez-vous';
+import { CatalogueLieuxService } from '../../core/api/catalogue-lieux.service';
+import { PointTrajet } from '../models/geographie.model';
 
 const texte = Validators.pattern(/^[^<>\x00-\x1f\x7f]*$/);
 export function pointTrajetForm() {
@@ -25,6 +27,11 @@ export function pointTrajetForm() {
       validators: [Validators.maxLength(500), texte],
     }),
   });
+}
+
+export function lirePointTrajet(formulaire: ReturnType<typeof pointTrajetForm>): PointTrajet {
+  const point = formulaire.getRawValue();
+  return { ...point, communePrecision: point.communePrecision || null };
 }
 
 @Component({
@@ -75,7 +82,7 @@ export function pointTrajetForm() {
           </mat-select>
         </mat-form-field>
       }
-      @if (personnalise || (group.controls.lieu.value && !selection()) || (destination && !lieux().length && destination !== 'ABIDJAN')) {
+      @if (personnalise || (group.controls.lieu.value && !selection()) || (destination && catalogue.indisponible())) {
         <mat-form-field appearance="outline">
           <mat-label>Quartier, secteur ou village</mat-label>
           <input matInput formControlName="zone" maxlength="120" />
@@ -85,7 +92,7 @@ export function pointTrajetForm() {
         <mat-form-field appearance="outline">
           <mat-label>{{ title === 'Départ' ? 'Lieu exact de départ' : 'Lieu exact d’arrivée' }}</mat-label>
           <input matInput formControlName="lieu" maxlength="200" />
-          <mat-hint>Saisie personnalisée</mat-hint>
+          <mat-hint>{{ catalogue.indisponible() ? 'Catalogue indisponible · saisie personnalisée' : 'Saisie personnalisée' }}</mat-hint>
           <mat-error>Indiquez un lieu identifiable, 200 caractères maximum.</mat-error>
         </mat-form-field>
         @if (lieux().length) {
@@ -118,6 +125,8 @@ export function pointTrajetForm() {
           <p class="help">Lieu du catalogue · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
         }
         <button mat-button type="button" (click)="basculer(true)">Saisir un lieu personnalisé</button>
+      } @else if (destination && (destination !== 'ABIDJAN' || group.controls.communePrecision.value)) {
+        <p class="help" role="status">Chargement des lieux…</p>
       }
       @if (!personnalise && !selection() && erreurLieu()) {
         <p class="erreur" role="alert">Indiquez un lieu identifiable pour ce point.</p>
@@ -132,6 +141,7 @@ export function pointTrajetForm() {
   `,
 })
 export class LocationDetailsComponent implements OnChanges {
+  readonly catalogue = inject(CatalogueLieuxService);
   @Input({ required: true }) group!: ReturnType<typeof pointTrajetForm>;
   @Input() title = 'Départ';
   @Input() destination = '';
@@ -145,11 +155,12 @@ export class LocationDetailsComponent implements OnChanges {
     if (changes['destination'] || changes['group']) {
       this.recherche = null;
       this.personnalise = false;
+      if (this.destination) this.catalogue.charger();
     }
   }
 
   lieux(): readonly LieuReel[] {
-    return lieuxDe(this.destination, this.group.controls.communePrecision.value);
+    return lieuxDe(this.catalogue.lieux(), this.destination, this.group.controls.communePrecision.value);
   }
 
   zones(): string[] {
@@ -161,7 +172,7 @@ export class LocationDetailsComponent implements OnChanges {
   }
 
   selection(): LieuReel | undefined {
-    return lieuVerifie(this.destination, this.group.getRawValue());
+    return lieuVerifie(this.catalogue.lieux(), this.destination, this.group.getRawValue());
   }
 
   erreurLieu(): boolean {

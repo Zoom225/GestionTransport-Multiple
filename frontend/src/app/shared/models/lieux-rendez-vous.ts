@@ -1,4 +1,3 @@
-import catalogue from '../data/lieux-rendez-vous.json';
 import { PointTrajet } from './geographie.model';
 
 export interface LieuReel {
@@ -16,11 +15,11 @@ export interface LieuReel {
   verifieLe: string;
 }
 
-export const lieuxRendezVous: readonly LieuReel[] = catalogue;
-
-export function lieuxDe(destination: string, commune?: string | null): readonly LieuReel[] {
+export function lieuxDe(
+  catalogue: readonly LieuReel[], destination: string, commune?: string | null,
+): readonly LieuReel[] {
   const code = destination === 'ABIDJAN' ? commune : destination;
-  return lieuxRendezVous.filter((lieu) => lieu.destination === code);
+  return catalogue.filter((lieu) => lieu.destination === code);
 }
 
 function normaliser(texte: string): string {
@@ -39,14 +38,18 @@ export function rechercherLieux(
   });
 }
 
-export function lieuVerifie(destination: string, point?: PointTrajet | null): LieuReel | undefined {
+export function lieuVerifie(
+  catalogue: readonly LieuReel[], destination: string, point?: PointTrajet | null,
+): LieuReel | undefined {
   if (!point?.lieu) return undefined;
-  return lieuxDe(destination, point.communePrecision).find(
+  return lieuxDe(catalogue, destination, point.communePrecision).find(
     (lieu) => lieu.zone === point.zone && lieu.nom === point.lieu,
   );
 }
 
-export function carteDuLieu(destination: string, point: PointTrajet | null): string | undefined {
-  const source = lieuVerifie(destination, point)?.source;
+export function carteDuLieu(
+  catalogue: readonly LieuReel[], destination: string, point: PointTrajet | null,
+): string | undefined {
+  const source = lieuVerifie(catalogue, destination, point)?.source;
   return source?.startsWith('https://www.openstreetmap.org/') ? source : undefined;
 }
