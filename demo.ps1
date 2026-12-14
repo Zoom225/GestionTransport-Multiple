@@ -12,7 +12,7 @@ $root = $PSScriptRoot
 $local = Join-Path $root '.local-validation/ci-demo'
 $stateFile = Join-Path $local 'database.txt'
 $secretFile = Join-Path $local 'identifiants.clixml'
-$composeFile = Join-Path $root 'compose.demo.yml'
+$composeFile = Join-Path $root 'docker-compose.yml'
 $dbUser = 'transport_demo'
 $baseUrl = 'http://localhost:4200'
 $backendUrl = 'http://localhost:8080'
@@ -95,18 +95,26 @@ function New-Database([string]$Container) {
 }
 
 function New-DemoFixture([string]$Container) {
+    $java = Get-Java
+    Build-App $java
     $database = New-Database $Container
-    Invoke-Docker cp (Join-Path $root 'scripts/schema-cote-ivoire.sql') "${Container}:/tmp/tfe-schema.sql" | Out-Null
-    Invoke-Docker cp (Join-Path $root 'scripts/demo-fixture.sql') "${Container}:/tmp/tfe-fixture.sql" | Out-Null
-    Invoke-Docker cp (Join-Path $root 'src/main/resources/geographie/lieux-rendez-vous.json') "${Container}:/tmp/tfe-lieux.json" | Out-Null
-    # Transmission sur stdin, sans arguments contenant les mots de passe.
-    @(
-        '\set demo_admin ' + (Get-Secret 'Admin')
-        '\set demo_voyageur ' + (Get-Secret 'Voyageur')
-        '\i /tmp/tfe-schema.sql'
-        '\i /tmp/tfe-fixture.sql'
-    ) | docker exec -i $Container psql -X -q -U $dbUser -d $database -v ON_ERROR_STOP=1 --single-transaction -f - | Out-Null
-    if ($LASTEXITCODE) { throw 'Installation de la fixture échouée.' }
+    Get-Content -Raw -Encoding UTF8 (Join-Path $root 'scripts/schema-cote-ivoire.sql') |
+        docker exec -i $Container psql -Xq -U $dbUser -d $database -v ON_ERROR_STOP=1 --single-transaction -f - | Out-Null
+    if ($LASTEXITCODE) { throw 'Installation du schéma échouée.' }
+    $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
+    $env:DB_USER = $dbUser
+    $env:JWT_SECRET = Get-Secret 'Jwt'
+    $env:DEMO_ADMIN_PASSWORD = Get-Secret 'Admin'
+    $env:DEMO_VOYAGEUR_PASSWORD = Get-Secret 'Voyageur'
+    $env:APP_SCHEDULING_ENABLED = 'false'
+    try {
+        Invoke-Tool $java @('-Xmx512m','-jar',(Join-Path $local 'gestiontransport.jar'),
+            '--spring.profiles.active=demo-fixture','--spring.main.web-application-type=none') 'Initialisation JPA échouée.' | Out-Null
+    } finally {
+        foreach ($key in @('DB_URL','DB_USER','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','APP_SCHEDULING_ENABLED')) {
+            [Environment]::SetEnvironmentVariable($key,$oldEnvironment[$key],'Process')
+        }
+    }
     Assert-Schema $Container $database
     Set-ActiveDatabase $database
     Write-Host "Jeu de démonstration préparé dans $database."
@@ -226,7 +234,6 @@ function Start-App {
     $container = Start-Database
     if (!(Test-Path $stateFile)) { New-DemoFixture $container }
     $database = Get-ActiveDatabase
-    Assert-Schema $container $database
     if (!(Get-ManagedProcess backend)) {
         Build-App $java
         $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
@@ -254,8 +261,8 @@ function Start-App {
     }
     Wait-Http "$baseUrl/api/trajets/public" frontend
     Show-Links
-    $future = Invoke-Sql $container $database "SELECT count(*) FROM trajets WHERE date_debut>now() AT TIME ZONE 'Africa/Abidjan' AND type_trajet='PUBLIC' AND statut='PLANIFIE'"
-    if ([int]$future -eq 0) { Write-Warning 'Plus de trajet public à venir. Arrêter la démo, puis lancer Reset.' }
+    $future = @(Invoke-RestMethod "$backendUrl/api/trajets/public")
+    if ($future.Count -eq 0) { Write-Warning 'Plus de trajet public à venir. Arrêter la démo, puis lancer Reset.' }
 }
 
 function Build-Frontend {
@@ -338,8 +345,9 @@ if ($BackupFile) { $BackupFile = (Resolve-Path -LiteralPath $BackupFile).Path }
 New-Item -ItemType Directory -Force $local | Out-Null
 Push-Location $root
 $lock = $null
-$environmentKeys = @('TFE_POSTGRES_PASSWORD','JAVA_HOME','DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET',
-    'SPRING_PROFILES_ACTIVE','DEMO_DATA_ENABLED','APP_SCHEDULING_ENABLED','RESERVATION_PAYMENT_TTL')
+$environmentKeys = @('DB_PASSWORD','JAVA_HOME','DB_URL','DB_USER','JWT_SECRET',
+    'SPRING_PROFILES_ACTIVE','DEMO_DATA_ENABLED','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD',
+    'APP_SCHEDULING_ENABLED','RESERVATION_PAYMENT_TTL')
 $oldEnvironment = @{}
 foreach ($key in $environmentKeys) { $oldEnvironment[$key] = [Environment]::GetEnvironmentVariable($key,'Process') }
 try {
@@ -353,7 +361,7 @@ try {
         $newSecrets | Export-Clixml -LiteralPath $secretFile
     }
     $secrets = Import-Clixml -LiteralPath $secretFile
-    $env:TFE_POSTGRES_PASSWORD = Get-Secret 'Postgres'
+    $env:DB_PASSWORD = Get-Secret 'Postgres'
     switch ($Action) {
         Prepare {
             $container = Start-Database

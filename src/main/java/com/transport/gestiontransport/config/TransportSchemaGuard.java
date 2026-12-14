@@ -4,6 +4,8 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.autoconfigure.orm.jpa.EntityManagerFactoryDependsOnPostProcessor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -19,8 +21,27 @@ public class TransportSchemaGuard {
     }
 
     @Bean
-    InitializingBean transportSchemaPreflight(DataSource dataSource) {
-        return () -> verify(dataSource);
+    InitializingBean transportSchemaPreflight(DataSource dataSource, Environment environment) {
+        return () -> {
+            if (environment.acceptsProfiles(Profiles.of("dev-schema"))) {
+                if (environment.acceptsProfiles(Profiles.of("production"))) {
+                    throw new IllegalStateException("Le profil dev-schema est incompatible avec production.");
+                }
+                verifyDevelopmentDatabase(dataSource);
+            }
+            verify(dataSource);
+        };
+    }
+
+    static void verifyDevelopmentDatabase(DataSource dataSource) throws Exception {
+        try (Connection connection = dataSource.getConnection()) {
+            String database = connection.getCatalog();
+            if (!connection.getMetaData().getDatabaseProductName().equalsIgnoreCase("PostgreSQL")
+                    || database == null || !database.matches("gestiontransport_ci_dev(?:_[a-z0-9_]+)?")) {
+                throw new IllegalStateException(
+                        "dev-schema exige une base PostgreSQL gestiontransport_ci_dev ou une copie suffixée.");
+            }
+        }
     }
 
     static void verify(DataSource dataSource) throws Exception {

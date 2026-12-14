@@ -25,46 +25,75 @@ PR [#117](https://github.com/Zoom225/GestionTransport-Multiple/pull/117).
 Le [journal](docs/refactoring-cote-ivoire.md) distingue les preuves et limites.
 La release stable `v1.0.0-tfe` décrit l’ancienne version et reste intacte.
 
-## Démonstration isolée sous Windows
+## Démarrage quotidien
 
-Prérequis : Docker Desktop avec moteur Linux opérationnel, Java 21 dans `JAVA_HOME`,
-Node.js 24 et npm. Depuis la racine du dépôt, dans PowerShell :
+Prérequis Windows : Docker Desktop en mode Linux, Java 21 (JAVA_HOME) et Node.js 24.
+Maven est fourni par le Wrapper. Dans IntelliJ, ouvrir le projet depuis pom.xml
+et utiliser le SDK 21.
+
+Depuis la racine, copier .env.example en .env si le fichier n’existe pas.
+Renseigner DB_PASSWORD avec le mot de passe PostgreSQL du poste et JWT_SECRET
+avec une clé Base64 encodant au moins 32 octets aléatoires. En conserver une copie
+dans le gestionnaire de mots de passe. Compose lit .env et Spring Boot l’importe
+explicitement au format Properties. Utiliser des lignes CLE=valeur sans guillemets.
+Les variables de processus et DB_URL permettent de choisir une autre connexion.
 
 ```powershell
-docker info
+docker compose up -d
+docker compose ps
+.\mvnw.cmd spring-boot:run
+```
+
+PostgreSQL écoute sur 127.0.0.1:5545, avec l’utilisateur transport_demo et
+la base gestiontransport_ci. Une installation neuve doit préparer cette base
+une fois selon le [guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
+IntelliJ peut lancer GestionTransportApplication.java depuis la flèche verte.
+Le répertoire de travail est la racine, pour que Spring Boot trouve .env.
+
+Dans un deuxième terminal :
+
+```powershell
+cd frontend
+npm ci
+npm start
+```
+
+Exécuter npm ci à la première installation ou lorsque le verrou change.
+L’application est accessible sur [localhost:4200](http://localhost:4200) et Swagger
+sur [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html).
+
+Les voyageurs de démonstration sont G1001, S10001, L10001 et F10002.
+Les administrateurs sont admin@transport.com et admin.lyon@transport.com.
+Utiliser les mots de passe privés fournis lors de l’initialisation, distincts des
+identifiants PostgreSQL. Les paiements et remboursements sont simulés.
+
+Arrêter Angular et Maven avec Ctrl+C dans leurs terminaux, ou arrêter le backend
+dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter PostgreSQL.
+
+## Démonstration et sauvegardes
+
+demo.ps1 reste disponible pour préparer ou restaurer une copie isolée
+transport_demo_ci_<suffixe>, sauvegarder avec pg_dump, et exécuter les parcours guidés.
+Prepare et Reset installent le schéma PostgreSQL, puis le profil demo-fixture
+initialise les scénarios via JPA et BCrypt. Les identifiants générés restent dans
+.local-validation/ci-demo. Pour la démo guidée, les ports HTTP doivent être libres.
+
+```powershell
 .\demo.ps1 Prepare
 .\demo.ps1 Start
 .\demo.ps1 Test -Parcours
-.\demo.ps1 Open -Identifiants
-```
-
-Ouvrir `http://localhost:4200`. Les mots de passe fictifs sont générés localement.
-Quatre profils voyageurs sont disponibles (GLOBAL, AGENCE, LIBRE, LIBRE suspendu),
-ainsi que deux administrateurs (GLOBAL et AGENCE).
-
-Le lanceur utilise le projet Compose **gestiontransport-ci**, son propre volume,
-le port PostgreSQL **5545** et une nouvelle base `transport_demo_ci_<12 caractères hexadécimaux>`.
-L’état et les secrets restent dans `.local-validation/ci-demo`, ignoré par Git.
-L’ancienne démonstration et la base métier sont conservées. `Prepare` réutilise la base
-active valide, ou en crée une si nécessaire. `Reset` crée une nouvelle base dédiée
-sans supprimer la précédente ; arrêter d’abord la démonstration.
-
-```powershell
 .\demo.ps1 Status
-.\demo.ps1 Stop
-.\demo.ps1 Backup
 ```
 
-`demo.ps1 Prepare` charge `scripts/schema-cote-ivoire.sql`, le catalogue des lieux
-et `scripts/demo-fixture.sql` dans la même transaction, sur une base vide et isolée.
-Le lanceur transmet les mots de passe via stdin. Le schéma comprend neuf tables,
-treize clés étrangères, les index et les types `numeric(19,2)`.
-
-Ne charger ces scripts sur aucune base contenant des données métier ou un historique EUR.
-Le schéma historique `scripts/schema-transport.sql`, les migrations appliquées et la
-fixture belge archivée dans `scripts/historique/` sont conservés.
+Le Compose belge est [archivé](docs/archives/compose.historique-belgique.yml) pour la
+restauration de cet environnement avec son volume externe et ses propres identifiants.
+Les migrations historiques restent dans scripts/migrations.
 
 ## Compilation et tests
+
+La [configuration PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md)
+décrit le lancement direct IntelliJ, les variables de connexion et le profil
+`dev-schema` pour expérimenter la génération JPA sur une base isolée.
 
 Compilation générale séquentielle (adaptée au poste de 8 Go de RAM) :
 
@@ -107,22 +136,7 @@ npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run build
 ```
 
-Sur un premier poste uniquement : `npm.cmd --prefix frontend ci`.
-Développement Angular : `npm.cmd --prefix frontend start` ; le proxy `/api` cible le port 8080.
-Pour lancer le backend hors du lanceur, fournir `DB_URL`, `DB_USER`, `DB_PASSWORD`
-pour la **nouvelle base ivoirienne** et `JWT_SECRET`, puis `.\mvnw.cmd spring-boot:run`.
-La valeur de `DB_URL` utilise le port **5545** et le nom de base affiché par
-`.\demo.ps1 Status`. Pour IntelliJ, fournir ces variables à la configuration
-locale du lanceur Maven `TransportMultiple` ou démarrer l’IDE avec cet environnement.
-L’image Docker reçoit les mêmes variables à son démarrage.
-
-[La configuration principale](src/main/resources/application.properties) regroupe
-les paramètres communs. Le [profil de production](src/main/resources/application-production.properties)
-rend l’origine CORS obligatoire, configure les en-têtes du proxy et désactive les fixtures.
-La [configuration des tests](src/test/resources/application.properties) sélectionne
-H2 en mémoire. Les tests PostgreSQL opt-in fournissent leur propre datasource isolée.
-Le compose belge historique reste disponible sous le profil `historique-belgique`.
-[Décisions de configuration et résultats des tests](docs/refactoring-clean-code.md).
+Les configurations principale, production et test sont détaillées dans le guide PostgreSQL.
 
 ## Image Docker
 

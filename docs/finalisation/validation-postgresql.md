@@ -2,7 +2,7 @@
 
 ## Installation ivoirienne neuve — Issue #116
 
-Utiliser `demo.ps1 Prepare` : projet Compose `gestiontransport-ci`, port 5545, base neuve `transport_demo_ci_<suffixe>`, schéma `scripts/schema-cote-ivoire.sql` et fixture `scripts/demo-fixture.sql`. Le DDL refuse une base non isolée ou non vide. Neuf tables, treize clés étrangères et les types numeric sont conservés. Le commentaire de base identifie XOF et Africa/Abidjan ; il n’ajoute aucune table. La configuration métier n’est jamais appliquée à un historique EUR. [Migration, retour arrière et preuves actuelles](../refactoring-cote-ivoire.md).
+Utiliser `demo.ps1 Prepare` : projet Compose `gestiontransport-ci`, port 5545, base neuve `transport_demo_ci_<suffixe>`, schéma `scripts/schema-cote-ivoire.sql` et initialisation JPA par le profil `demo-fixture`. Le DDL refuse une base non isolée ou non vide. Neuf tables, treize clés étrangères et les types numeric sont conservés. Le commentaire de base identifie XOF et Africa/Abidjan ; il n’ajoute aucune table. La configuration métier n’est jamais appliquée à un historique EUR. [Migration, retour arrière et preuves actuelles](../refactoring-cote-ivoire.md).
 
 ## Preuves historiques de restauration (contexte antérieur)
 

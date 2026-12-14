@@ -103,16 +103,19 @@ jobs:
           echo "DEMO_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
           echo "DEMO_VOYAGEUR_PASSWORD=$voyageur_password" >> "$GITHUB_ENV"
           echo "JWT_SECRET=$jwt_secret" >> "$GITHUB_ENV"
-          export TFE_POSTGRES_PASSWORD="$(openssl rand -hex 24)"
-          docker compose -f compose.demo.yml config --quiet
-          docker exec "$container" psql -X -U transport -d postgres -v ON_ERROR_STOP=1 -c 'CREATE ROLE transport_demo LOGIN SUPERUSER'
-          docker exec "$container" createdb -U transport_demo "$database"
-          docker cp src/main/resources/geographie/lieux-rendez-vous.json "$container:/tmp/tfe-lieux.json"
-          {
-            printf '\\set demo_admin %s\n' "$admin_password"
-            printf '\\set demo_voyageur %s\n' "$voyageur_password"
-            cat scripts/schema-cote-ivoire.sql scripts/demo-fixture.sql
-          } | docker exec -i "$container" psql -Xq -U transport_demo -d "$database" -v ON_ERROR_STOP=1 -1 -f -
+          docker compose config --quiet
+          docker exec "$container" psql -X -U transport -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE transport_demo LOGIN PASSWORD 'transport_ci_only'"
+          docker exec "$container" createdb -U transport -O transport_demo "$database"
+          docker exec -i "$container" psql -Xq -U transport_demo -d "$database" -v ON_ERROR_STOP=1 -1 -f - < scripts/schema-cote-ivoire.sql
+          for tentative in 1 2; do
+            DB_URL="jdbc:postgresql://localhost:5432/$database" DB_USER=transport_demo \
+              JWT_SECRET="$jwt_secret" DEMO_ADMIN_PASSWORD="$admin_password" DEMO_VOYAGEUR_PASSWORD="$voyageur_password" \
+              java -jar target/gestiontransport-multiple-0.0.1-SNAPSHOT.jar \
+                --spring.profiles.active=demo-fixture --spring.main.web-application-type=none
+            test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM agences')" = 5
+            test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM voyageurs')" = 6
+            test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM trajets')" = 12
+          done
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.table_constraints WHERE constraint_schema='public' AND constraint_type='FOREIGN KEY'")" = 13
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM paiements WHERE montant=2500.00")" = 11
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM trajets WHERE type_deplacement IS NULL OR depart_lieu IS NULL OR arrivee_lieu IS NULL")" = 0
@@ -126,6 +129,7 @@ jobs:
       - name: Démarrer la démonstration ivoirienne isolée
         env:
           DB_URL: jdbc:postgresql://localhost:5432/transport_demo_ci_000000000001
+          DB_USER: transport_demo
         run: |
           java -Duser.timezone=Africa/Abidjan -jar target/gestiontransport-multiple-0.0.1-SNAPSHOT.jar > /tmp/transport-ci.log 2>&1 &
           node scripts/serve-demo.cjs > /tmp/transport-proxy.log 2>&1 &
