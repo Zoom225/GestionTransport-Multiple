@@ -122,6 +122,7 @@ rend l’origine CORS obligatoire, configure les en-têtes du proxy et désactiv
 La [configuration des tests](src/test/resources/application.properties) sélectionne
 H2 en mémoire. Les tests PostgreSQL opt-in fournissent leur propre datasource isolée.
 Le compose belge historique reste disponible sous le profil `historique-belgique`.
+[Décisions de configuration et résultats des tests](docs/refactoring-clean-code.md).
 
 ## Image Docker
 

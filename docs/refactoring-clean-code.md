@@ -32,7 +32,7 @@ Le formulaire de création et l’éditeur partagent la conversion du point sais
 
 Les étapes s’exécutent séquentiellement, avec le processus de démonstration géré par le lanceur. La configuration secondaire H2 est exercée par les tests Spring Boot, les vérifications PostgreSQL par `scripts/test-all.ps1 -NoIdeConfig` et les parcours réels par le jeu ivoirien isolé.
 
-Les validations ciblées comptent **31 tests backend** et **39 tests Angular** réussis. Elles couvrent notamment le chargement du catalogue, le profil de production, la vérification CORS, les formulaires, les réservations et les paiements. Les résultats des suites et des parcours sont rattachés au commit de la [pull request](https://github.com/Zoom225/GestionTransport-Multiple/pulls?q=is%3Apr+head%3Arefactor%2Fclean-code-pro-max).
+Les validations ciblées comptent **31 tests backend** et **39 tests Angular** réussis. La compilation générale Windows valide **297 tests backend**, PostgreSQL isolé compris, et **113 tests Angular**. La CI valide également les six profils, quatre parcours de création géographiques, la modification, les autorisations, le paiement et le remboursement, ainsi que l’image Docker. [Validation du candidat a88bfed](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/49182075490).
 
 ```powershell
 .\compile-all.ps1
