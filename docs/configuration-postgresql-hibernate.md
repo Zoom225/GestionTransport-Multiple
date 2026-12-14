@@ -21,11 +21,17 @@ crée son schéma exclusivement dans H2 en mémoire.
 
 ## IntelliJ
 
-Le lanceur Java **GestionTransport CI - Backend Java 21 (8080)** et la configuration
-Spring Boot **GestionTransportApplication** du poste ont été alignés sur la base
-ivoirienne active. Leurs paramètres et secrets personnels restent ignorés par Git.
-Sélectionner le lanceur ivoirien puis cliquer sur la flèche verte. Le serveur
-PostgreSQL doit être démarré et le port HTTP libre.
+Le lanceur **GestionTransport CI - Backend Java 21 JAR (8080)** du poste utilise
+le JAR Spring Boot autonome, qui embarque les dépendances nécessaires. Le module
+Java personnel actuellement importé dans l’IDE ne fournit pas le classpath Maven
+complet. La configuration Spring Boot **GestionTransportApplication** a également
+été alignée sur la base ivoirienne active et nécessite un import Maven complet
+pour lancer directement les classes.
+
+Les paramètres et secrets personnels restent ignorés par Git. Compiler avec
+`.\mvnw.cmd package` après une modification, sélectionner le lanceur JAR puis
+cliquer sur la flèche verte. Le serveur PostgreSQL doit être démarré et le port
+HTTP libre. Le lanceur Maven partagé constitue aussi une entrée directe depuis l’IDE.
 
 Sur un autre poste, définir `DB_PASSWORD` et `JWT_SECRET` dans les variables
 d’environnement de la configuration IntelliJ. Renseigner `DB_URL` si la base
