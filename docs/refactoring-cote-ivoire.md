@@ -36,7 +36,7 @@ présentée comme localité, sans prétention de classification administrative e
 `scripts/schema-cote-ivoire.sql` est destiné à une nouvelle base vide uniquement et
 refuse les autres noms ou les tables préexistantes. Il conserve neuf tables, treize
 clés étrangères et les index. Le commentaire de base identifie XOF/Africa/Abidjan.
-`scripts/demo-fixture.sql` est chargé dans la transaction du lanceur, à partir de dates
+La fixture SQL historique `scripts/historique/demo-fixture-cote-ivoire.sql` construisait les scénarios avec des dates
 relatives ivoiriennes et de mots de passe temporaires transmis sur stdin.
 
 Le schéma historique `scripts/schema-transport.sql`, les migrations appliquées et la
