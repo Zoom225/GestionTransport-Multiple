@@ -53,3 +53,16 @@ Le [référentiel RM01 à RM30 et ses preuves](validation-metier.md) relie chaqu
 | AA11 | Documentation et démonstration | AUD-01, TRA-01 et rapports de preuve des PR. |
 
 Pour actualiser la matrice, consigner le résultat d’abord dans l’issue et dans la PR du chantier. Publier ensuite une mise à jour groupée de la matrice et du journal depuis `develop`, après vérification des SHA et des statuts de CI.
+
+## Localisation Côte d’Ivoire — Issue #116 / PR #117
+
+| Exigence | Implémentation | Preuve |
+| --- | --- | --- |
+| Destinations et nature | DestinationIvoirienne, API /trajets/villes, sélecteurs | Tests catalogue et PostgreSQL |
+| XOF et remboursements | TransportLocalisation, TrajetService, services réservation/paiement | Tests unitaires et test-demo.ps1 -Parcours |
+| Africa/Abidjan et minuit | TimeConfig, DateTimeProvider, IvoireDatePipe, instantIvoirien | TransportLocalisationTest, test pipe, navigateur en heure belge |
+| Démonstration isolée | schema-cote-ivoire.sql, DemoFixtureInitializer, demo.ps1 | Neuf tables, treize FK, scénarios CI |
+| Sécurité et concurrence | Contrôles et verrouillages du candidat #115 préservés | Suite backend complète PostgreSQL incluse |
+| UI, langues et images | Thème ivoirien, FR/EN, quatre SVG originaux | Build, tests, captures navigateur |
+
+Les résultats réellement obtenus, SHA, limites et liens CI sont consignés dans [le journal unique](../refactoring-cote-ivoire.md). Les lignes datées précédentes sont des preuves historiques, pas des validations de ce refactoring.

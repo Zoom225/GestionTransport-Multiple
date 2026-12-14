@@ -1,6 +1,7 @@
 package com.transport.gestiontransport.config;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -33,6 +34,7 @@ public class SecurityConfig {
     };
 
     @Bean
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
@@ -51,7 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/agences/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/vehicules/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/voyageurs/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/trajets/public", "/api/trajets/villes").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/trajets/public", "/api/trajets/villes", "/api/trajets/lieux").permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/trajets").hasAnyRole("VOYAGEUR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/trajets/*/sanction/pay").hasRole("VOYAGEUR")

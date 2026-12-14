@@ -17,6 +17,9 @@ export class TrajetsApiService {
   getById(id: number): Observable<TrajetResponse> {
     return this.http.get<TrajetResponse>(apiUrl(`/trajets/${id}`));
   }
+  getRendezVous(id: number): Observable<import('../../shared/models/geographie.model').RendezVousTrajet> {
+    return this.http.get<import('../../shared/models/geographie.model').RendezVousTrajet>(apiUrl(`/trajets/${id}/rendez-vous`));
+  }
 
   getPublic(recherche: RechercheTrajet = {}): Observable<TrajetResponse[]> {
     const params = Object.fromEntries(Object.entries(recherche).filter(([, valeur]) => !!valeur));
@@ -25,10 +28,6 @@ export class TrajetsApiService {
 
   getVilles(): Observable<VilleOption[]> {
     return this.villes$ ??= this.http.get<VilleOption[]>(apiUrl('/trajets/villes')).pipe(shareReplay(1));
-  }
-
-  getByAgence(agenceId: number): Observable<TrajetResponse[]> {
-    return this.http.get<TrajetResponse[]>(apiUrl(`/trajets/agence/${agenceId}`));
   }
 
   getByOrganisateur(organisateurId: number): Observable<TrajetResponse[]> {

@@ -21,7 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,7 +71,7 @@ class PaiementServiceTest {
         passager.setId(2L);
 
         // Correction : Utiliser uniquement dateDebut et dateFin
-        LocalDateTime trajetStart = LocalDate.now().plusDays(25).atTime(15, 0);
+        LocalDateTime trajetStart = LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(25).atTime(15, 0);
         trajet = Trajet.builder()
                 .vehicule(vehicule)
                 .chauffeur(organisateur)
@@ -81,8 +80,8 @@ class PaiementServiceTest {
                 .typeTrajet(TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.PLANIFIE)
                 .nbPassagersActuels(1)
-                .prixTotal(new BigDecimal("100.00"))
-                .prixParPassager(new BigDecimal("25.00"))
+                .prixTotal(new BigDecimal("10000.00"))
+                .prixParPassager(new BigDecimal("2500.00"))
                 .build();
         trajet.setId(10L);
 
@@ -91,7 +90,7 @@ class PaiementServiceTest {
         reservation.setId(1L);
 
         paiement = Paiement.builder()
-                .reservation(reservation).montant(new BigDecimal("25.00")).statut(StatutPaiement.EN_ATTENTE).build();
+                .reservation(reservation).montant(new BigDecimal("2500.00")).statut(StatutPaiement.EN_ATTENTE).build();
         paiement.setId(1L);
 
         reservation.setPaiement(paiement);
@@ -109,7 +108,7 @@ class PaiementServiceTest {
             Paiement result = paiementService.pay(1L, 2L);
 
             assertThat(result.getStatut()).isEqualTo(StatutPaiement.PAYE);
-            assertThat(result.getMontant()).isEqualByComparingTo("25.00");
+            assertThat(result.getMontant()).isEqualByComparingTo("2500.00");
             verify(reservationService).confirm(1L);
         }
 
@@ -120,7 +119,7 @@ class PaiementServiceTest {
             when(reservationService.preparePaiement(1L, 2L)).thenThrow(new BusinessException("solde impayé"));
             assertThatThrownBy(() -> paiementService.pay(1L, 2L)).isInstanceOf(BusinessException.class);
             assertThat(passager.getSolde()).isEqualByComparingTo("15.00");
-            assertThat(paiement.getMontant()).isEqualByComparingTo("25.00");
+            assertThat(paiement.getMontant()).isEqualByComparingTo("2500.00");
             verifyNoInteractions(voyageurRepository, paiementRepository);
         }
 

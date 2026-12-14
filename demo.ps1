@@ -9,19 +9,27 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$local = Join-Path $root '.local-validation/tfe-demo'
+$local = Join-Path $root '.local-validation/ci-demo'
 $stateFile = Join-Path $local 'database.txt'
 $secretFile = Join-Path $local 'identifiants.clixml'
-$composeFile = Join-Path $root 'compose.demo.yml'
+$composeFile = Join-Path $root 'docker-compose.yml'
 $dbUser = 'transport_demo'
 $baseUrl = 'http://localhost:4200'
 $backendUrl = 'http://localhost:8080'
 $services = [ordered]@{ backend = 8080; frontend = 4200 }
 
-function Invoke-Docker {
-    & docker @args
-    if ($LASTEXITCODE) { throw 'Commande Docker échouée.' }
+function Invoke-Tool([string]$Executable, [string[]]$Arguments, [string]$Failure) {
+    # Les outils natifs peuvent écrire leur progression sur stderr.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & $Executable @Arguments
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $previousPreference }
+    if ($code -ne 0) { throw $Failure }
 }
+
+function Invoke-Docker { Invoke-Tool 'docker' $args 'Commande Docker échouée.' }
 
 function Invoke-Compose { Invoke-Docker compose --project-directory $root -f $composeFile @args }
 
@@ -35,7 +43,7 @@ function New-Secret {
 function Get-Secret([string]$Key) { [Net.NetworkCredential]::new('', $secrets[$Key]).Password }
 
 function Assert-DemoDatabase([string]$Database) {
-    if ($Database -cnotmatch '^transport_demo_tfe_[0-9a-f]{12}$') { throw 'Nom de base TFE invalide.' }
+    if ($Database -cnotmatch '^transport_demo_ci_[0-9a-f]{12}$') { throw 'Nom de base TFE invalide.' }
 }
 
 function Get-ActiveDatabase {
@@ -58,7 +66,7 @@ function Start-Database {
     $container = Invoke-Compose ps -q postgres
     if ($container -notmatch '^[a-f0-9]{12,64}$') { throw 'Conteneur PostgreSQL TFE indisponible.' }
     $labels = Invoke-Docker inspect --format '{{json .Config.Labels}}' $container | ConvertFrom-Json
-    if ($labels.'be.gestiontransport.environment' -ne 'tfe-demo') { throw 'Conteneur PostgreSQL TFE non reconnu.' }
+    if ($labels.'be.gestiontransport.environment' -ne 'ci-demo') { throw 'Conteneur PostgreSQL TFE non reconnu.' }
     $container
 }
 
@@ -81,23 +89,32 @@ SELECT
 }
 
 function New-Database([string]$Container) {
-    $database = 'transport_demo_tfe_' + [guid]::NewGuid().ToString('N').Substring(0,12)
+    $database = 'transport_demo_ci_' + [guid]::NewGuid().ToString('N').Substring(0,12)
     Invoke-Docker exec $Container createdb -U $dbUser $database | Out-Null
     $database
 }
 
 function New-DemoFixture([string]$Container) {
+    $java = Get-Java
+    Build-App $java
     $database = New-Database $Container
-    Invoke-Docker cp (Join-Path $root 'scripts/schema-transport.sql') "${Container}:/tmp/tfe-schema.sql" | Out-Null
-    Invoke-Docker cp (Join-Path $root 'scripts/demo-fixture.sql') "${Container}:/tmp/tfe-fixture.sql" | Out-Null
-    # Transmission sur stdin, sans arguments contenant les mots de passe.
-    @(
-        '\set demo_admin ' + (Get-Secret 'Admin')
-        '\set demo_voyageur ' + (Get-Secret 'Voyageur')
-        '\i /tmp/tfe-schema.sql'
-        '\i /tmp/tfe-fixture.sql'
-    ) | docker exec -i $Container psql -X -q -U $dbUser -d $database -v ON_ERROR_STOP=1 --single-transaction -f - | Out-Null
-    if ($LASTEXITCODE) { throw 'Installation de la fixture échouée.' }
+    Get-Content -Raw -Encoding UTF8 (Join-Path $root 'scripts/schema-cote-ivoire.sql') |
+        docker exec -i $Container psql -Xq -U $dbUser -d $database -v ON_ERROR_STOP=1 --single-transaction -f - | Out-Null
+    if ($LASTEXITCODE) { throw 'Installation du schéma échouée.' }
+    $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
+    $env:DB_USER = $dbUser
+    $env:JWT_SECRET = Get-Secret 'Jwt'
+    $env:DEMO_ADMIN_PASSWORD = Get-Secret 'Admin'
+    $env:DEMO_VOYAGEUR_PASSWORD = Get-Secret 'Voyageur'
+    $env:APP_SCHEDULING_ENABLED = 'false'
+    try {
+        Invoke-Tool $java @('-Xmx512m','-jar',(Join-Path $local 'gestiontransport.jar'),
+            '--spring.profiles.active=demo-fixture','--spring.main.web-application-type=none') 'Initialisation JPA échouée.' | Out-Null
+    } finally {
+        foreach ($key in @('DB_URL','DB_USER','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','APP_SCHEDULING_ENABLED')) {
+            [Environment]::SetEnvironmentVariable($key,$oldEnvironment[$key],'Process')
+        }
+    }
     Assert-Schema $Container $database
     Set-ActiveDatabase $database
     Write-Host "Jeu de démonstration préparé dans $database."
@@ -149,7 +166,7 @@ function Start-Server([string]$Service, [string]$Executable, [string]$Arguments,
 function Wait-Http([string]$Url, [string]$Service) {
     $deadline = (Get-Date).AddSeconds(300)
     do {
-        if (!(Get-ManagedProcess $Service)) { throw "$service arrêté. Consulter .local-validation/tfe-demo." }
+        if (!(Get-ManagedProcess $Service)) { throw "$service arrêté. Consulter .local-validation/ci-demo." }
         try {
             $response = Invoke-WebRequest -UseBasicParsing -Uri $Url -TimeoutSec 5
             if ($response.StatusCode -eq 200) { return }
@@ -160,9 +177,16 @@ function Wait-Http([string]$Url, [string]$Service) {
 
 function Get-Java {
     $java = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/java.exe' } else { (Get-Command java.exe).Source }
-    try { $ErrorActionPreference = 'Continue'; $version = (& $java -version 2>&1 | Select-Object -First 1).ToString() }
+    try {
+        $ErrorActionPreference = 'Continue'
+        $versionLines = @(& $java -version 2>&1 | ForEach-Object { [string]$_ })
+        $javaExitCode = $LASTEXITCODE
+    }
     finally { $ErrorActionPreference = 'Stop' }
-    if ($version -notmatch 'version "21\.') { throw 'Configurer JAVA_HOME vers le JDK 21.' }
+    # JAVA_TOOL_OPTIONS peut preceder la version : analyser la vraie ligne du JDK.
+    if ($javaExitCode -ne 0 -or !($versionLines -match '^(java|openjdk) version "21\.')) {
+        throw 'Configurer JAVA_HOME vers le JDK 21.'
+    }
     $java
 }
 
@@ -174,8 +198,7 @@ function Build-App([string]$Java) {
     $inputHash = ((Get-FileHash -LiteralPath $sources.FullName).Hash -join '')
     $demoArchive = Join-Path $local 'gestiontransport.jar'
     if (!(Test-Path $demoArchive) -or !(Test-Path $buildStamp) -or (Get-Content -Raw $buildStamp) -ne $inputHash) {
-        & .\mvnw.cmd -B -ntp '-DskipTests' package
-        if ($LASTEXITCODE) { throw 'Assemblage Maven échoué.' }
+        Invoke-Tool '.\mvnw.cmd' @('-B','-ntp','-DskipTests','package') 'Assemblage Maven échoué.'
         Copy-Item -LiteralPath $archive -Destination $demoArchive -Force
         [IO.File]::WriteAllText($buildStamp, $inputHash)
     }
@@ -186,11 +209,16 @@ function Install-Frontend {
     $stamp = Join-Path $local 'frontend-lock.txt'
     if (!(Test-Path frontend/node_modules/@angular/cli/bin/ng.js) -or
         !(Test-Path $stamp) -or (Get-Content -Raw $stamp) -ne $lockHash) {
+        & node.exe (Join-Path $root 'scripts/verifier-dependances-frontend.cjs') | Out-Null
+        if ($LASTEXITCODE -gt 1) { throw 'Verification du verrou frontend impossible.' }
+        if ($LASTEXITCODE -eq 0) {
+            [IO.File]::WriteAllText($stamp, $lockHash)
+            return
+        }
         Push-Location frontend
         try {
             # L'installation utilise le lockfile. L'audit reste un contrôle séparé.
-            & npm.cmd ci --prefer-offline --no-audit --no-fund
-            if ($LASTEXITCODE) { throw 'Installation npm échouée.' }
+            Invoke-Tool 'npm.cmd' @('ci','--prefer-offline','--no-audit','--no-fund') 'Installation npm échouée.'
         }
         finally { Pop-Location }
         [IO.File]::WriteAllText($stamp, $lockHash)
@@ -206,10 +234,9 @@ function Start-App {
     $container = Start-Database
     if (!(Test-Path $stateFile)) { New-DemoFixture $container }
     $database = Get-ActiveDatabase
-    Assert-Schema $container $database
     if (!(Get-ManagedProcess backend)) {
         Build-App $java
-        $env:DB_URL = "jdbc:postgresql://127.0.0.1:5544/$database"
+        $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
         $env:DB_USER = $dbUser
         $env:DB_PASSWORD = Get-Secret 'Postgres'
         $env:JWT_SECRET = Get-Secret 'Jwt'
@@ -217,7 +244,7 @@ function Start-App {
         $env:DEMO_DATA_ENABLED = 'false'
         $env:APP_SCHEDULING_ENABLED = 'false'
         $env:RESERVATION_PAYMENT_TTL = 'PT30M'
-        $arguments = '-Xmx512m -Duser.timezone=Europe/Brussels -jar "' + (Join-Path $local 'gestiontransport.jar') + '" --server.address=127.0.0.1 --server.port=8080'
+        $arguments = '-Xmx512m -Duser.timezone=Africa/Abidjan -jar "' + (Join-Path $local 'gestiontransport.jar') + '" --server.address=127.0.0.1 --server.port=8080'
         try { Start-Server backend $java $arguments $root }
         finally {
             foreach ($key in @('DB_PASSWORD','JWT_SECRET')) {
@@ -234,8 +261,8 @@ function Start-App {
     }
     Wait-Http "$baseUrl/api/trajets/public" frontend
     Show-Links
-    $future = Invoke-Sql $container $database "SELECT count(*) FROM trajets WHERE date_debut>now() AT TIME ZONE 'Europe/Brussels' AND type_trajet='PUBLIC' AND statut='PLANIFIE'"
-    if ([int]$future -eq 0) { Write-Warning 'Plus de trajet public à venir. Arrêter la démo, puis lancer Reset.' }
+    $future = @(Invoke-RestMethod "$backendUrl/api/trajets/public")
+    if ($future.Count -eq 0) { Write-Warning 'Plus de trajet public à venir. Arrêter la démo, puis lancer Reset.' }
 }
 
 function Build-Frontend {
@@ -253,8 +280,7 @@ function Build-Frontend {
     try {
         $env:TRANSPORT_API_BASE_URL = $null
         $env:VERCEL_ENV = $null
-        & npm.cmd run build
-        if ($LASTEXITCODE) { throw 'Compilation Angular échouée.' }
+        Invoke-Tool 'npm.cmd' @('run','build') 'Compilation Angular échouée.'
     } finally {
         $env:TRANSPORT_API_BASE_URL = $previousApi
         $env:VERCEL_ENV = $previousVercel
@@ -319,8 +345,9 @@ if ($BackupFile) { $BackupFile = (Resolve-Path -LiteralPath $BackupFile).Path }
 New-Item -ItemType Directory -Force $local | Out-Null
 Push-Location $root
 $lock = $null
-$environmentKeys = @('TFE_POSTGRES_PASSWORD','JAVA_HOME','DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET',
-    'SPRING_PROFILES_ACTIVE','DEMO_DATA_ENABLED','APP_SCHEDULING_ENABLED','RESERVATION_PAYMENT_TTL')
+$environmentKeys = @('DB_PASSWORD','JAVA_HOME','DB_URL','DB_USER','JWT_SECRET',
+    'SPRING_PROFILES_ACTIVE','DEMO_DATA_ENABLED','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD',
+    'APP_SCHEDULING_ENABLED','RESERVATION_PAYMENT_TTL')
 $oldEnvironment = @{}
 foreach ($key in $environmentKeys) { $oldEnvironment[$key] = [Environment]::GetEnvironmentVariable($key,'Process') }
 try {
@@ -334,7 +361,7 @@ try {
         $newSecrets | Export-Clixml -LiteralPath $secretFile
     }
     $secrets = Import-Clixml -LiteralPath $secretFile
-    $env:TFE_POSTGRES_PASSWORD = Get-Secret 'Postgres'
+    $env:DB_PASSWORD = Get-Secret 'Postgres'
     switch ($Action) {
         Prepare {
             $container = Start-Database

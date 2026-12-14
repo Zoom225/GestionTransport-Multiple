@@ -1,3 +1,5 @@
+-- HISTORIQUE BELGE : ne pas utiliser pour la démonstration ivoirienne.
+-- La nouvelle démonstration utilise demo.ps1 Prepare avec le profil Spring demo-fixture sur une base neuve.
 -- A appliquer uniquement a une copie fraiche de la base locale historique.
 -- Les mots de passe et les montants de l'historique ne sont pas modifies.
 BEGIN;

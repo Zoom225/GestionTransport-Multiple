@@ -1,5 +1,7 @@
 # Diagrammes de GestionTransport-Multiple
 
+Version active Côte d’Ivoire : XOF, Africa/Abidjan, 40 destinations ; neuf tables et treize clés étrangères conservées. Les durées sont des créneaux de gestion simulés. [Décisions et preuves](../refactoring-cote-ivoire.md).
+
 Référence fonctionnelle `d74caeb` intégrée par la PR #37. Les associations représentées sont issues des entités sous `src/main/java/com/transport/gestiontransport/entity/`. Les associations facultatives de données historiques sont indiquées.
 
 ## Cas d’utilisation

@@ -32,18 +32,18 @@ class AnnulationTrajetTest {
     Trajet trajet;
 
     @BeforeEach void preparer() {
-        organisateur = Voyageur.builder().solde(new BigDecimal("100.00")).build(); organisateur.setId(1L);
+        organisateur = Voyageur.builder().solde(new BigDecimal("10000.00")).build(); organisateur.setId(1L);
         chauffeur = Voyageur.builder().solde(new BigDecimal("0.00")).build(); chauffeur.setId(2L);
         client = Voyageur.builder().solde(new BigDecimal("0.00")).build(); client.setId(3L);
         trajet = Trajet.builder().organisateur(organisateur).chauffeur(chauffeur)
-                .dateDebut(LocalDateTime.now().plusHours(2)).statut(StatutTrajet.PLANIFIE)
-                .nbPassagersActuels(0).sanctionIncompletImputeeLe(LocalDateTime.now().minusHours(1)).build();
+                .dateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(2)).statut(StatutTrajet.PLANIFIE)
+                .nbPassagersActuels(0).sanctionIncompletImputeeLe(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1)).build();
         trajet.setId(10L);
         when(trajets.findById(10L)).thenReturn(Optional.of(trajet));
     }
     Reservation reservation(long id, StatutReservation statut, StatutPaiement statutPaiement) {
         Reservation r = Reservation.builder().trajet(trajet).voyageur(client).statut(statut)
-                .paiement(Paiement.builder().montant(new BigDecimal("25.00")).statut(statutPaiement).build()).build();
+                .paiement(Paiement.builder().montant(new BigDecimal("2500.00")).statut(statutPaiement).build()).build();
         r.setId(id); when(reservations.findById(id)).thenReturn(Optional.of(r));
         return r;
     }
@@ -54,7 +54,7 @@ class AnnulationTrajetTest {
         assertThat(trajet.getStatut()).isEqualTo(StatutTrajet.ANNULE);
         assertThat(trajet.getDateAnnulation()).isNotNull();
         assertThat(trajet.getAnnuleParVoyageurId()).isEqualTo(auteur);
-        assertThat(organisateur.getSolde()).isEqualByComparingTo("100.00");
+        assertThat(organisateur.getSolde()).isEqualByComparingTo("10000.00");
         assertThat(trajet.getSanctionIncompletImputeeLe()).isNotNull();
         verifyNoInteractions(voyageurs);
     }
@@ -64,7 +64,7 @@ class AnnulationTrajetTest {
     }
     @ParameterizedTest @ValueSource(longs={0,-1})
     void refuseAuDepartOuApresMemeSansReservation(long secondes) {
-        trajet.setDateDebut(LocalDateTime.now().plusSeconds(secondes));
+        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusSeconds(secondes));
         assertThatThrownBy(() -> service.cancelTrajet(10L, 2L)).isInstanceOf(BusinessException.class).hasMessageContaining("départ");
         verify(trajets, never()).save(any());
     }
@@ -79,7 +79,7 @@ class AnnulationTrajetTest {
         assertThat(attente.getStatut()).isEqualTo(StatutReservation.ANNULEE);
         assertThat(attente.getPaiement().getStatut()).isEqualTo(StatutPaiement.ANNULE);
         assertThat(trajet.getNbPassagersActuels()).isZero();
-        assertThat(organisateur.getSolde()).isEqualByComparingTo("100.00");
+        assertThat(organisateur.getSolde()).isEqualByComparingTo("10000.00");
         verifyNoInteractions(voyageurs);
     }
     @Test void clientPeutAnnulerSaReservationAvantDepart() {

@@ -29,13 +29,13 @@ class PenaliteOrganisateurTest {
     Trajet trajet;
 
     @BeforeEach void preparer() {
-        organisateur = Voyageur.builder().solde(new BigDecimal("25.00")).build();
+        organisateur = Voyageur.builder().solde(new BigDecimal("2500.00")).build();
         organisateur.setId(1L);
         chauffeur = Voyageur.builder().solde(new BigDecimal("0.00")).build();
         chauffeur.setId(2L);
         trajet = Trajet.builder().organisateur(organisateur).chauffeur(chauffeur)
                 .typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE)
-                .dateDebut(LocalDateTime.now().plusHours(12)).nbPassagersActuels(2).build();
+                .dateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12)).nbPassagersActuels(2).build();
         trajet.setId(10L);
         when(trajets.findById(10L)).thenReturn(Optional.of(trajet));
         lenient().when(voyageurs.findByIdForUpdate(1L)).thenReturn(Optional.of(organisateur));
@@ -44,7 +44,7 @@ class PenaliteOrganisateurTest {
     @Test void factureCentEurosAOrganisateurSansEffacerDetteExistanteNiDebiterChauffeur() {
         service.imputerSanctionTrajetPriveIncomplet(10L);
         service.imputerSanctionTrajetPriveIncomplet(10L);
-        assertThat(organisateur.getSolde()).isEqualByComparingTo("125.00");
+        assertThat(organisateur.getSolde()).isEqualByComparingTo("12500.00");
         assertThat(chauffeur.getSolde()).isZero();
         assertThat(trajet.getSanctionIncompletImputeeLe()).isNotNull();
         verify(voyageurs, times(1)).save(organisateur);
@@ -58,7 +58,7 @@ class PenaliteOrganisateurTest {
         Restriction restriction = capture.getValue();
         assertThat(restriction.getVoyageur()).isSameAs(organisateur);
         assertThat(restriction.getTrajetOrigine()).isSameAs(trajet);
-        assertThat(restriction.getMontantSanction()).isEqualByComparingTo("100.00");
+        assertThat(restriction.getMontantSanction()).isEqualByComparingTo("10000.00");
         assertThat(java.time.Duration.between(restriction.getDebutSuspension(), restriction.getFinSuspension()))
                 .isEqualTo(java.time.Duration.ofHours(168));
         assertThat(restriction.getSourceEvenement()).isEqualTo("trajet-prive-incomplet:10");
@@ -76,18 +76,18 @@ class PenaliteOrganisateurTest {
         service.imputerSanctionTrajetPriveIncomplet(10L);
         service.payerSanction(10L, organisateur.getId());
         service.payerSanction(10L, organisateur.getId());
-        assertThat(organisateur.getSolde()).isEqualByComparingTo("25.00");
+        assertThat(organisateur.getSolde()).isEqualByComparingTo("2500.00");
         assertThat(chauffeur.getSolde()).isZero();
         assertThat(trajet.getSanctionIncompletPayeeLe()).isNotNull();
         service.imputerSanctionTrajetPriveIncomplet(10L);
-        assertThat(organisateur.getSolde()).isEqualByComparingTo("25.00");
+        assertThat(organisateur.getSolde()).isEqualByComparingTo("2500.00");
     }
 
     @Test void chauffeurNePeutPasPayerLaPenaliteDUnAutreVoyageur() {
         service.imputerSanctionTrajetPriveIncomplet(10L);
         assertThatThrownBy(() -> service.payerSanction(10L, chauffeur.getId()))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
-        assertThat(organisateur.getSolde()).isEqualByComparingTo("125.00");
+        assertThat(organisateur.getSolde()).isEqualByComparingTo("12500.00");
     }
 
     @Test void neFactureNiTrajetCompletNiPublicNiAnnuleNiTropTotNiPasseNiPublicationConsentante() {
@@ -100,11 +100,11 @@ class PenaliteOrganisateurTest {
         trajet.setStatut(StatutTrajet.ANNULE);
         service.imputerSanctionTrajetPriveIncomplet(10L);
         trajet.setStatut(StatutTrajet.PLANIFIE);
-        trajet.setDateDebut(LocalDateTime.now().plusHours(25));
+        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(25));
         service.imputerSanctionTrajetPriveIncomplet(10L);
-        trajet.setDateDebut(LocalDateTime.now().minusHours(1));
+        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1));
         service.imputerSanctionTrajetPriveIncomplet(10L);
-        trajet.setDateDebut(LocalDateTime.now().plusHours(12));
+        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12));
         trajet.setPublicationAutomatiqueAutorisee(true);
         service.imputerSanctionTrajetPriveIncomplet(10L);
         verifyNoInteractions(voyageurs);

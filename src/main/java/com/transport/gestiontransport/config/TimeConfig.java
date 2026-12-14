@@ -7,5 +7,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class TimeConfig {
     @Bean
-    public Clock transportClock() { return Clock.systemUTC(); }
+    public org.springframework.data.auditing.DateTimeProvider transportDateTimeProvider(Clock clock) {
+        return () -> java.util.Optional.of(java.time.LocalDateTime.now(clock));
+    }
+    @Bean
+    public Clock transportClock() { return Clock.system(TransportLocalisation.ZONE); }
 }

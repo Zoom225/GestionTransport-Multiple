@@ -1,15 +1,10 @@
 package com.transport.gestiontransport.service.impl;
 
-import com.transport.gestiontransport.entity.Voyageur;
-import com.transport.gestiontransport.entity.Trajet;
 import com.transport.gestiontransport.entity.Paiement;
 import com.transport.gestiontransport.entity.Reservation;
 import com.transport.gestiontransport.entity.enums.StatutPaiement;
-import com.transport.gestiontransport.entity.enums.StatutReservation;
 import com.transport.gestiontransport.exception.BusinessException;
 import com.transport.gestiontransport.exception.ResourceNotFoundException;
-import com.transport.gestiontransport.repository.TrajetRepository;
-import com.transport.gestiontransport.repository.VoyageurRepository;
 import com.transport.gestiontransport.repository.PaiementRepository;
 import com.transport.gestiontransport.service.PaiementService;
 import com.transport.gestiontransport.service.ReservationService;
@@ -18,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -35,7 +29,7 @@ public class PaiementServiceImpl implements PaiementService {
      * <p>
      * Principe « Premier payé, premier servi » :
      * <ul>
-     *   <li>1. Le voyageur titulaire règle son billet (25 €). L'éligibilité et la disponibilité de place sont vérifiées via {@code preparePaiement}.</li>
+     *   <li>1. Le voyageur titulaire règle son billet (2 500 FCFA). L'éligibilité et la disponibilité de place sont vérifiées via {@code preparePaiement}.</li>
      *   <li>2. Le statut du paiement passe à {@code PAYE} avec horodatage immédiat.</li>
      *   <li>3. La réservation est confirmée (statut {@code CONFIRMEE}) via {@code confirm}, ce qui attribue définitivement la place à bord.</li>
      *   <li>4. Message clair affiché au voyageur : « Paiement validé : votre réservation est confirmée. »</li>
@@ -51,7 +45,7 @@ public class PaiementServiceImpl implements PaiementService {
         Reservation reservation = reservationService.preparePaiement(reservationId, voyageurId);
         Paiement paiement = reservation.getPaiement();
         paiement.setStatut(StatutPaiement.PAYE);
-        paiement.setDatePaiement(LocalDateTime.now());
+        paiement.setDatePaiement(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         paiementRepository.save(paiement);
         reservationService.confirm(reservationId);
         return paiement;

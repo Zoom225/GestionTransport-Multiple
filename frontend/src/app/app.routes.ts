@@ -6,7 +6,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./features/home/pages/landing.page').then((m) => m.LandingPage),
-    title: () => `GestionTransport - ${inject(LanguageService).t('nav.home')}`
+    title: () => `GestionTransport-Multiple - ${inject(LanguageService).t('nav.home')}`
   },
   {
     path: 'voyageur',

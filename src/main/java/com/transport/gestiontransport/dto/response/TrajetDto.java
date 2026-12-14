@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 public record TrajetDto(
-        Long id,
+Long id,
         Long vehiculeId,
         String vehiculeNom,
         String agenceNom,
@@ -23,21 +23,52 @@ public record TrajetDto(
         Integer nbPassagersActuels,
         BigDecimal prixParPassager,
         LocalDateTime dateConversionPublic,
-        com.transport.gestiontransport.entity.enums.VilleBelge villeDepart,
-        com.transport.gestiontransport.entity.enums.VilleBelge villeArrivee,
+        com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart,
+        com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee,
         Long agenceId,
         Long chauffeurId,
         String chauffeurNom,
         LocalDateTime sanctionImputeeLe,
-        LocalDateTime sanctionPayeeLe
+        LocalDateTime sanctionPayeeLe,
+        GeographieResume geographie
 ) {
+    public TrajetDto(Long id,
+        Long vehiculeId,
+        String vehiculeNom,
+        String agenceNom,
+        Long organisateurId,
+        String organisateurNom,
+        LocalDate date,
+        LocalTime heureDebut,
+        LocalTime heureFin,
+        TypeTrajet typeTrajet,
+        StatutTrajet statut,
+        Integer nbPassagersActuels,
+        BigDecimal prixParPassager,
+        LocalDateTime dateConversionPublic,
+        com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart,
+        com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee,
+        Long agenceId,
+        Long chauffeurId,
+        String chauffeurNom,
+        LocalDateTime sanctionImputeeLe,
+        LocalDateTime sanctionPayeeLe) {
+        this(id, vehiculeId, vehiculeNom, agenceNom, organisateurId, organisateurNom, date, heureDebut, heureFin, typeTrajet, statut, nbPassagersActuels, prixParPassager, dateConversionPublic, villeDepart, villeArrivee, agenceId, chauffeurId, chauffeurNom, sanctionImputeeLe, sanctionPayeeLe, null);
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty
+    public String villeDepartLibelle() { return villeDepart == null ? null : villeDepart.getLibelle(); }
+
+    @com.fasterxml.jackson.annotation.JsonProperty
+    public String villeArriveeLibelle() { return villeArrivee == null ? null : villeArrivee.getLibelle(); }
+
     // Backward-compatible constructor for historical trips and existing clients.
     public TrajetDto(Long id, Long vehiculeId, String vehiculeNom, String agenceNom,
             Long organisateurId, String organisateurNom, LocalDate date, LocalTime heureDebut,
             LocalTime heureFin, TypeTrajet typeTrajet, StatutTrajet statut, Integer nbPassagersActuels,
             BigDecimal prixParPassager, LocalDateTime dateConversionPublic,
-            com.transport.gestiontransport.entity.enums.VilleBelge villeDepart,
-            com.transport.gestiontransport.entity.enums.VilleBelge villeArrivee, Long agenceId) {
+            com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart,
+            com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee, Long agenceId) {
         this(id, vehiculeId, vehiculeNom, agenceNom, organisateurId, organisateurNom, date, heureDebut,
                 heureFin, typeTrajet, statut, nbPassagersActuels, prixParPassager, dateConversionPublic,
                 villeDepart, villeArrivee, agenceId, organisateurId, organisateurNom, null, null);

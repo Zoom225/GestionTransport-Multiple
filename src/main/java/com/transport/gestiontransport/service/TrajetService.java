@@ -7,26 +7,26 @@ import com.transport.gestiontransport.dto.response.TrajetDto;
 
 import java.util.List;
 import java.math.BigDecimal;
-import com.transport.gestiontransport.entity.enums.VilleBelge;
+import com.transport.gestiontransport.entity.enums.DestinationIvoirienne;
 import java.time.LocalDate;
 
 public interface TrajetService {
     void checkReadAccess(Long trajetId);
 
     int REQUIRED_PASSAGERS_PER_TRAJET = Trajet.MAX_CLIENTS;
-    BigDecimal PRIX_CLIENT_EUROS = new BigDecimal("25.00");
-    BigDecimal PRIX_TRAJET_EUROS = PRIX_CLIENT_EUROS.multiply(BigDecimal.valueOf(REQUIRED_PASSAGERS_PER_TRAJET));
+    BigDecimal PRIX_CLIENT_XOF = com.transport.gestiontransport.config.TransportLocalisation.PRIX_PASSAGER;
+    BigDecimal PRIX_TRAJET_XOF = PRIX_CLIENT_XOF.multiply(BigDecimal.valueOf(REQUIRED_PASSAGERS_PER_TRAJET));
 
     static boolean estQualifiePourCovoiturage(Trajet trajet) {
         return trajet.getChauffeur() != null && trajet.getVilleDepart() != null
                 && trajet.getVilleArrivee() != null && trajet.getVilleDepart() != trajet.getVilleArrivee()
-                && trajet.getPrixParPassager() != null && PRIX_CLIENT_EUROS.compareTo(trajet.getPrixParPassager()) == 0
-                && trajet.getPrixTotal() != null && PRIX_TRAJET_EUROS.compareTo(trajet.getPrixTotal()) == 0;
+                && trajet.getPrixParPassager() != null && PRIX_CLIENT_XOF.compareTo(trajet.getPrixParPassager()) == 0
+                && trajet.getPrixTotal() != null && PRIX_TRAJET_XOF.compareTo(trajet.getPrixTotal()) == 0;
     }
 
     TrajetDto createTrajet(CreateTrajetRequest request, String username);
     TrajetDto createTrajetForAdmin(CreateTrajetRequest request);
-    List<TrajetDto> searchPublicTrajets(VilleBelge depart, VilleBelge arrivee, LocalDate date);
+    List<TrajetDto> searchPublicTrajets(DestinationIvoirienne depart, DestinationIvoirienne arrivee, LocalDate date);
 
     List<TrajetDto> findAllTrajets();
 
@@ -49,7 +49,7 @@ public interface TrajetService {
     void checkAndConvertExpiredPrivateTrajets();
 
     /**
-     * Règle métier : impute la sanction équivalente aux 4 places (100€) au voyageur organisateur.
+     * Règle métier : impute la sanction équivalente aux 4 places (10 000 FCFA) au voyageur organisateur.
      * Le chauffeur affecté n'est jamais débité du seul fait qu'il conduit.
      * lorsqu'un trajet privé arrive à échéance en restant incomplet sans conversion publique autorisée.
      */

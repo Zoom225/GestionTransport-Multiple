@@ -11,6 +11,8 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class ReservationResponse {
+    public String getVilleDepartLibelle() { return villeDepart == null ? null : villeDepart.getLibelle(); }
+    public String getVilleArriveeLibelle() { return villeArrivee == null ? null : villeArrivee.getLibelle(); }
     private Long id;
     private LocalDateTime absenceDeclareeLe;
     private String motifAbsence;
@@ -20,6 +22,6 @@ public class ReservationResponse {
     private String voyageurNom;
     private StatutReservation statut;
     private PaiementResponse paiement;
-    private com.transport.gestiontransport.entity.enums.VilleBelge villeDepart;
-    private com.transport.gestiontransport.entity.enums.VilleBelge villeArrivee;
+    private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart;
+    private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee;
 }

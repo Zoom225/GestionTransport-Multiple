@@ -6,7 +6,6 @@ import com.transport.gestiontransport.entity.Voyageur;
 import com.transport.gestiontransport.exception.ParticipationException;
 import com.transport.gestiontransport.repository.*;
 import com.transport.gestiontransport.service.impl.VoyageurEligibilityService;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import java.time.*;
 import java.util.Optional;
@@ -39,7 +38,7 @@ class VoyageurEligibilityServiceTest {
     @Test void paiementAnticipeNeLevePasLaSuspension() {
         var s = service(0, debut.plusSeconds(3600));
         assertThat(s.statut(1L).finSuspension()).isEqualTo(fin);
-        assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("sanction de 100 € est réglée")
+        assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("sanction de 10 000 FCFA est réglée")
                 .hasMessageContaining("suspension reste toutefois active");
     }
     @Test void suspensionExpireeDetteImpayeeBloque() {
@@ -60,6 +59,6 @@ class VoyageurEligibilityServiceTest {
     @Test void ajoutParTiersNeRevelePasLaDette() {
         var s = service(100, debut);
         assertThatThrownBy(() -> s.verifier(1L, true)).hasMessageContaining("Ce voyageur ne peut pas être ajouté au trajet")
-                .hasMessageNotContaining("100").hasMessageNotContaining("solde");
+                .hasMessageNotContaining("10000").hasMessageNotContaining("solde");
     }
 }

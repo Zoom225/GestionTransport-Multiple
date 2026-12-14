@@ -1,25 +1,25 @@
-name: gestiontransport
+name: gestiontransport-ci
 
 services:
   postgres:
     image: postgres:15
-    container_name: gestiontransport-db
     environment:
-      POSTGRES_DB: transportService
-      POSTGRES_USER: ${DB_USER:-transport}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD dans l'environnement local}
+      TZ: Africa/Abidjan
+      PGTZ: Africa/Abidjan
+      POSTGRES_DB: postgres
+      POSTGRES_USER: transport_demo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD dans .env}
     ports:
-      - "5440:5432"
+      - "127.0.0.1:5545:5432"
     volumes:
-      - transport-db-data:/var/lib/postgresql/data
-    restart: unless-stopped
+      - postgres-demo:/var/lib/postgresql/data
+    labels:
+      be.gestiontransport.environment: ci-demo
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      test: ["CMD-SHELL", "pg_isready -U transport_demo -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
 volumes:
-  transport-db-data:
-    name: ${TRANSPORT_DB_VOLUME:?Renseigner le nom du volume PostgreSQL existant dans .env}
-    external: true
+  postgres-demo:

@@ -50,7 +50,7 @@ describe('VoyageurSessionService', () => {
           email: 'anna@example.com',
           typeVoyageur: 'AGENCE',
           agenceId: 5,
-          agenceNom: 'Transport Bruxelles',
+          agenceNom: 'Transport Plateau',
           solde: 12,
         },
         token: null,

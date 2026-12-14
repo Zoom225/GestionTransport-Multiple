@@ -37,8 +37,8 @@ it('envoie les codes des villes et la date du formulaire de recherche', async ()
         useValue: {
           getVilles: () =>
             of([
-              { code: 'MONS', libelle: 'Mons' },
-              { code: 'BRUXELLES', libelle: 'Bruxelles' },
+              { code: 'YOPOUGON', libelle: 'Yopougon' },
+              { code: 'PLATEAU', libelle: 'Plateau' },
             ]),
         },
       },
@@ -48,17 +48,17 @@ it('envoie les codes des villes et la date du formulaire de recherche', async ()
   const resultat = vi.fn();
   fixture.componentInstance.recherche.subscribe(resultat);
   fixture.componentInstance.form.patchValue({
-    depart: 'MONS',
-    arrivee: 'BRUXELLES',
+    depart: 'YOPOUGON',
+    arrivee: 'PLATEAU',
     date: '2027-01-12',
   });
   fixture.detectChanges();
   fixture.nativeElement
     .querySelector('form')
     .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  expect(resultat).toHaveBeenCalledWith({
-    depart: 'MONS',
-    arrivee: 'BRUXELLES',
+  expect(resultat).toHaveBeenCalledWith({typeDeplacement: 'DISTRICT_ABIDJAN',
+    depart: 'YOPOUGON',
+    arrivee: 'PLATEAU',
     date: '2027-01-12',
   });
 });
@@ -67,21 +67,21 @@ it('bloque une recherche sur la même ville et accepte sa correction ou les filt
   await TestBed.configureTestingModule({
     imports:[TrajetSearchComponent],
     providers:[provideNoopAnimations(), {provide:TrajetsApiService,useValue:{getVilles:()=>of([
-      {code:'MONS',libelle:'Mons'}, {code:'BRUXELLES',libelle:'Bruxelles'}
+      {code:'YOPOUGON',libelle:'Yopougon'}, {code:'PLATEAU',libelle:'Plateau'}
     ])}}],
   }).compileComponents();
   const fixture=TestBed.createComponent(TrajetSearchComponent);
   const component=fixture.componentInstance;
   const emitted=vi.fn();component.recherche.subscribe(emitted);
-  component.form.patchValue({depart:'MONS',arrivee:'MONS'});
+  component.form.patchValue({depart:'YOPOUGON',arrivee:'YOPOUGON'});
   fixture.detectChanges();component.search();
   expect(component.form.hasError('sameCity')).toBe(true);
   expect(emitted).not.toHaveBeenCalled();
   expect(fixture.nativeElement.querySelector('[role=alert]')?.textContent).toContain('deux villes différentes');
-  component.form.controls.arrivee.setValue('BRUXELLES');component.search();
-  expect(emitted).toHaveBeenCalledWith({depart:'MONS',arrivee:'BRUXELLES',date:''});
+  component.form.controls.arrivee.setValue('PLATEAU');component.search();
+  expect(emitted).toHaveBeenCalledWith({typeDeplacement: 'DISTRICT_ABIDJAN',depart:'YOPOUGON',arrivee:'PLATEAU',date:''});
   component.form.patchValue({depart:'',arrivee:''});component.search();
-  expect(emitted).toHaveBeenLastCalledWith({depart:'',arrivee:'',date:''});
+  expect(emitted).toHaveBeenLastCalledWith({typeDeplacement: 'DISTRICT_ABIDJAN',depart:'',arrivee:'',date:''});
 });
 
 const trajet: TrajetResponse = {
@@ -92,8 +92,8 @@ const trajet: TrajetResponse = {
   organisateurId: 2,
   organisateurNom: 'Alice Test',
   chauffeurNom: 'Alice Test',
-  villeDepart: 'MONS',
-  villeArrivee: 'BRUXELLES',
+  villeDepart: 'YOPOUGON',
+  villeArrivee: 'PLATEAU',
   date: '2027-01-12',
   heureDebut: '10:00',
   heureFin: '11:30',
@@ -102,7 +102,7 @@ const trajet: TrajetResponse = {
   nbPassagersActuels: 0,
   placesRestantes: 4,
   placesMaximum: 4,
-  prixParPassager: 25,
+  prixParPassager: 2500,
   dateConversionPublic: null,
 };
 

@@ -41,7 +41,7 @@ public class VoyageurController {
     @GetMapping("/{id}/restrictions")
     public ResponseEntity<List<com.transport.gestiontransport.dto.response.RestrictionResponse>> restrictions(@PathVariable Long id) {
         adminAuthorizationService.checkVoyageurAccess(voyageurService.getById(id));
-        java.time.LocalDate aujourdHui = java.time.LocalDate.now();
+        java.time.LocalDate aujourdHui = java.time.LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE);
         return ResponseEntity.ok(voyageurService.getRestrictions(id).stream().map(r ->
                 new com.transport.gestiontransport.dto.response.RestrictionResponse(r.getId(), r.getMotif(), r.getSourceEvenement(),
                         r.getDateDebut(), r.getDateFin(), r.getDateFin().isAfter(aujourdHui)

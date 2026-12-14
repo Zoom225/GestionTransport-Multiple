@@ -21,7 +21,7 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
     <a class="skip-link" href="#main-content">{{ language.t('ui.skip') }}</a>
     <header class="app-header" (keydown.escape)="menuOuvert.set(false); menuButton.focus()">
       <div class="app-header-inner">
-        <a routerLink="/" class="app-logo" aria-label="TransportMultiple">
+        <a routerLink="/" class="app-logo" aria-label="GestionTransport-Multiple">
           <span class="app-logo-badge" aria-hidden="true"><svg class="ui-icon"><use href="images/ui-icons.svg#car" /></svg></span>
           <span class="app-logo-text">Gestion<wbr />Transport<span class="app-logo-suffix">-Multiple</span></span>
         </a>
@@ -60,6 +60,7 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
             >{{ language.t('ui.searchNav') }}</a
           >
           @if (!voyageurSession.isAuthenticated() && !adminSession.isAuthenticated()) {
+            <a routerLink="/" fragment="destinations" class="nav-link">Destinations</a>
             <a routerLink="/admin/login" class="nav-link">{{ language.t('premium.adminAccess') }}</a>
             <a routerLink="/voyageur" class="nav-btn-outline">{{ navText().voyageur }}</a>
           }
@@ -165,14 +166,14 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
     @if (showJourneyBanner) {
       <section class="journey-banner" [class.journey-banner-compact]="adminSession.isAuthenticated() || router.url.startsWith('/admin/login') || router.url === '/voyageur'" [attr.aria-label]="language.t('design.bannerLabel')">
         <div class="journey-banner-copy">
-          <p class="journey-eyebrow">TransportMultiple</p>
+          <p class="journey-eyebrow">GestionTransport-Multiple</p>
           <p class="journey-banner-title">{{ adminSession.isAuthenticated() ? language.t(adminSession.isGlobalAdmin() ? 'premium.global' : 'premium.local') : language.t('design.bannerTitle') }}</p>
           <p>{{ language.t(adminSession.isAuthenticated() ? 'design.adminSubtitle' : 'design.bannerSubtitle') }}</p>
           <a [routerLink]="adminSession.isAuthenticated() ? '/admin/trajets' : voyageurSession.isAuthenticated() ? '/voyageur/trajets' : '/'"
              [fragment]="!adminSession.isAuthenticated() && !voyageurSession.isAuthenticated() ? 'trajets' : undefined"
              class="journey-action">{{ language.t(adminSession.isAuthenticated() ? 'nav.trajets' : 'transport.search') }} <span aria-hidden="true">→</span></a>
         </div>
-        <img src="images/car-bruxelles-640.webp" width="640" height="360" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+        <img src="images/hero/abidjan-plateau.webp" width="640" height="360" alt="" aria-hidden="true" loading="lazy" decoding="async" />
       </section>
     }
     <main id="main-content" tabindex="-1" class="app-main-shell" [class.admin-workspace]="adminSession.isAuthenticated() && router.url.startsWith('/admin')" [class.traveller-workspace]="router.url.startsWith('/voyageur')">
@@ -195,7 +196,7 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
     <footer class="app-footer">
       <div class="footer-inner">
         <div>
-          <strong>TransportMultiple</strong>
+          <strong>GestionTransport-Multiple</strong>
           <p>{{ language.t('ui.footerTagline') }}</p>
         </div>
         <nav class="footer-links" [attr.aria-label]="language.t('ui.mainNav')">

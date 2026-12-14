@@ -1,4 +1,9 @@
+import { ViewChild } from '@angular/core';
+import { TrajetLocalisationEditorComponent } from '../../../shared/components/trajet-localisation-editor.component';
+import { RendezVousComponent } from '../../../shared/components/rendez-vous.component';
+import { instantIvoirien } from '../../../core/i18n/transport-localisation';
 import { CommonModule } from '@angular/common';
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,7 +26,8 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-voyageur-reservations-page',
   standalone: true,
-  imports: [
+  imports: [TrajetLocalisationEditorComponent, RendezVousComponent,
+    IvoireDatePipe,
     CommonModule,
     ReactiveFormsModule,
     RouterLink,
@@ -144,7 +150,8 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             </div>
           }
 
-          @if (selectedManagedTrajet()) {
+          @if (selectedManagedTrajet(); as trajetSelectionne) {
+            <app-trajet-localisation-editor class="md:col-span-3" [trajet]="trajetSelectionne" />
             <div class="md:col-span-3 rounded-lg border border-slate-200 bg-white p-4">
               <p class="mb-3 text-sm font-semibold text-slate-800">
                 {{ language.t('voyageur.reservations.edit') }} #{{ selectedManagedTrajet()!.id }}
@@ -296,11 +303,16 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 }}</mat-card-title
               >
               <mat-card-subtitle
-                >{{ reservation.villeDepart }} → {{ reservation.villeArrivee }} ·
-                {{ reservation.trajetDateTime }}</mat-card-subtitle
+                >{{ reservation.villeDepartLibelle ?? reservation.villeDepart }} → {{ reservation.villeArriveeLibelle ?? reservation.villeArrivee }} ·
+                {{ reservation.trajetDateTime | ivoireDate: 'dd/MM/yyyy HH:mm' }}</mat-card-subtitle
               >
             </mat-card-header>
             <mat-card-content class="ds-data-list">
+              @if (reservation.statut === 'CONFIRMEE') {
+                <app-rendez-vous [trajetId]="reservation.trajetId"
+                  [villeDepart]="reservation.villeDepart ?? ''" [villeArrivee]="reservation.villeArrivee ?? ''"
+                  [libelleDepart]="reservation.villeDepartLibelle ?? ''" [libelleArrivee]="reservation.villeArriveeLibelle ?? ''" />
+              }
               <div class="ds-data-row">
                 <span class="ds-data-key">{{
                   language.t('voyageur.reservations.passager')
@@ -335,7 +347,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 <span class="ds-data-key">{{
                   language.t('voyageur.reservations.amount')
                 }}</span><span class="ds-data-value"
-                  >{{ reservation.paiement?.montant ?? 0 }} €</span
+                  >{{ reservation.paiement?.montant ?? 0 | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span
                 >
               </div>
             </mat-card-content>
@@ -517,7 +529,10 @@ export class VoyageurReservationsPage {
     });
   }
 
+  @ViewChild(TrajetLocalisationEditorComponent) localisationEditor?: TrajetLocalisationEditorComponent;
   updateManagedTrajet(): void {
+    const modification = this.localisationEditor?.modification();
+    if (this.localisationEditor?.actif() && !modification) return;
     const selectedTrajet = this.selectedManagedTrajet();
     const requesterId = this.voyageurId();
     if (
@@ -535,6 +550,7 @@ export class VoyageurReservationsPage {
 
     this.trajetsApi
       .update(selectedTrajet.id, {
+        ...modification,
         vehiculeId: selectedTrajet.vehiculeId,
         organisateurId: requesterId,
         date: this.managedTrajetForm.controls.date.getRawValue(),
@@ -586,7 +602,7 @@ export class VoyageurReservationsPage {
     const id = this.voyageurId();
     return !!trajet && !!id && (trajet.organisateurId === id || trajet.chauffeurId === id)
       && trajet.statut !== 'ANNULE'
-      && new Date(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
+      && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
 
   cancelDeleteManagedTrajet(): void {

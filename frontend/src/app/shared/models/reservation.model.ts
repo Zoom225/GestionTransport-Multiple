@@ -19,6 +19,8 @@ export interface PaiementResponse {
 }
 
 export interface ReservationResponse {
+  villeDepartLibelle?: string | null;
+  villeArriveeLibelle?: string | null;
   absenceDeclareeLe?: string | null;
   motifAbsence?: string | null;
   villeDepart?: string | null;

@@ -57,7 +57,7 @@ INSERT INTO trajets (id, created_at, updated_at, date_debut, date_fin, ville_dep
 SELECT p.id, localtimestamp-interval '4 days', localtimestamp,
        d.depart, d.depart+interval '90 minutes', p.origine, p.destination, p.chauffeur,
        p.organisateur, p.vehicule, p.type, p.statut, p.places, 25.00, 100.00,
-       CASE WHEN p.id=8 THEN localtimestamp-interval '1 day' END
+       CASE WHEN p.id=8 THEN d.depart-interval '12 hours' END
 FROM (VALUES
     (1, 1, '10:00', 'MONS', 'BRUXELLES', 1, 1, 1, 'PUBLIC', 'PLANIFIE', 0),
     (2, 3, '14:00', 'BRUXELLES', 'NAMUR', 2, 2, 2, 'PUBLIC', 'PLANIFIE', 1),
@@ -95,8 +95,12 @@ FROM nouvelles;
 
 INSERT INTO restrictions (voyageur_id, trajet_origine_id, date_debut, date_fin,
     debut_suspension, fin_suspension, motif, montant_sanction, source_evenement)
-VALUES (4, 8, current_date-1, current_date+6, current_timestamp-interval '24 hours',
-    current_timestamp+interval '144 hours', 'Trajet privé incomplet', 100.00, 'demo:tfe:trajet-incomplet');
+SELECT voyageur_organisateur_id, id, debut::date, (debut+interval '168 hours')::date,
+    debut, debut+interval '168 hours', 'Trajet privé incomplet', 100.00, 'demo:tfe:trajet-incomplet'
+FROM (
+    SELECT t.*, t.sanction_incomplet_imputee_le AT TIME ZONE 'Europe/Brussels' AS debut
+    FROM trajets t WHERE t.id=8
+) origine;
 
 SELECT setval(pg_get_serial_sequence('agences', 'id'), (SELECT max(id) FROM agences));
 SELECT setval(pg_get_serial_sequence('voyageurs', 'id'), (SELECT max(id) FROM voyageurs));

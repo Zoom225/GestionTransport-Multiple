@@ -1,5 +1,7 @@
 # Modèle de covoiturage — issues #2 et #3
 
+Version active Côte d’Ivoire : XOF, Africa/Abidjan, 40 destinations ; neuf tables et treize clés étrangères conservées. Les durées sont des créneaux de gestion simulés. [Décisions et preuves](../refactoring-cote-ivoire.md).
+
 Le chantier `refactor/issue-3-schema-transport` réutilise les neuf entités métier
 existantes. Les mappings Transport ont été validés sur copie puis appliqués à
 `transportService` le 29 novembre 2026.
@@ -22,12 +24,15 @@ classDiagram
     }
     class Trajet {
         Long id
-        VilleBelge depart
-        VilleBelge destination
+        DestinationIvoirienne depart
+        DestinationIvoirienne destination
         LocalDateTime dateDebut
         LocalDateTime dateFin
         int maximumClientsQuatre
-        Double prixParPassager
+        BigDecimal prixParPassager
+        TypeDeplacement typeDeplacement
+        PointTrajet pointDepart
+        PointTrajet pointArrivee
         TypeTrajet type
         boolean publicationAutomatiqueAutorisee
     }
@@ -36,6 +41,13 @@ classDiagram
         LocalDateTime createdAt
         StatutReservation statut
     }
+    class PointTrajet {
+        DestinationIvoirienne communePrecision
+        String zone
+        String lieu
+        String instructions
+    }
+    Trajet "1" *-- "0..2" PointTrajet : valeurs_embarquees
     class Paiement {
         Decimal montant
         Instant datePaiement
@@ -63,15 +75,18 @@ classDiagram
 ```
 
 Le diagramme exprime le modèle logique, pas des noms de champs à dupliquer.
+`PointTrajet` est une valeur JPA embarquée dans `trajets`, sans table ni clé étrangère
+supplémentaire. L’issue #120 ajoute neuf colonnes facultatives pour les anciens
+trajets. [Règles, confidentialité et migration](../geographie-et-points-rendez-vous.md).
 Les références de faits sont des clés stables `absence:id`, `annulation-client:id`
 ou `annulation-chauffeur:id` ; elles ne constituent pas deux nouvelles associations JPA.
 La réservation conserve `absence_declaree_le`, `motif_absence` et sa FK nullable
 `absence_admin_id`. Le trajet conserve la date effective de son annulation.
-Par exemple, dateDebut/dateFin existants portent le départ et l'arrivée estimée.
+Par exemple, dateDebut/dateFin existants portent le début et la fin du créneau simulé.
 Le chauffeur est obligatoire. L'organisateur est une association distincte et
 facultative pour les trajets historiques.
 
-Le tarif total de référence est 100 €, le prix client 25 €, le maximum quatre
+Le tarif total de référence est 10 000 FCFA, le prix client 2 500 FCFA, le maximum quatre
 clients. Ce maximum est une règle centrale, pas une colonne supplémentaire par
 véhicule ou trajet ; le champ du diagramme est conceptuel. Le chauffeur est exclu.
 Le paiement conserve son montant historique, sans recalcul rétroactif.
@@ -98,7 +113,7 @@ TypeVoyageur existant conserve : VIP ↔ GLOBAL, LOCAL ↔ SITE,
 LIBRE ↔ LIBRE. Le type AGENCE des administrateurs reste inchangé dans le code
 et continue à correspondre à SITE en SQL. Une substitution globale serait erronée.
 
-VilleBelge est une liste centrale de codes et libellés exposée au frontend,
+DestinationIvoirienne est une liste centrale de codes et libellés exposée au frontend,
 comprenant Bruxelles, Mons, Charleroi, Namur, Liège, Anvers, Gand, Louvain,
 Nivelles et Wavre. Les exemples de liaisons sont des enregistrements de
 démonstration, pas une liste de couples interdits/autorisés codée en dur.

@@ -75,7 +75,7 @@ public class ReservationServiceImpl implements ReservationService {
         Reservation reservation = reservationRepository.save(Reservation.builder()
                 .trajet(trajet).voyageur(voyageur).statut(StatutReservation.EN_ATTENTE).build());
         Paiement paiement = paiementRepository.save(Paiement.builder().reservation(reservation)
-                .montant(TrajetService.PRIX_CLIENT_EUROS).statut(StatutPaiement.EN_ATTENTE).build());
+                .montant(TrajetService.PRIX_CLIENT_XOF).statut(StatutPaiement.EN_ATTENTE).build());
         reservation.setPaiement(paiement);
         return reservation;
     }
@@ -135,7 +135,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     /**
      * Règle métier : Préparation et vérification d'éligibilité avant paiement d'une place.
-     * Le voyageur ne paie pas le trajet entier en un bloc, mais sa place individuelle (25 €).
+     * Le voyageur ne paie pas le trajet entier en un bloc, mais sa place individuelle (2 500 FCFA).
      * Une demande EN_ATTENTE ne garantit pas la place tant que le paiement n'est pas validé.
      * Seul le titulaire de la réservation peut procéder au règlement dans le délai imparti.
      */
@@ -158,7 +158,7 @@ public class ReservationServiceImpl implements ReservationService {
         eligibilityService.verifier(voyageurId, false);
         verifierConditionsTrajet(trajet, reservation.getVoyageur());
         if (estExpiree(reservation)) throw new BusinessException("Le délai de paiement de cette réservation est expiré.");
-        if (paiement.getMontant().compareTo(TrajetService.PRIX_CLIENT_EUROS) != 0) {
+        if (paiement.getMontant().compareTo(TrajetService.PRIX_CLIENT_XOF) != 0) {
             throw new BusinessException("Ce montant historique nécessite une régularisation ; il ne sera pas modifié automatiquement.");
         }
         return reservation;
@@ -198,7 +198,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (!ACTIVES.contains(reservation.getStatut())) {
             throw new BusinessException("La réservation est déjà annulée ou expirée.");
         }
-        if (!trajet.getDateDebut().isAfter(LocalDateTime.now())) {
+        if (!trajet.getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))) {
             throw new BusinessException("L'annulation n'est plus autorisée après le départ.");
         }
         boolean confirmee = reservation.getStatut() == StatutReservation.CONFIRMEE;
@@ -221,8 +221,8 @@ public class ReservationServiceImpl implements ReservationService {
         boolean tardive = annulationTardiveActive
                 && reservation.getVoyageur().getId().equals(voyageurId)
                 && reservation.getStatut() == StatutReservation.CONFIRMEE
-                && reservation.getTrajet().getDateDebut().isAfter(LocalDateTime.now())
-                && !reservation.getTrajet().getDateDebut().isAfter(LocalDateTime.now().plusHours(seuilAnnulationHeures));
+                && reservation.getTrajet().getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
+                && !reservation.getTrajet().getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(seuilAnnulationHeures));
         cancel(reservationId);
         if (tardive) voyageurService.addRestrictionPourEvenement(voyageurId,
                 "annulation-client:" + reservationId, "Annulation tardive d'une réservation confirmée");
@@ -245,18 +245,18 @@ public class ReservationServiceImpl implements ReservationService {
             throw new BusinessException("Vous n'êtes pas autorisé à annuler ce trajet.");
         }
         if (trajet.getStatut() == StatutTrajet.ANNULE) throw new BusinessException("Ce trajet est déjà annulé.");
-        if (!trajet.getDateDebut().isAfter(LocalDateTime.now())) {
+        if (!trajet.getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))) {
             throw new BusinessException("L'annulation n'est plus autorisée dès le départ du trajet.");
         }
         for (Reservation reservation : reservationRepository.findByTrajetId(trajetId)) {
             if (ACTIVES.contains(reservation.getStatut())) cancel(reservation.getId());
         }
         trajet.setStatut(StatutTrajet.ANNULE);
-        trajet.setDateAnnulation(LocalDateTime.now());
+        trajet.setDateAnnulation(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         trajet.setAnnuleParVoyageurId(chauffeurId);
         trajetRepository.save(trajet);
         if (annulationChauffeurActive && chauffeurAffecte && trajetRepository.countByChauffeurIdAndStatutAndDateAnnulationAfter(
-                chauffeurId, StatutTrajet.ANNULE, LocalDateTime.now().minusDays(fenetreChauffeurJours)) >= seuilAnnulationsChauffeur) {
+                chauffeurId, StatutTrajet.ANNULE, LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusDays(fenetreChauffeurJours)) >= seuilAnnulationsChauffeur) {
             voyageurService.addRestrictionPourEvenement(chauffeurId, "annulation-chauffeur:" + trajetId,
                     "Seuil validé d'annulations de trajets par le chauffeur atteint");
         }
@@ -275,7 +275,7 @@ public class ReservationServiceImpl implements ReservationService {
         adminAuthorizationService.checkTrajetAccess(reservation.getTrajet().getId());
         Trajet trajet = verrouillerTrajet(reservation.getTrajet().getId());
         entityManager.refresh(reservation);
-        if (trajet.getStatut() == StatutTrajet.ANNULE || trajet.getDateDebut().isAfter(LocalDateTime.now())) {
+        if (trajet.getStatut() == StatutTrajet.ANNULE || trajet.getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))) {
             throw new BusinessException("Une absence exige un départ passé et une réservation confirmée et payée sur un trajet non annulé.");
         }
         if (reservation.getStatut() != StatutReservation.CONFIRMEE || reservation.getPaiement() == null
@@ -283,7 +283,7 @@ public class ReservationServiceImpl implements ReservationService {
             throw new BusinessException("Une absence exige un départ passé et une réservation confirmée et payée sur un trajet non annulé.");
         }
         if (reservation.getAbsenceDeclareeLe() != null) return reservation;
-        reservation.setAbsenceDeclareeLe(LocalDateTime.now());
+        reservation.setAbsenceDeclareeLe(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         reservation.setMotifAbsence(motif.trim());
         reservation.setAbsenceDeclareePar(adminAuthorizationService.currentAdmin());
         reservationRepository.save(reservation);
@@ -330,9 +330,9 @@ public class ReservationServiceImpl implements ReservationService {
         if (trajet.getStatut() == StatutTrajet.COMPLET || trajet.getNbPassagersActuels() >= Trajet.MAX_CLIENTS) {
             throw new BusinessException("Le trajet est déjà complet.");
         }
-        if (!trajet.getDateDebut().isAfter(LocalDateTime.now())) throw new BusinessException("Le départ doit être futur.");
+        if (!trajet.getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))) throw new BusinessException("Le départ doit être futur.");
         int maximum = switch (voyageur.getTypeVoyageur()) { case GLOBAL -> 21; case AGENCE -> 14; case LIBRE -> 5; };
-        long jours = ChronoUnit.DAYS.between(LocalDate.now(), trajet.getDateDebut().toLocalDate());
+        long jours = ChronoUnit.DAYS.between(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE), trajet.getDateDebut().toLocalDate());
         if (jours > maximum) throw new BusinessException("Ce profil ne peut réserver plus de " + maximum + " jours à l'avance.");
         Agence agence = trajet.getVehicule().getAgence() != null ? trajet.getVehicule().getAgence() : trajet.getChauffeur().getAgence();
         if (voyageur.getTypeVoyageur() == TypeVoyageur.AGENCE && (voyageur.getAgence() == null || agence == null
@@ -343,7 +343,7 @@ public class ReservationServiceImpl implements ReservationService {
 
     private boolean estExpiree(Reservation reservation) {
         return reservation.getCreatedAt() != null
-                && !reservation.getCreatedAt().plus(delaiPaiement).isAfter(LocalDateTime.now());
+                && !reservation.getCreatedAt().plus(delaiPaiement).isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
     }
 
     private void modifierCompteur(Trajet trajet, int delta) {

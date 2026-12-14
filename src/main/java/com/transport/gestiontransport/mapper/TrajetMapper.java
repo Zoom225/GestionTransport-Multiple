@@ -48,7 +48,7 @@ public class TrajetMapper {
                 trajet.getChauffeur() != null ? trajet.getChauffeur().getId() : null,
                 trajet.getChauffeur() != null ? trajet.getChauffeur().getPrenom() + " " + trajet.getChauffeur().getNom() : null,
                 trajet.getSanctionIncompletImputeeLe(),
-                trajet.getSanctionIncompletPayeeLe()
+                trajet.getSanctionIncompletPayeeLe(), com.transport.gestiontransport.dto.response.GeographieResume.depuis(trajet)
         );
     }
 }

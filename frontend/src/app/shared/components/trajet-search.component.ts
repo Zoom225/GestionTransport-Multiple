@@ -1,5 +1,6 @@
 import { LanguageService } from '../../core/i18n/language.service';
 import { Component, EventEmitter, Output, inject, signal } from '@angular/core';
+import { modeDestination, TypeDeplacement } from '../models/geographie.model';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -29,13 +30,25 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
       [attr.aria-busy]="chargementVilles()"
       aria-label="{{ language.t('transport.search') }}"
     >
+      <mat-form-field appearance="outline"><mat-label>Type de déplacement</mat-label>
+        <mat-select formControlName="typeDeplacement" (selectionChange)="changerMode($event.value)">
+          <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
+          <mat-option value="INTERURBAIN">Autres destinations ivoiriennes — Interurbain</mat-option>
+        </mat-select>
+      </mat-form-field>
       <mat-form-field appearance="outline"
         ><mat-label>{{ language.t('transport.departure') }}</mat-label>
         <svg matPrefix class="ui-icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/></svg>
         <mat-select formControlName="depart"
           ><mat-option value="">{{ language.t('transport.allCities') }}</mat-option>
-          @for (ville of villes(); track ville.code) {
+          @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
+@for (ville of villesDuMode(); track ville.code) {
+@if ((ville.groupe ?? 'AUTRES') === groupe) {
             <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.arrivee.value">{{ ville.libelle }}</mat-option>
+}
+}
+</mat-optgroup>
           }
         </mat-select>
       </mat-form-field>
@@ -44,8 +57,14 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
         <svg matPrefix class="ui-icon search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></svg>
         <mat-select formControlName="arrivee"
           ><mat-option value="">{{ language.t('transport.allCities') }}</mat-option>
-          @for (ville of villes(); track ville.code) {
+          @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
+@for (ville of villesDuMode(); track ville.code) {
+@if ((ville.groupe ?? 'AUTRES') === groupe) {
             <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.depart.value">{{ ville.libelle }}</mat-option>
+}
+}
+</mat-optgroup>
           }
         </mat-select>
       </mat-form-field>
@@ -72,7 +91,7 @@ import { differentCitiesValidator } from '../validators/different-cities.validat
       }
       .search-form {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
         gap: 1rem;
         align-items: start;
       }
@@ -107,10 +126,20 @@ export class TrajetSearchComponent {
   readonly erreur = signal('');
   readonly chargementVilles = signal(true);
   readonly form = new FormGroup({
+    typeDeplacement: new FormControl<TypeDeplacement>('DISTRICT_ABIDJAN', {nonNullable: true}),
     depart: new FormControl('', { nonNullable: true }),
     arrivee: new FormControl('', { nonNullable: true }),
     date: new FormControl('', { nonNullable: true }),
   }, { validators: differentCitiesValidator('depart', 'arrivee') });
+  villesDuMode(): VilleOption[] {
+    return this.villes().filter(v => modeDestination(v) === this.form.controls.typeDeplacement.value);
+  }
+  changerMode(mode: TypeDeplacement = this.form.controls.typeDeplacement.value): void {
+    const destinations = this.villes().filter(v => modeDestination(v) === mode);
+    for (const nom of ['depart', 'arrivee'] as const) {
+      if (!destinations.some(v => v.code === this.form.controls[nom].value)) this.form.controls[nom].reset();
+    }
+  }
   search(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.chargementVilles()) return;
