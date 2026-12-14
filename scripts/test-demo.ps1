@@ -1,4 +1,4 @@
-param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
+﻿param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
 $ErrorActionPreference = 'Stop'
 $base = 'http://localhost:4200'
 $backend = 'http://localhost:8080'
