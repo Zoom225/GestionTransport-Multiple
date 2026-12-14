@@ -190,11 +190,12 @@ try {
         if ($dockerOk -and $imageOk -and $backendOk -and $frontendOk) {
             $startOk = Invoke-Stage 'demarrage' {
                 param($log)
-                foreach ($action in @('Prepare','Start','Status')) {
-                    Invoke-Native 'powershell.exe' @('-NoProfile','-File','./demo.ps1',$action) $log
-                }
-                if ($TestParcours) {
-                    Invoke-Native 'powershell.exe' @('-NoProfile','-File','./demo.ps1','Test','-Parcours') $log
+                $actions = @('Prepare','Start','Status')
+                if ($TestParcours) { $actions += 'Test' }
+                # L'invocation directe laisse au lanceur la gestion des serveurs persistants.
+                foreach ($action in $actions) {
+                    & (Join-Path $root 'demo.ps1') -Action $action -Parcours:($action -eq 'Test') *>&1 |
+                        ForEach-Object { Protect-Output ([string]$_) | Out-File -LiteralPath $log -Append -Encoding utf8 }
                 }
             }
         } else {
