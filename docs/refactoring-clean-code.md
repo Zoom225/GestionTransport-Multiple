@@ -12,7 +12,7 @@ Quatorze déclarations ont été retirées ou mutualisées, dont les pilotes et 
 
 Le lanceur Windows prépare PostgreSQL sur le port **5545** et transmet le nom de la base sélectionnée au backend. Maven dans IntelliJ utilise les variables définies dans l’environnement de la configuration locale. GitHub Actions fournit ses paramètres pour des bases éphémères. L’image Docker reçoit sa configuration au démarrage. Le descripteur belge est réservé au profil `historique-belgique`. Les scripts associés et les migrations restent accessibles pour la traçabilité.
 
-`compile-all.ps1` appelle le lanceur dans la même session PowerShell. Le script peut ainsi retourner son état dès que les deux serveurs gérés répondent, tandis que la démonstration continue de fonctionner.
+`compile-all.ps1` appelle le lanceur dans la même session PowerShell. Le script peut ainsi retourner son état dès que les deux serveurs gérés répondent, tandis que la démonstration continue de fonctionner. Le lanceur contrôle un code de retour commun pour Docker, Maven et npm, qui peuvent écrire leur progression sur le flux d’erreur.
 
 ## Catalogue et interface
 
