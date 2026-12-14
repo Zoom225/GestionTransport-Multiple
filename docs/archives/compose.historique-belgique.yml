@@ -1,0 +1,27 @@
+# Environnement belge historique. La démonstration ivoirienne utilise le docker-compose.yml principal.
+name: gestiontransport
+
+services:
+  postgres:
+    profiles: [historique-belgique]
+    image: postgres:15
+    container_name: gestiontransport-db
+    environment:
+      POSTGRES_DB: transportService
+      POSTGRES_USER: ${DB_USER:-transport}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD dans l'environnement local}
+    ports:
+      - "5440:5432"
+    volumes:
+      - transport-db-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  transport-db-data:
+    name: ${TRANSPORT_DB_VOLUME:?Renseigner le nom du volume PostgreSQL existant dans .env}
+    external: true

@@ -1,53 +1,52 @@
 # PostgreSQL et Hibernate
 
-## Connexion locale vérifiée
+L’URL locale est jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci,
+avec l’utilisateur transport_demo et PostgreSQL 15. Le conteneur
+gestiontransport-ci-postgres-1 conserve le volume gestiontransport-ci_postgres-demo.
+La base de démonstration guidée reste sélectionnée séparément par demo.ps1.
 
-Le 14 décembre 2026, la démonstration active utilise la base
-`transport_demo_ci_8c3a983ed440`, l’utilisateur `transport_demo` et le port
-`127.0.0.1:5545`, publié vers PostgreSQL 5432 dans le conteneur dédié.
-`demo.ps1 Status` indique le nom sélectionné par le lanceur.
+application.properties définit l’URL, le pilote, le dialecte, la configuration
+JWT, le port HTTP 8080 et le fuseau Africa/Abidjan. DB_URL prend priorité sur
+l’URL calculée à partir de DB_HOST, DB_PORT et DB_NAME. Spring Boot importe le
+.env local grâce à spring.config.import. Docker Compose lit le même fichier.
+Les secrets DB_PASSWORD et JWT_SECRET restent privés. Le profil production
+exige une URL, un utilisateur et une origine CORS. Les tests H2 utilisent leurs
+propres propriétés. Le backend courant et la production utilisent Hibernate validate.
 
-`application.properties` rend visibles l’URL, le nom de la base, le port,
-l’utilisateur, le pilote `org.postgresql.Driver`, le dialecte
-`org.hibernate.dialect.PostgreSQLDialect` et les paramètres Hibernate.
-`DB_URL` prend priorité sur l’URL locale. À défaut, `DB_HOST`, `DB_PORT`
-et `DB_NAME` permettent de changer ses composantes. `DB_PASSWORD` et
-`JWT_SECRET` sont obligatoires et restent hors du dépôt.
+## Première préparation d’une base de démonstration
 
-Le profil `production` exige une URL et un utilisateur explicites, conserve
-`ddl-auto=validate` et exige l’origine CORS. Les tests utilisent leur configuration
-H2 indépendante, avec leur pilote et dialecte. Le test du profil de production
-crée son schéma exclusivement dans H2 en mémoire.
+Sur une installation neuve, lancer Compose, attendre l’état healthy puis créer
+et préparer la base une fois depuis la racine du dépôt.
+
+```powershell
+docker compose exec -T postgres createdb -U transport_demo gestiontransport_ci
+Get-Content -Raw -Encoding UTF8 scripts/schema-cote-ivoire.sql |
+  docker compose exec -T postgres psql -X -U transport_demo -d gestiontransport_ci -v ON_ERROR_STOP=1 -1 -f -
+```
+
+Renseigner DEMO_ADMIN_PASSWORD et DEMO_VOYAGEUR_PASSWORD dans l’environnement
+du terminal, via le gestionnaire de mots de passe. Fournir au moins 12 caractères
+et au plus 72 octets UTF-8. Puis lancer l’initialisation une fois.
+
+```powershell
+$env:APP_SCHEDULING_ENABLED = 'false'
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo-fixture" "-Dspring-boot.run.arguments=--spring.main.web-application-type=none" "-Dspring-boot.run.jvmArguments=-Dspring.devtools.restart.enabled=false"
+Remove-Item Env:DEMO_ADMIN_PASSWORD,Env:DEMO_VOYAGEUR_PASSWORD,Env:APP_SCHEDULING_ENABLED
+```
+
+Le profil écrit dans une transaction sérialisable, sur une base ivoirienne
+autorisée et vide. Il ne réinitialise aucun compte. Les lieux proviennent du
+catalogue central et BCrypt encode les mots de passe. Le profil est distinct
+des démarrages habituels et exclu en production.
 
 ## IntelliJ
 
-Le lanceur **GestionTransport CI - Backend Java 21 JAR (8080)** du poste utilise
-le JAR Spring Boot autonome, qui embarque les dépendances nécessaires. Le module
-Java personnel actuellement importé dans l’IDE ne fournit pas le classpath Maven
-complet. La configuration Spring Boot **GestionTransportApplication** a également
-été alignée sur la base ivoirienne active et nécessite un import Maven complet
-pour lancer directement les classes.
-
-Les paramètres et secrets personnels restent ignorés par Git. Compiler avec
-`.\mvnw.cmd package` après une modification, sélectionner le lanceur JAR puis
-cliquer sur la flèche verte. Le serveur PostgreSQL doit être démarré et le port
-HTTP libre. Le lanceur Maven partagé constitue aussi une entrée directe depuis l’IDE.
-
-Sur un autre poste, définir `DB_PASSWORD` et `JWT_SECRET` dans les variables
-d’environnement de la configuration IntelliJ. Renseigner `DB_URL` si la base
-sélectionnée diffère de la valeur locale documentée. Le lancement Maven partagé
-`TransportMultiple` utilise également ces variables.
-
-```powershell
-# Depuis un terminal dont DB_PASSWORD et JWT_SECRET sont déjà définis
-.\mvnw.cmd spring-boot:run
-```
-
-Le nom dynamique de la démonstration permet de conserver chaque copie lors
-d’un Reset. Un nom fixe de présentation `gestiontransport_ci` peut être utilisé
-via `DB_NAME` après création et préparation explicites de cette base.
-La base de développement fixe créée pour cette vérification est
-`gestiontransport_ci_dev`, distincte du jeu de présentation.
+Ouvrir pom.xml comme projet Maven et sélectionner le JDK 21. Si IntelliJ
+n’actualise pas le classpath, utiliser Reload All Maven Projects. Ouvrir
+GestionTransportApplication.java puis lancer sa méthode main avec la flèche verte.
+Le répertoire de travail de cette configuration est la racine du dépôt.
+Le lanceur Maven partagé TransportMultiple et le lancement d’un JAR compilé
+restent disponibles.
 
 ## Création des tables depuis les entités
 
