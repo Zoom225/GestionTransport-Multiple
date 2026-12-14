@@ -14,6 +14,10 @@ import java.time.LocalTime;
 @AllArgsConstructor
 @Builder
 public class TrajetRequest {
+    private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeDepart;
+    private com.transport.gestiontransport.entity.enums.DestinationIvoirienne villeArrivee;
+    @jakarta.validation.Valid
+    private GeographieTrajetRequest geographie;
 
     @NotNull(message = "L'ID du vehicule est obligatoire.")
     private Long vehiculeId;

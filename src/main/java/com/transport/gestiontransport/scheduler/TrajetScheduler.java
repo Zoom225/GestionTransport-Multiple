@@ -17,7 +17,7 @@ public class TrajetScheduler {
     private final TrajetService trajetService;
     private final PaiementService paiementService;
 
-    // tourne tous les jours à minuit
+    // Exécution périodique, toutes les 60 secondes par défaut après le délai initial.
     @Scheduled(fixedDelayString = "${transport.traitements.intervalle-ms:60000}", initialDelay = 60000)
     public void processExpiredPrivateTrajets() {
         log.info("Scheduler started : checking expired private trajets...");
@@ -25,7 +25,7 @@ public class TrajetScheduler {
         log.info("Scheduler done : expired private trajets processed");
     }
 
-    // tourne tous les jours à minuit cinq (après le premier)
+    // Même intervalle configurable ; ce traitement n'est pas fixé à minuit.
     @Scheduled(fixedDelayString = "${transport.traitements.intervalle-ms:60000}", initialDelay = 60000)
     public void processUnpaidReservations() {
         log.info("Scheduler started : checking unpaid reservations...");

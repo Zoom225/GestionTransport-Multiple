@@ -17,7 +17,7 @@ import { LanguageService } from '../../core/i18n/language.service';
   isolation: isolate;
   background: var(--color-primary);
   color: var(--color-surface);
-  min-height: clamp(39rem, 75svh, 49rem);
+  min-height: clamp(32rem, 68svh, 42rem);
   overflow: clip;
   touch-action: pan-y pinch-zoom;
 }
@@ -74,14 +74,14 @@ import { LanguageService } from '../../core/i18n/language.service';
 }
 .hero-eyebrow::before { content: ''; width: 1.7rem; height: 2px; background: var(--color-accent); }
 h1 {
-  font-size: clamp(3rem, 5.55vw, 6.15rem);
+  font-size: clamp(3rem, 5.2vw, 5.5rem);
   font-weight: 770;
   line-height: .99;
-  letter-spacing: -.07em;
+  letter-spacing: -.045em;
   margin: 0;
   text-wrap: initial;
 }
-h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
+h1 em { display: block; font-style: normal; color: var(--color-surface); }
 .hero-lead {
   font-size: clamp(1rem, 1.45vw, 1.19rem);
   max-width: 40ch;
@@ -103,7 +103,7 @@ h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
   text-decoration: none;
   transition: background var(--ui-motion), box-shadow var(--ui-motion), transform var(--ui-motion);
 }
-.hero-primary { color: var(--color-primary); background: var(--color-accent); box-shadow: var(--ui-shadow-action); }
+.hero-primary { color: var(--color-surface); background: var(--ui-primary); box-shadow: var(--ui-shadow-action); }
 .hero-actions .hero-secondary { color: var(--color-surface); border-color: rgb(245 247 250 / 58%); background: rgb(16 36 58 / 36%); }
 .hero-trust {
   margin: 1.55rem 0 0;
@@ -148,7 +148,7 @@ h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
 .car-hero :focus-visible { outline-color: var(--ui-hero-accent); outline-offset: 3px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) {
-  .hero-primary:hover { background: var(--color-accent-hover); }
+  .hero-primary:hover { background: var(--ui-primary-strong); }
   .hero-secondary:hover, .carousel-controls button:hover:not(:disabled) { background: var(--ui-primary-strong); border-color: var(--color-surface); }
   .hero-actions a:hover { transform: translateY(-2px); }
 }
@@ -159,10 +159,10 @@ h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
 @keyframes hero-enter { from { opacity: .84; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 720px) {
   .car-hero { min-height: auto; }
-  .hero-inner { padding-block: 2.9rem clamp(11rem, 41vw, 17rem); align-items: start; }
-  .carousel-photos { inset: auto 0 5.8rem; height: min(64%, 27rem); }
+  .hero-inner { padding-block: 3rem 2rem; align-items: start; }
+  .carousel-photos { inset: 0; height: 100%; }
   .carousel-photo img { object-position: center 57%; }
-  .hero-shade { background: linear-gradient(180deg, var(--color-primary) 31%, rgb(16 36 58 / 84%) 47%, transparent 68%, var(--color-primary) 91%); }
+  .hero-shade { background: linear-gradient(90deg, rgb(15 23 42 / 94%), rgb(15 23 42 / 65%)); }
   h1 { font-size: clamp(2.63rem, 10vw, 4.3rem); }
   .hero-eyebrow { margin-bottom: .95rem; font-size: .68rem; letter-spacing: .12em; }
   .hero-lead { margin: 1rem 0 1.2rem; max-width: 36ch; }
@@ -198,12 +198,9 @@ h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
               role="group" [attr.aria-roledescription]="language.t('carousel.slide')"
               [attr.aria-label]="language.t('carousel.position', {current: i + 1, total: slides.length})">
               <picture>
-                @if (!failed().has(i)) {
-                  <source media="(max-width: 640px)" [srcset]="'images/car-' + slide.name + '-mobile.webp'" />
-                }
-                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/car-' + slide.name + '-1024.webp'"
-                  [attr.srcset]="failed().has(i) ? null : imageSet(slide.name)" sizes="100vw"
-                  width="1920" height="1080" [alt]="language.t(failed().has(i) ? 'design.carAlt' : slide.alt)"
+                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/hero/' + slide.image + '.webp'"
+                   sizes="100vw"
+                  width="1280" height="853" [alt]="failed().has(i) ? language.t('design.carAlt') : slide.label"
                   [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
                   decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
               </picture>
@@ -230,11 +227,9 @@ h1 em { display: block; font-style: normal; color: var(--ui-hero-accent); }
       </div>
       <div class="hero-footer">
         <p class="photo-credit">
-          <span>{{ language.t('carousel.illustration') }}</span>
+          <span>{{ slides[current()].label }}</span>
           @if (slides[current()].url; as url) {
-            <a [href]="url" target="_blank" rel="noopener noreferrer">{{ slides[current()].author }} · Pexels <span aria-hidden="true">↗</span></a>
-          } @else {
-            <span>{{ language.t('carousel.generated') }}</span>
+            <a [href]="url" target="_blank" rel="noopener noreferrer">{{ slides[current()].author }} · Commons · CC0 <span aria-hidden="true">↗</span></a>
           }
         </p>
         <div class="carousel-controls" role="group" [attr.aria-label]="language.t('carousel.controls')">
@@ -266,10 +261,10 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'suv', alt:'carousel.suvAlt', author:'', url:null},
-    {name:'electrique', alt:'carousel.electricAlt', author:'', url:null},
-    {name:'route', alt:'carousel.roadAlt', author:'Kelvin Linhares', url:'https://www.pexels.com/photo/sleek-silver-car-on-scenic-country-road-28502253/'},
-    {name:'famille', alt:'carousel.familyAlt', author:'Mikhail Nilov', url:'https://www.pexels.com/photo/a-family-standing-near-parked-car-while-looking-at-the-camera-8323226/'},
+    {name:'plateau', image:'abidjan-plateau', label:'Plateau, Abidjan', author:'ព្រះមហាក្សត្ររាជ', url:'https://commons.wikimedia.org/wiki/File:Abidjan_Plateau.png'},
+    {name:'lagune', image:'san-pedro', label:'Port de San-Pédro', author:'Dadrik', url:'https://commons.wikimedia.org/wiki/File:Port_de_San-Pédro_en_janvier_2024_02.jpg'},
+    {name:'route', image:'bouake', label:'Bouaké', author:'Yolande N’zi', url:'https://commons.wikimedia.org/wiki/File:La_ville_de_bouaké.jpg'},
+    {name:'savane', image:'yamoussoukro', label:'Mairie de Yamoussoukro', author:'Koume marcel', url:'https://commons.wikimedia.org/wiki/File:Mairie_de_Yamoussoukro.jpg'},
   ] as const;
   readonly current = signal(0);
   readonly paused = signal(false);
@@ -311,10 +306,7 @@ export class CarHeroCarouselComponent implements AfterViewInit {
     this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
-  imageSet(name: string): string {
-    const widths = name === 'suv' || name === 'electrique' ? [640, 1024, 1536] : [640, 1024, 1920];
-    return widths.map(width => `images/car-${name}-${width}.webp ${width}w`).join(', ');
-  }
+
 
   pause(): void { this.paused.set(true); }
 

@@ -1,8 +1,6 @@
 import { CommonModule } from '@angular/common';
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { PaiementsApiService } from '../../../core/api/paiements-api.service';
@@ -14,7 +12,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-voyageur-payments-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatProgressSpinnerModule],
+  imports: [CommonModule, IvoireDatePipe, RouterLink, MatProgressSpinnerModule],
   template: `
     <div class="pay-hero">
       <div class="pay-hero-inner">
@@ -54,7 +52,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
           </div>
           <div class="pay-kpi-item">
             <p class="pay-kpi-label">{{ language.t('voyageur.payments.paid') }}</p>
-            <p class="pay-kpi-value">{{ totalPaid() }} €</p>
+            <p class="pay-kpi-value">{{ totalPaid() | currency: 'XOF' : 'FCFA' : '1.0-0' }}</p>
           </div>
           <div class="pay-kpi-item">
             <p class="pay-kpi-label">{{ language.t('voyageur.payments.pending') }}</p>
@@ -75,11 +73,11 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 {{ language.t('voyageur.payments.payment') }} #{{ payment.id }}
               </div>
               <div class="pay-card-date">
-                {{ payment.datePaiement || language.t('voyageur.payments.notSet') }}
+                {{ (payment.datePaiement | ivoireDate: 'dd/MM/yyyy HH:mm') || language.t('voyageur.payments.notSet') }}
               </div>
             </div>
             <div class="pay-card-body">
-              <span class="pay-amount">{{ payment.montant }} €</span>
+              <span class="pay-amount">{{ payment.montant | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span>
               <span class="pay-badge" [class]="payBadgeClass(payment.statut)">{{
                 paymentStatusLabel(payment.statut)
               }}</span>

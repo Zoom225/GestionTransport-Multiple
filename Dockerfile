@@ -5,6 +5,8 @@ COPY src ./src
 RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:21-jre
+ENV TZ=Africa/Abidjan
+ENV JAVA_TOOL_OPTIONS="-Duser.timezone=Africa/Abidjan"
 WORKDIR /app
 COPY --from=build /build/target/*.jar /app/gestiontransport.jar
 USER 10001:10001

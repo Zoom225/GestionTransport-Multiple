@@ -1,3 +1,4 @@
+import { instantIvoirien } from '../../../core/i18n/transport-localisation';
 import { TrajetSearchComponent } from '../../../shared/components/trajet-search.component';
 import { TrajetCardComponent } from '../../../shared/components/trajet-card.component';
 import { RechercheTrajet } from '../../../shared/models/trajet.model';
@@ -346,7 +347,7 @@ export class VoyageurPublicTrajetsPage {
     return !!this.voyageurSession.voyageurId()
       && (this.isOrganizer(trajet) || this.isAssignedDriver(trajet))
       && trajet.statut !== 'ANNULE'
-      && new Date(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
+      && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
 
   canJoin(trajet: TrajetResponse): boolean {
@@ -480,7 +481,7 @@ export class VoyageurPublicTrajetsPage {
   }
 
   private startsInMoreThan24Hours(trajet: TrajetResponse): boolean {
-    const startDateTime = new Date(`${trajet.date}T${trajet.heureDebut}`);
+    const startDateTime = instantIvoirien(`${trajet.date}T${trajet.heureDebut}`);
     return startDateTime.getTime() - Date.now() >= 24 * 60 * 60 * 1000;
   }
 }

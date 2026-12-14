@@ -28,7 +28,7 @@ public class VoyageurServiceImpl implements VoyageurService {
     private final PasswordEncoder passwordEncoder; // Added PasswordEncoder
     @org.springframework.beans.factory.annotation.Value("${transport.restriction.duree-jours:7}")
     private int dureeRestrictionJours = 7;
-    private java.time.Clock clock = java.time.Clock.systemUTC();
+    private java.time.Clock clock = java.time.Clock.system(com.transport.gestiontransport.config.TransportLocalisation.ZONE);
     @org.springframework.beans.factory.annotation.Autowired
     void configurerHorloge(java.time.Clock clock) { this.clock = clock; }
 
@@ -109,8 +109,8 @@ public class VoyageurServiceImpl implements VoyageurService {
         if (dureeRestrictionJours < 1) throw new BusinessException("La durée de restriction doit être positive.");
         Restriction restriction = Restriction.builder()
                 .voyageur(voyageur)
-                .dateDebut(LocalDate.now())
-                .dateFin(LocalDate.now().plusDays(dureeRestrictionJours))
+                .dateDebut(LocalDate.now(clock))
+                .dateFin(LocalDate.now(clock).plusDays(dureeRestrictionJours))
                 .motif("Suspension de réservation après décision métier validée")
                 .build();
         restrictionRepository.save(restriction);
@@ -142,7 +142,7 @@ public class VoyageurServiceImpl implements VoyageurService {
         if (restrictionRepository.existsBySourceEvenement(source)) return;
         if (dureeRestrictionJours < 1) throw new BusinessException("La durée de restriction doit être positive.");
         restrictionRepository.save(Restriction.builder().voyageur(voyageur).sourceEvenement(source)
-                .motif(motif).dateDebut(LocalDate.now()).dateFin(LocalDate.now().plusDays(dureeRestrictionJours)).build());
+                .motif(motif).dateDebut(LocalDate.now(clock)).dateFin(LocalDate.now(clock).plusDays(dureeRestrictionJours)).build());
     }
 
     @Override

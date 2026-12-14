@@ -11,7 +11,7 @@ public interface PaiementService {
      * <p>
      * Principe « Premier payé, premier servi » :
      * <ul>
-     *   <li>Le paiement d'une réservation (25 €) déclenche immédiatement la confirmation de la place à bord.</li>
+     *   <li>Le paiement d'une réservation (2 500 FCFA) déclenche immédiatement la confirmation de la place à bord.</li>
      *   <li>Message utilisateur associé : « Paiement validé : votre réservation est confirmée. »</li>
      *   <li>Enregistre le paiement au statut {@code PAYE} avec horodatage.</li>
      *   <li>Bascule la réservation au statut {@code CONFIRMEE} et incrémente le nombre de passagers du trajet.</li>

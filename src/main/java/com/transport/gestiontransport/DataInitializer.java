@@ -35,7 +35,7 @@ import java.util.Map;
  * </pre>
  * Le lanceur demo.ps1 installe son propre jeu fictif et génère ses identifiants
  * localement. Pour cet initialiseur, fournir les deux variables d'environnement.
- * F10002 possède un solde débiteur de 100 € et une restriction de sept jours.
+ * F10002 possède un solde débiteur de 10 000 FCFA et une restriction de sept jours.
  * DEMO_PASSWORD, lorsqu'il est défini, remplace les mots de passe par catégorie.
  * Ces valeurs de démonstration peuvent différer de celles de la base métier.
  * Pour définir les mots de passe de comptes existants, utiliser la saisie masquée
@@ -48,8 +48,8 @@ import java.util.Map;
 @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.demo-data.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
-    private static final String AGENCE_ELEGANT = "Agence Transport Élégant";
-    private static final String AGENCE_DESIGN = "Agence Transport Design";
+    private static final String AGENCE_ELEGANT = "Agence Mobilité Abidjan";
+    private static final String AGENCE_DESIGN = "Agence Mobilité Bouaké";
     private static final String ADMIN_GLOBAL_EMAIL = "admin@transport.com";
     private static final String ADMIN_LYON_EMAIL = "admin.lyon@transport.com";
     private static final String ADMIN_PARIS_EMAIL = "admin.paris@transport.com";
@@ -107,8 +107,8 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
         Agence agence = agenceRepository.save(Agence.builder().nom(AGENCE_ELEGANT + " — DÉMONSTRATION")
-                .adresse("Bruxelles, Belgique").heureOuverture(LocalTime.of(6, 0)).heureFermeture(LocalTime.of(23, 0))
-                .dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15).anneeCivile(LocalDate.now().getYear()).build());
+                .adresse("Abidjan, adresse fictive — projet académique").heureOuverture(LocalTime.of(6, 0)).heureFermeture(LocalTime.of(23, 0))
+                .dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15).anneeCivile(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).getYear()).build());
         Vehicule voiture = vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(0)).agence(agence).disponible(true).build());
         vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(1)).agence(agence).disponible(true).build());
         String hash = passwordEncoder.encode(voyageurPassword);
@@ -124,11 +124,11 @@ public class DataInitializer implements CommandLineRunner {
                 .solde(BigDecimal.ZERO.setScale(2)).agence(agence).build());
         Voyageur penalise = voyageurRepository.save(Voyageur.builder().matricule("F10002").nom("Démo").prenom("Client pénalisé")
                 .email("penalise@example.test").passwordHash(hash).typeVoyageur(TypeVoyageur.LIBRE)
-                .solde(TrajetService.PRIX_TRAJET_EUROS).peutProposerTrajet(true).agence(agence).build());
+                .solde(TrajetService.PRIX_TRAJET_XOF).peutProposerTrajet(true).agence(agence).build());
         restrictionRepository.save(Restriction.builder().voyageur(penalise)
-                .motif("Suspension de réservation : trajet privé resté incomplet (solde débiteur de 100€)")
-                .dateDebut(LocalDate.now())
-                .dateFin(LocalDate.now().plusDays(7))
+                .motif("Suspension de réservation : trajet privé resté incomplet (solde débiteur de 10 000 FCFA)")
+                .dateDebut(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
+                .dateFin(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(7))
                 .sourceEvenement("demo:sanction:trajet-prive-incomplet")
                 .build());
         administrateurRepository.save(Administrateur.builder().matricule("AD1001").nom("Démo").prenom("Admin global")
@@ -137,33 +137,33 @@ public class DataInitializer implements CommandLineRunner {
                 .email(ADMIN_LYON_EMAIL).passwordHash(adminHash).typeAdministrateur(TypeAdministrateur.AGENCE).agence(agence).build());
         administrateurRepository.save(Administrateur.builder().matricule("AD1003").nom("Démo").prenom("Admin local 2")
                 .email(ADMIN_PARIS_EMAIL).passwordHash(adminHash).typeAdministrateur(TypeAdministrateur.AGENCE).agence(agence).build());
-        LocalDate jour = LocalDate.now().plusDays(2);
-        VilleBelge[][] parcours = {
-                {VilleBelge.MONS, VilleBelge.BRUXELLES}, {VilleBelge.BRUXELLES, VilleBelge.MONS},
-                {VilleBelge.CHARLEROI, VilleBelge.BRUXELLES}, {VilleBelge.NAMUR, VilleBelge.BRUXELLES},
-                {VilleBelge.LIEGE, VilleBelge.BRUXELLES}, {VilleBelge.BRUXELLES, VilleBelge.ANVERS},
-                {VilleBelge.GAND, VilleBelge.BRUXELLES}, {VilleBelge.LOUVAIN, VilleBelge.BRUXELLES}};
+        LocalDate jour = LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(2);
+        DestinationIvoirienne[][] parcours = {
+                {DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.PLATEAU, DestinationIvoirienne.YOPOUGON},
+                {DestinationIvoirienne.ABOBO, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.COCODY, DestinationIvoirienne.PLATEAU},
+                {DestinationIvoirienne.ADJAME, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.PLATEAU, DestinationIvoirienne.MARCORY},
+                {DestinationIvoirienne.KOUMASSI, DestinationIvoirienne.PLATEAU}, {DestinationIvoirienne.TREICHVILLE, DestinationIvoirienne.PLATEAU}};
         for (int i = 0; i < parcours.length; i++) {
             java.time.LocalDateTime depart = jour.atTime(7 + 2 * i, 0);
             trajetRepository.save(Trajet.builder().chauffeur(chauffeur).organisateur(organisateurDemo).vehicule(voiture)
                 .villeDepart(parcours[i][0]).villeArrivee(parcours[i][1])
                 .dateDebut(depart).dateFin(depart.plusMinutes(90)).typeTrajet(i == 1 || i == 7 ? TypeTrajet.PRIVE : TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
-                .prixTotal(TrajetService.PRIX_TRAJET_EUROS)
-                .prixParPassager(TrajetService.PRIX_CLIENT_EUROS).build());
+                .prixTotal(TrajetService.PRIX_TRAJET_XOF)
+                .prixParPassager(TrajetService.PRIX_CLIENT_XOF).build());
         }
-        // Historical demo debt: the organiser owes 100 EUR, the assigned driver owes nothing.
-        java.time.LocalDateTime departPriveIncomplet = LocalDate.now().minusDays(1).atTime(10, 0);
+        // Historical demo debt: the organiser owes 10 000 XOF, the assigned driver owes nothing.
+        java.time.LocalDateTime departPriveIncomplet = LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusDays(1).atTime(10, 0);
         trajetRepository.save(Trajet.builder().chauffeur(chauffeur).organisateur(penalise).vehicule(voiture)
-                .villeDepart(VilleBelge.MONS).villeArrivee(VilleBelge.BRUXELLES)
+                .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(departPriveIncomplet).dateFin(departPriveIncomplet.plusMinutes(90))
                 .typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
                 .publicationAutomatiqueAutorisee(false)
                 .sanctionIncompletImputeeLe(departPriveIncomplet.minusHours(24))
-                .prixTotal(TrajetService.PRIX_TRAJET_EUROS)
-                .prixParPassager(TrajetService.PRIX_CLIENT_EUROS).build());
+                .prixTotal(TrajetService.PRIX_TRAJET_XOF)
+                .prixParPassager(TrajetService.PRIX_CLIENT_XOF).build());
 
-        log.info("Démonstration créée sur base isolée vide : voyageur pénalisé F10002 créé avec solde impayé de 100€ et restriction active.");
+        log.info("Démonstration créée sur base isolée vide : voyageur pénalisé F10002 créé avec solde impayé de 10 000 FCFA et restriction active.");
     }
 
     private void updateValidationCredentials() {

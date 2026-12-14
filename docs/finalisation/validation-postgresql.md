@@ -1,5 +1,11 @@
 # Validation de la restauration PostgreSQL
 
+## Installation ivoirienne neuve — Issue #116
+
+Utiliser `demo.ps1 Prepare` : projet Compose `gestiontransport-ci`, port 5545, base neuve `transport_demo_ci_<suffixe>`, schéma `scripts/schema-cote-ivoire.sql` et fixture `scripts/demo-fixture.sql`. Le DDL refuse une base non isolée ou non vide. Neuf tables, treize clés étrangères et les types numeric sont conservés. Le commentaire de base identifie XOF et Africa/Abidjan ; il n’ajoute aucune table. La configuration métier n’est jamais appliquée à un historique EUR. [Migration, retour arrière et preuves actuelles](../refactoring-cote-ivoire.md).
+
+## Preuves historiques de restauration (contexte antérieur)
+
 Contrôles effectués sur PostgreSQL 15.20 dans le conteneur de tests isolé. Le backend de vérification correspond à `67128d5accbf04ad71ca121dadba209502bcb833`. Le schéma source avait déjà été restauré, converti vers les noms Transport et migré vers les montants décimaux sur des données synthétiques.
 
 ## Répéter la restauration sur une copie

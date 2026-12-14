@@ -41,10 +41,10 @@ class TrajetRepositoryTest {
                 .agence(agenceRepository.save(agence())).build());
         Voyageur chauffeur = voyageurRepository.save(voyageur("V1001"));
         Voyageur client = voyageurRepository.save(voyageur("F10002"));
-        Trajet nouveau = trajet(voiture, chauffeur, LocalDateTime.now().plusDays(1), StatutTrajet.PLANIFIE);
+        Trajet nouveau = trajet(voiture, chauffeur, LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(1), StatutTrajet.PLANIFIE);
         nouveau.setOrganisateur(client);
         trajetRepository.save(nouveau);
-        Trajet historique = trajetRepository.save(trajet(voiture, chauffeur, LocalDateTime.now().plusDays(2), StatutTrajet.PLANIFIE));
+        Trajet historique = trajetRepository.save(trajet(voiture, chauffeur, LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(2), StatutTrajet.PLANIFIE));
         assertThat(trajetRepository.findOrganisesPar(client.getId())).containsExactly(nouveau);
         assertThat(trajetRepository.findOrganisesPar(chauffeur.getId())).containsExactly(historique);
     }

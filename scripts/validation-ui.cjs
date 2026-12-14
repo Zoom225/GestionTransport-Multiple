@@ -45,8 +45,8 @@ const server = http.createServer((req, res) => {
 });
 const agence = {
   id: 1,
-  nom: "Agence Bruxelles · Démonstration UI",
-  adresse: "Bruxelles, Belgique",
+  nom: "Agence Plateau · Démonstration UI",
+  adresse: "Plateau, Côte d’Ivoire",
   heureOuverture: "06:00:00",
   heureFermeture: "23:00:00",
   dureeTrajetMinutes: 90,
@@ -92,8 +92,8 @@ const rides = [
     organisateurNom: "Alex Démo UI",
     chauffeurId: 100,
     chauffeurNom: "Alex Démo UI",
-    villeDepart: "MONS",
-    villeArrivee: "BRUXELLES",
+    villeDepart: "YOPOUGON",
+    villeArrivee: "PLATEAU",
     date: day,
     heureDebut: "09:00:00",
     heureFin: "10:30:00",
@@ -102,7 +102,7 @@ const rides = [
     nbPassagersActuels: 0,
     placesRestantes: 4,
     placesMaximum: 4,
-    prixParPassager: 25,
+    prixParPassager: 2500,
     dateConversionPublic: null,
   },
 ];
@@ -111,14 +111,14 @@ const reservations = [
     id: 90,
     trajetId: 1,
     trajetDateTime: `${day}T09:00:00`,
-    villeDepart: "MONS",
-    villeArrivee: "BRUXELLES",
+    villeDepart: "YOPOUGON",
+    villeArrivee: "PLATEAU",
     voyageurId: 2,
     voyageurNom: "Camille Démo UI",
     statut: "ANNULEE",
     paiement: {
       id: 90,
-      montant: 25,
+      montant: 2500,
       statut: "REMBOURSE",
       datePaiement: `${day}T08:00:00`,
     },
@@ -148,9 +148,9 @@ async function mock(route) {
     });
   if (p === "/trajets/villes")
     return send([
-      { code: "MONS", libelle: "Mons" },
-      { code: "BRUXELLES", libelle: "Bruxelles" },
-      { code: "LIEGE", libelle: "Liège" },
+      { code: "YOPOUGON", libelle: "Yopougon" },
+      { code: "PLATEAU", libelle: "Plateau" },
+      { code: "ADJAME", libelle: "Adjamé" },
     ]);
   if (p === "/trajets/public")
     return errorApi
@@ -173,7 +173,7 @@ async function mock(route) {
       statut: "EN_ATTENTE",
       paiement: {
         id: 101,
-        montant: 25,
+        montant: 2500,
         statut: "EN_ATTENTE",
         datePaiement: null,
       },
@@ -265,7 +265,7 @@ async function session(page, role) {
   const browser = await chromium.launch({
     executablePath:
       process.env.EDGE_PATH ||
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+      process.env.EDGE_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe",
     headless: true,
   });
   try {
@@ -399,17 +399,17 @@ async function session(page, role) {
         waitUntil: "networkidle",
       });
       await page.locator('[formcontrolname="depart"]').click();
-      await page.getByRole("option", { name: "Mons", exact: true }).click();
+      await page.getByRole("option", { name: "Yopougon", exact: true }).click();
       await page.locator('[formcontrolname="arrivee"]').click();
       await page
-        .getByRole("option", { name: "Bruxelles", exact: true })
+        .getByRole("option", { name: "Plateau", exact: true })
         .click();
       await page.locator('[formcontrolname="date"]').fill(day);
       const recherche = page.waitForResponse(
         (r) =>
           r.url().includes("/trajets/public?") &&
-          r.url().includes("depart=MONS") &&
-          r.url().includes("arrivee=BRUXELLES"),
+          r.url().includes("depart=YOPOUGON") &&
+          r.url().includes("arrivee=PLATEAU"),
       );
       await page
         .getByRole("button", { name: "Rechercher un trajet", exact: true })
@@ -457,7 +457,7 @@ async function session(page, role) {
       });
       assert.match(
         await page.getByRole("dialog").innerText(),
-        /Mons[\s\S]*Bruxelles/,
+        /Yopougon[\s\S]*Plateau/,
       );
       const demande = page.waitForResponse(
         (r) =>
@@ -496,9 +496,9 @@ async function session(page, role) {
       await page.goto("http://127.0.0.1:4201/voyageur/payments", {
         waitUntil: "networkidle",
       });
-      assert.match(await page.locator("main").innerText(), /25/);
+      assert.match(await page.locator("main").innerText(), /2[\s,\u202f\u00a0]?500/);
       report.flow =
-        "Recherche → fiche → demande → paiement simule 25 EUR → confirmation → historique, API simulees";
+        "Recherche → fiche → demande → paiement simule 2 500 FCFA → confirmation → historique, API simulees";
       rides[0].statut = "COMPLET";
       rides[0].placesRestantes = 0;
       rides[0].nbPassagersActuels = 4;
@@ -544,7 +544,7 @@ async function session(page, role) {
         statut: "CONFIRMEE",
         paiement: {
           id: 91,
-          montant: 25,
+          montant: 2500,
           statut: "PAYE",
           datePaiement: `${past}T08:00:00`,
         },

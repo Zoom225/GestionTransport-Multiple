@@ -11,7 +11,7 @@ import java.util.Arrays;
 public class CorsConfig implements WebMvcConfigurer {
     private final String[] originesAutorisees;
 
-    public CorsConfig(@Value("${app.cors.allowed-origins:http://localhost:4200,http://127.0.0.1:4200}")
+    public CorsConfig(@Value("${app.cors.allowed-origins}")
                       String origines) {
         originesAutorisees = Arrays.stream(origines.split(","))
                 .map(String::trim)

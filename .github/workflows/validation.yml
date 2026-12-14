@@ -14,7 +14,9 @@ concurrency:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 utilisé par l’outillage existant prend en charge Ubuntu 24.04.
+    runs-on: ubuntu-24.04
+    needs: frontend
     services:
       postgres:
         image: postgres:15
@@ -42,7 +44,7 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Préparer le schéma PostgreSQL de test
-        run: docker exec -i "${{ job.services.postgres.id }}" psql -X -U transport -d issue1_validation_ci -v ON_ERROR_STOP=1 -1 < scripts/schema-transport.sql
+        run: docker exec -i "${{ job.services.postgres.id }}" psql -X -U transport -d issue1_validation_ci -v ON_ERROR_STOP=1 -1 < scripts/schema-cote-ivoire.sql
       - name: Vérifier migration et mappings sur copie PostgreSQL
         env:
           PGPASSWORD: transport_ci_only
@@ -82,25 +84,86 @@ jobs:
             decimal_psql < src/test/resources/verification-montants.sql
           done
           pg15 psql -X -U transport -d transport_schema_copy_ci -v ON_ERROR_STOP=1 < scripts/migrations/issue-45-montants-bigdecimal.sql
+          for tentative in 1 2; do
+            pg15 psql -X -U transport -d issue1_validation_ci -v ON_ERROR_STOP=1 < scripts/migrations/issue-116-destinations-ivoiriennes.sql
+          done
           mvn -B -ntp verify
 
       - name: Vérifier la reconstruction du jeu TFE
         run: |
           set -euo pipefail
           container="${{ job.services.postgres.id }}"
-          database=transport_demo_tfe_000000000001
+          database=transport_demo_ci_000000000001
+          admin_password="$(openssl rand -hex 24)"
+          voyageur_password="$(openssl rand -hex 24)"
+          jwt_secret="$(openssl rand -hex 48)"
+          echo "::add-mask::$admin_password"
+          echo "::add-mask::$voyageur_password"
+          echo "::add-mask::$jwt_secret"
+          echo "DEMO_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+          echo "DEMO_VOYAGEUR_PASSWORD=$voyageur_password" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=$jwt_secret" >> "$GITHUB_ENV"
           export TFE_POSTGRES_PASSWORD="$(openssl rand -hex 24)"
           docker compose -f compose.demo.yml config --quiet
           docker exec "$container" psql -X -U transport -d postgres -v ON_ERROR_STOP=1 -c 'CREATE ROLE transport_demo LOGIN SUPERUSER'
           docker exec "$container" createdb -U transport_demo "$database"
+          docker cp src/main/resources/geographie/lieux-rendez-vous.json "$container:/tmp/tfe-lieux.json"
           {
-            printf '\\set demo_admin %s\n' "$(openssl rand -hex 24)"
-            printf '\\set demo_voyageur %s\n' "$(openssl rand -hex 24)"
-            cat scripts/schema-transport.sql scripts/demo-fixture.sql
+            printf '\\set demo_admin %s\n' "$admin_password"
+            printf '\\set demo_voyageur %s\n' "$voyageur_password"
+            cat scripts/schema-cote-ivoire.sql scripts/demo-fixture.sql
           } | docker exec -i "$container" psql -Xq -U transport_demo -d "$database" -v ON_ERROR_STOP=1 -1 -f -
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.table_constraints WHERE constraint_schema='public' AND constraint_type='FOREIGN KEY'")" = 13
-          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM paiements WHERE montant=25.00")" = 11
-          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM restrictions WHERE montant_sanction=100.00 AND fin_suspension>now()")" = 1
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM paiements WHERE montant=2500.00")" = 11
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM trajets WHERE type_deplacement IS NULL OR depart_lieu IS NULL OR arrivee_lieu IS NULL")" = 0
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM restrictions WHERE montant_sanction=10000.00 AND fin_suspension>now()")" = 1
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM restrictions r JOIN trajets t ON t.id=r.trajet_origine_id WHERE r.fin_suspension-r.debut_suspension=interval '168 hours' AND r.debut_suspension=(t.sanction_incomplet_imputee_le AT TIME ZONE 'Africa/Abidjan') AND r.debut_suspension<(t.date_debut AT TIME ZONE 'Africa/Abidjan') AND t.date_debut-t.sanction_incomplet_imputee_le<=interval '24 hours'")" = 1
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-production
+          path: frontend/dist/frontend/browser
+      - name: Démarrer la démonstration ivoirienne isolée
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/transport_demo_ci_000000000001
+        run: |
+          java -Duser.timezone=Africa/Abidjan -jar target/gestiontransport-multiple-0.0.1-SNAPSHOT.jar > /tmp/transport-ci.log 2>&1 &
+          node scripts/serve-demo.cjs > /tmp/transport-proxy.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --silent --fail http://localhost:8080/v3/api-docs > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo 'Démarrage de la démonstration impossible'; exit 1
+      - name: Vérifier six profils, XOF, proxy, OpenAPI et parcours de paiement
+        shell: pwsh
+        run: ./scripts/test-demo.ps1 -AdminPassword $env:DEMO_ADMIN_PASSWORD -VoyageurPassword $env:DEMO_VOYAGEUR_PASSWORD -Parcours
+      - name: Préparer le navigateur de validation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/transport-browser" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/transport-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Vérifier les profils et le responsive dans un navigateur en heure belge
+        env:
+          VALIDATION_DATABASE: transport_demo_ci_000000000001
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/transport-browser/node_modules/playwright" node scripts/test-demo-browser.cjs
+      - name: Vérifier les modes géographiques et les rendez-vous confidentiels
+        env:
+          VALIDATION_DATABASE: transport_demo_ci_000000000001
+        run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/transport-browser/node_modules/playwright" node scripts/test-geographie-browser.cjs
+      - name: Vérifier la migration additive sur copie ivoirienne
+        run: |
+          pg15() { docker exec -i "${{ job.services.postgres.id }}" "$@"; }
+          pg15 createdb -U transport transport_demo_ci_000000000002
+          pg15 pg_dump -U transport --no-owner transport_demo_ci_000000000001 | pg15 psql -U transport -d transport_demo_ci_000000000002 -v ON_ERROR_STOP=1
+          pg15 psql -U transport -d transport_demo_ci_000000000002 -v ON_ERROR_STOP=1 < scripts/migrations/issue-120-points-rendez-vous.sql
+          pg15 psql -U transport -d transport_demo_ci_000000000002 -v ON_ERROR_STOP=1 < scripts/migrations/issue-120-points-rendez-vous.sql
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preuves-navigateur-ivoire
+          path: |
+            target/browser-ivoire
+            target/browser-geographie
+          retention-days: 14
 
   frontend:
     runs-on: ubuntu-latest

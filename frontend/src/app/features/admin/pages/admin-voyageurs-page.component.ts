@@ -1,3 +1,4 @@
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { CommonModule } from '@angular/common';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -22,7 +23,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 @Component({
   selector: 'app-admin-voyageurs-page',
   standalone: true,
-  imports: [
+  imports: [IvoireDatePipe,
     CommonModule,
     MatCheckboxModule,
     ReactiveFormsModule,
@@ -276,7 +277,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
               </div>
               <div class="adm-detail-row ds-data-row">
                 <span class="ds-data-key">{{ language.t('admin.voyageurs.balance') }}</span>
-                <span class="ds-data-value">{{ voyageur.solde }} EUR</span>
+                <span class="ds-data-value">{{ voyageur.solde | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span>
               </div>
             </div>
 
@@ -298,10 +299,10 @@ import { LanguageService } from '../../../core/i18n/language.service';
                     {{ restriction.motif }} —
                     {{
                       restriction.dateDebut
-                        ? (restriction.dateDebut | date: 'dd/MM/yyyy')
+                        ? (restriction.dateDebut | ivoireDate: 'dd/MM/yyyy')
                         : language.t('ui.unknownStart')
                     }}
-                    → {{ restriction.dateFin | date: 'dd/MM/yyyy' }} :
+                    → {{ restriction.dateFin | ivoireDate: 'dd/MM/yyyy' }} :
                     {{ restriction.active ? language.t('ui.active') : language.t('ui.inactive') }}
                   </p>
                 } @empty {

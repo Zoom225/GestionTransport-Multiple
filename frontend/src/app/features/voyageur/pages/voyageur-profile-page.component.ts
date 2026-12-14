@@ -1,3 +1,5 @@
+import { instantIvoirien } from '../../../core/i18n/transport-localisation';
+import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,7 +22,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-voyageur-profile-page',
   standalone: true,
-  imports: [
+  imports: [IvoireDatePipe,
     CommonModule,
     RouterLink,
     MatCardModule,
@@ -52,7 +54,7 @@ export class VoyageurProfilePage {
   readonly annulationId = signal<number | null>(null);
   readonly prochainsVoyages = computed(() =>
     this.reservations().filter(
-      (r) => r.statut === 'CONFIRMEE' && new Date(r.trajetDateTime).getTime() > Date.now(),
+      (r) => r.statut === 'CONFIRMEE' && instantIvoirien(r.trajetDateTime).getTime() > Date.now(),
     ),
   );
   readonly historique = computed(() =>
@@ -60,7 +62,7 @@ export class VoyageurProfilePage {
       (r) =>
         r.statut === 'ANNULEE' ||
         r.statut === 'EXPIREE' ||
-        new Date(r.trajetDateTime).getTime() <= Date.now(),
+        instantIvoirien(r.trajetDateTime).getTime() <= Date.now(),
     ),
   );
   readonly paiementsValides = computed(
@@ -128,7 +130,7 @@ export class VoyageurProfilePage {
   }
 
   estFutur(trajet: TrajetResponse): boolean {
-    return new Date(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
+    return instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
 
   annulerTrajet(trajet: TrajetResponse): void {

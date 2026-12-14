@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
-import com.transport.gestiontransport.entity.enums.VilleBelge;
+import com.transport.gestiontransport.entity.enums.DestinationIvoirienne;
 
 public record CreateTrajetRequest(
     @NotNull(message = "L'ID du vehicule est obligatoire")
@@ -18,11 +18,18 @@ public record CreateTrajetRequest(
     @NotBlank(message = "Le type de trajet est obligatoire")
     @Pattern(regexp = "PUBLIC|PRIVE", message = "Le type de trajet doit etre PUBLIC ou PRIVE")
     String trajetType,
-    @NotNull(message = "La ville de départ est obligatoire") VilleBelge villeDepart,
-    @NotNull(message = "La destination est obligatoire") VilleBelge villeArrivee,
+    @NotNull(message = "La ville de départ est obligatoire") DestinationIvoirienne villeDepart,
+    @NotNull(message = "La destination est obligatoire") DestinationIvoirienne villeArrivee,
     boolean publicationAutomatiqueAutorisee,
-    Long chauffeurId
+    Long chauffeurId,
+    @jakarta.validation.Valid @NotNull GeographieTrajetRequest geographie
 ) {
+    public CreateTrajetRequest(Long vehiculeId, LocalDateTime trajetDate, String trajetType,
+            DestinationIvoirienne villeDepart, DestinationIvoirienne villeArrivee,
+            boolean publicationAutomatiqueAutorisee, Long chauffeurId) {
+        this(vehiculeId, trajetDate, trajetType, villeDepart, villeArrivee,
+                publicationAutomatiqueAutorisee, chauffeurId, null);
+    }
     public CreateTrajetRequest(Long vehiculeId, LocalDateTime trajetDate, String trajetType) {
         this(vehiculeId, trajetDate, trajetType, null, null, false, null);
     }

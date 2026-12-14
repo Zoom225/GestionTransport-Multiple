@@ -46,7 +46,7 @@ describe('CarHeroCarouselComponent', () => {
     click('.carousel-previous'); expect(component.current()).toBe(0);
     click('.carousel-dots button:last-child'); expect(component.current()).toBe(3);
     expect(fixture.nativeElement.querySelector('.carousel-dots button:last-child').getAttribute('aria-current')).toBe('true');
-    expect(component.announcement()).toBe('Photographie 4 sur 4');
+    expect(component.announcement()).toBe('Illustration 4 sur 4');
   });
 
   it('permet une pause explicite puis une reprise avec une nouvelle période complète', () => {
@@ -151,9 +151,9 @@ describe('CarHeroCarouselComponent', () => {
     expect(component.prepared().size).toBe(2);
     component.onImageError(0);fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('img').getAttribute('src')).toBe('images/mobilite-transport.svg');
-    expect(fixture.nativeElement.querySelector('picture source')).toBeTruthy(); // la photo suivante conserve son source responsive
+    expect(fixture.nativeElement.querySelectorAll('img')[1].getAttribute('src')).toBe('images/hero/san-pedro.webp');
     expect(fixture.nativeElement.querySelector('.carousel-photo:first-child source')).toBeNull();
     TestBed.inject(LanguageService).setLocale('en');fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.carousel-next').getAttribute('aria-label')).toBe('Next photograph');
+    expect(fixture.nativeElement.querySelector('.carousel-next').getAttribute('aria-label')).toBe('Next illustration');
   });
 });
