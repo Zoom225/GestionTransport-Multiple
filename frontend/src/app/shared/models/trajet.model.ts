@@ -1,6 +1,9 @@
 import { StatutTrajet, TypeTrajet } from './enums.model';
 
 export interface TrajetRequest {
+  villeDepart?: string;
+  villeArrivee?: string;
+  geographie?: import("./geographie.model").GeographieTrajet;
   vehiculeId: number;
   organisateurId: number;
   date: string;
@@ -9,6 +12,7 @@ export interface TrajetRequest {
 }
 
 export interface TrajetResponse {
+  geographie?: {typeDeplacement: import('./geographie.model').TypeDeplacement; communeDepartLibelle?: string; communeDepart?: string; zoneDepart?: string; communeArriveeLibelle?: string; communeArrivee?: string; zoneArrivee?: string} | null;
   villeDepartLibelle?: string | null;
   villeArriveeLibelle?: string | null;
   villeDepart?: string | null;
@@ -37,6 +41,7 @@ export interface TrajetResponse {
 }
 
 export interface CreateTrajetRequest {
+  geographie: import("./geographie.model").GeographieTrajet;
   villeDepart: string;
   villeArrivee: string;
   publicationAutomatiqueAutorisee: boolean;
@@ -46,5 +51,5 @@ export interface CreateTrajetRequest {
   trajetType: TypeTrajet;
 }
 
-export interface VilleOption { code: string; libelle: string; nature?: string; groupe?: string; }
-export interface RechercheTrajet { depart?: string; arrivee?: string; date?: string; }
+export interface VilleOption { typeDeplacement?: import("./geographie.model").TypeDeplacement; code: string; libelle: string; nature?: string; groupe?: string; }
+export interface RechercheTrajet { typeDeplacement?: string; depart?: string; arrivee?: string; date?: string; }

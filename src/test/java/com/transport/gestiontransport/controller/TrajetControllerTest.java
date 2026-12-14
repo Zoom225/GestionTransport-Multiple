@@ -10,6 +10,7 @@ import com.transport.gestiontransport.dto.request.CreateTrajetRequest;
 import com.transport.gestiontransport.dto.response.TrajetDto;
 import com.transport.gestiontransport.repository.AdministrateurRepository;
 import com.transport.gestiontransport.repository.VoyageurRepository;
+import com.transport.gestiontransport.service.CatalogueLieuxService;
 import com.transport.gestiontransport.service.TrajetService;
 import com.transport.gestiontransport.service.impl.AdminAuthorizationService;
 import com.transport.gestiontransport.service.impl.VoyageurCourantService;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -27,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -36,11 +39,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Étape 1 : Importer la configuration de sécurité
-//@Import(SecurityConfig.class)
-// Étape 2 : Cibler le contrôleur
 @AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = TrajetController.class)
+@Import(CatalogueLieuxService.class)
 @DisplayName("Tests de TrajetController")
 class TrajetControllerTest {
 
@@ -53,11 +54,12 @@ class TrajetControllerTest {
     @MockitoBean
     private TrajetService trajetService;
     @MockitoBean
+    private com.transport.gestiontransport.service.impl.RendezVousService rendezVousService;
+    @MockitoBean
     private AdminAuthorizationService adminAuthorizationService;
     @MockitoBean
     private VoyageurCourantService currentVoyageurService;
 
-    // Étape 3 : Mocker les dépendances de la chaîne de sécurité (JwtAuthenticationFilter)
     @MockitoBean
     private JwtConfig jwtConfig;
     @MockitoBean
@@ -69,10 +71,19 @@ class TrajetControllerTest {
     private CreateTrajetRequest validCreateTrajetRequest;
     private TrajetDto trajetDto;
 
+    @Test
+    void publieLeCatalogueSansAssociationAvecUnTrajet() throws Exception {
+        mockMvc.perform(get("/api/trajets/lieux"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(117))
+                .andExpect(jsonPath("$[?(@.id == 'osm-w329167781')].destination").value(hasItem("COCODY")))
+                .andExpect(jsonPath("$[0].trajetId").doesNotExist());
+    }
+
     @BeforeEach
     void setUp() {
         LocalDateTime startTime = LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(10).withNano(0);
-        validCreateTrajetRequest = new CreateTrajetRequest(1L, startTime, "PUBLIC",
+        validCreateTrajetRequest = com.transport.gestiontransport.GeographieTestRequests.create(1L, startTime, "PUBLIC",
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.YOPOUGON,
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
 

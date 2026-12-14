@@ -18,7 +18,9 @@ Depuis PowerShell à la racine, avec Docker Desktop opérationnel, Java 21 et No
 dans le projet Compose `gestiontransport-ci`. Les anciens volumes et bases restent
 intacts. Ne pas restaurer une sauvegarde belge dans cette application XOF.
 Les données de connexion sont générées et conservées localement ; ne pas les filmer.
-Le parcours de test consomme le jeu : refaire `Prepare` avant une soutenance neuve.
+Le parcours de test consomme le jeu. Pour une soutenance neuve : `demo.ps1 Stop`,
+`demo.ps1 Reset`, puis `demo.ps1 Start`. Le nouveau jeu conserve l’ancienne base ;
+`Prepare` seul réutilise la base active et ne remet pas les réservations à zéro.
 
 ## Profils et scénarios du jury
 

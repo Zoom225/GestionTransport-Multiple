@@ -1,4 +1,7 @@
 import { instantIvoirien } from '../../../core/i18n/transport-localisation';
+import { RendezVousComponent } from '../../../shared/components/rendez-vous.component';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -21,7 +24,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-admin-trajets-page',
   standalone: true,
-  imports: [IvoireDatePipe,
+  imports: [IvoireDatePipe, RendezVousComponent, MatFormFieldModule, MatSelectModule,
     CommonModule,
     RouterLink,
     MatCardModule,
@@ -48,6 +51,13 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 
     <section class="page-shell">
       <a mat-flat-button routerLink="/admin/trajets/new">Créer un trajet avec chauffeur</a>
+      <mat-form-field appearance="outline" class="w-full max-w-md"><mat-label>Type de déplacement</mat-label>
+        <mat-select [value]="filtreMode()" (selectionChange)="filtreMode.set($event.value)">
+          <mat-option value="">Tous les trajets, y compris historiques</mat-option>
+          <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
+          <mat-option value="INTERURBAIN">Interurbain</mat-option>
+        </mat-select>
+      </mat-form-field>
       @if (loading()) {
         <mat-spinner
           [attr.aria-label]="language.t('transport.searching')"
@@ -85,6 +95,11 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             </mat-card-header>
 
             <mat-card-content class="adm-trajet-content">
+              <p><strong>{{ trajet.villeDepartLibelle ?? trajet.villeDepart }} → {{ trajet.villeArriveeLibelle ?? trajet.villeArrivee }}</strong></p>
+              <p>{{ trajet.geographie?.zoneDepart }} → {{ trajet.geographie?.zoneArrivee }}</p>
+              <app-rendez-vous [trajetId]="trajet.id" [villeDepart]="trajet.villeDepart ?? ''"
+                [villeArrivee]="trajet.villeArrivee ?? ''" [libelleDepart]="trajet.villeDepartLibelle ?? ''"
+                [libelleArrivee]="trajet.villeArriveeLibelle ?? ''" />
               <div class="adm-trajet-info-grid">
                 <div class="adm-info-item">
                   <span class="adm-info-label">{{ language.t('admin.trajets.organizer') }}</span>
@@ -492,15 +507,17 @@ export class AdminTrajetsPage {
   readonly errorMessage = signal('');
   readonly trajets = signal<TrajetResponse[]>([]);
   readonly agences = signal<AgenceResponse[]>([]);
+  readonly filtreMode = signal('');
   readonly selectedTrajetId = signal<number | null>(null);
   readonly selectedReservations = signal<ReservationResponse[]>([]);
 
   readonly filteredTrajets = computed(() => {
+    const trajets = this.trajets().filter(t => !this.filtreMode() || t.geographie?.typeDeplacement === this.filtreMode());
     if (this.adminSession.isGlobalAdmin()) {
-      return this.trajets();
+      return trajets;
     }
     const agenceIds = new Set(this.agences().map((agence) => agence.id));
-    return this.trajets().filter(
+    return trajets.filter(
       (trajet) => trajet.agenceId != null && agenceIds.has(trajet.agenceId),
     );
   });

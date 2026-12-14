@@ -24,7 +24,6 @@ export type TranslationKey =
   | 'carousel.roadAlt'
   | 'carousel.familyAlt'
   | 'carousel.sharedAlt'
-  | 'carousel.brusselsAlt'
   | 'benefits.label'
   | 'benefits.driverTitle'
   | 'benefits.driverBody'
@@ -66,7 +65,7 @@ export type TranslationKey =
   | 'ui.absenceReason'
   | 'ui.saveReport'
   | 'ui.absenceReported'
-  | 'ui.antwerp'
+  | 'ui.marcory'
   | 'ui.skip'
   | 'ui.menu'
   | 'ui.mainNav'
@@ -566,17 +565,16 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'carousel.controls': 'Commandes du carrousel',
     'carousel.pagination': 'Choisir une illustration',
     'carousel.goTo': 'Afficher la illustration {current} sur {total}',
-    'carousel.subtitle': 'GestionTransport-Multiple — Le covoiturage en Côte d’Ivoire. Projet académique, paiements simulés et créneaux de gestion fictifs : aucune estimation du temps réel de conduite.',
+    'carousel.subtitle': 'Trouvez votre prochain trajet, partagez vos déplacements et voyagez en toute simplicité.',
     'carousel.discover': 'Découvrir le fonctionnement',
     'carousel.propose': 'Proposer un trajet',
     'carousel.generated': 'Visuel généré',
     'carousel.suvAlt': 'Illustration originale du Plateau à Abidjan, sans précision cartographique',
     'carousel.electricAlt': 'Illustration originale de la lagune Ébrié et d’un pont',
-    'carousel.illustration': 'Illustrations originales · projet académique',
+    'carousel.illustration': '',
     'carousel.roadAlt': 'Illustration originale de mobilité sur une route ivoirienne',
     'carousel.familyAlt': 'Illustration originale de mobilité dans la savane ivoirienne',
     'carousel.sharedAlt': 'Conducteur et passager vus depuis l’arrière d’une voiture',
-    'carousel.brusselsAlt': 'Voitures dans une rue résidentielle à Plateau',
     'benefits.label': 'Un voyage en toute simplicité',
     'benefits.driverTitle': 'Un chauffeur identifié',
     'benefits.driverBody': 'Vous savez qui conduit avant de réserver votre place.',
@@ -618,7 +616,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'ui.absenceReason': 'Motif vérifié de l’absence injustifiée',
     'ui.saveReport': 'Enregistrer la déclaration',
     'ui.absenceReported': 'Absence déclarée le',
-    'ui.antwerp': 'Marcory',
+    'ui.marcory': 'Marcory',
     'ui.skip': 'Aller au contenu',
     'ui.menu': 'Menu',
     'ui.mainNav': 'Navigation principale',
@@ -678,8 +676,8 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'transport.myArea': 'Mon espace voyageur',
     'transport.footer': 'Le covoiturage entre villes et communes de Côte d’Ivoire.',
     'transport.admin': 'Administration',
-    'transport.departure': 'Ville de départ',
-    'transport.destination': 'Destination',
+    'transport.departure': 'Commune ou ville de départ',
+    'transport.destination': 'Commune ou ville d’arrivée',
     'transport.allCities': 'Toutes les villes',
     'transport.travelDate': 'Date de voyage',
     'transport.search': 'Rechercher un trajet',
@@ -1146,17 +1144,16 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'carousel.controls': 'Carousel controls',
     'carousel.pagination': 'Choose a illustration',
     'carousel.goTo': 'Show illustration {current} of {total}',
-    'carousel.subtitle': 'GestionTransport-Multiple — Carpooling in Côte d’Ivoire. Academic project, simulated payments and scheduling slots, not real driving-time estimates.',
+    'carousel.subtitle': 'Find your next ride, share your journey and travel with ease.',
     'carousel.discover': 'See how it works',
     'carousel.propose': 'Offer a ride',
     'carousel.generated': 'Generated visual',
     'carousel.suvAlt': 'Original stylised illustration of Abidjan Plateau',
     'carousel.electricAlt': 'Original stylised illustration of Ébrié lagoon and a bridge',
-    'carousel.illustration': 'Original illustrations · academic project',
+    'carousel.illustration': '',
     'carousel.roadAlt': 'Original illustration of mobility on an Ivorian road',
     'carousel.familyAlt': 'Original illustration of mobility in the Ivorian savannah',
     'carousel.sharedAlt': 'Driver and passenger viewed from the back of a car',
-    'carousel.brusselsAlt': 'Cars on a residential street in Abidjan',
     'benefits.label': 'A simpler way to travel',
     'benefits.driverTitle': 'An identified driver',
     'benefits.driverBody': 'Know who is driving before you book your seat.',
@@ -1198,7 +1195,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'ui.absenceReason': 'Verified reason for the unjustified absence',
     'ui.saveReport': 'Save report',
     'ui.absenceReported': 'Absence reported on',
-    'ui.antwerp': 'Antwerp',
+    'ui.marcory': 'Marcory',
     'ui.skip': 'Skip to content',
     'ui.menu': 'Menu',
     'ui.mainNav': 'Main navigation',
@@ -1255,8 +1252,8 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'transport.myArea': 'My passenger account',
     'transport.footer': 'Ridesharing between Ivorian destinations.',
     'transport.admin': 'Administration',
-    'transport.departure': 'Departure city',
-    'transport.destination': 'Destination',
+    'transport.departure': 'Departure city or commune',
+    'transport.destination': 'Commune ou ville d’arrivée',
     'transport.allCities': 'All cities',
     'transport.travelDate': 'Travel date',
     'transport.search': 'Search for a ride',

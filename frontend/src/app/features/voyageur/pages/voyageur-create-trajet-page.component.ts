@@ -1,3 +1,6 @@
+import { LocationDetailsComponent, lirePointTrajet, pointTrajetForm } from '../../../shared/components/location-details.component';
+import { modeDestination, TypeDeplacement } from '../../../shared/models/geographie.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
@@ -36,7 +39,7 @@ const formatDateForInput = (date: Date): string => {
   selector: 'app-voyageur-create-trajet-page',
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, LocationDetailsComponent,
     ReactiveFormsModule,
     RouterLink,
     MatCardModule,
@@ -71,13 +74,20 @@ const formatDateForInput = (date: Date): string => {
 
       <mat-card class="card-soft panel-gradient">
         <mat-card-content>
-          <form [formGroup]="form" class="grid gap-4 pt-4 md:grid-cols-2" (ngSubmit)="submit()">
+          <form [formGroup]="form" class="grid grid-cols-1 gap-4 pt-4 md:grid-cols-2" (ngSubmit)="submit()">
+  <mat-form-field class="md:col-span-2" appearance="outline"><mat-label>Type de déplacement</mat-label>
+    <mat-select [formControl]="geographie.controls.typeDeplacement" (selectionChange)="changerMode($event.value)">
+      <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
+      <mat-option value="INTERURBAIN">Autres destinations ivoiriennes — Interurbain</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="button" class="md:col-span-2" (click)="inverserPoints()">Inverser le départ et l’arrivée ⇄</button>
             <mat-form-field appearance="outline"
               ><mat-label>{{ language.t('transport.departure') }}</mat-label
               ><mat-select formControlName="villeDepart">
                 @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
 <mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
-@for (ville of villes(); track ville.code) {
+@for (ville of villesDuMode(); track ville.code) {
 @if ((ville.groupe ?? 'AUTRES') === groupe) {
                   <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.villeArrivee.value">{{ ville.libelle }}</mat-option>
 }
@@ -91,7 +101,7 @@ const formatDateForInput = (date: Date): string => {
               ><mat-select formControlName="villeArrivee">
                 @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
 <mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
-@for (ville of villes(); track ville.code) {
+@for (ville of villesDuMode(); track ville.code) {
 @if ((ville.groupe ?? 'AUTRES') === groupe) {
                   <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.villeDepart.value">{{ ville.libelle }}</mat-option>
 }
@@ -100,6 +110,13 @@ const formatDateForInput = (date: Date): string => {
                 }
               </mat-select></mat-form-field
             >
+  <app-location-details title="Départ" [group]="geographie.controls.depart" [destination]="form.controls.villeDepart.value" [communes]="communes()" />
+  <app-location-details title="Arrivée" [group]="geographie.controls.arrivee" [destination]="form.controls.villeArrivee.value" [communes]="communes()" />
+  <div class="md:col-span-2 card-soft p-4" aria-live="polite">
+    <strong>{{ libelles()[form.controls.villeDepart.value] }} — {{ geographie.controls.depart.controls.zone.value }} → {{ libelles()[form.controls.villeArrivee.value] }} — {{ geographie.controls.arrivee.controls.zone.value }}</strong>
+    <p>Rendez-vous · {{ geographie.controls.depart.controls.lieu.value }}</p>
+    <p>Dépose · {{ geographie.controls.arrivee.controls.lieu.value }}</p>
+  </div>
             @if (form.hasError('sameCity')) {
               <p role="alert" class="status-error md:col-span-2">{{ language.t('transport.differentCities') }}</p>
             }
@@ -280,6 +297,33 @@ export class VoyageurCreateTrajetPage {
   readonly adminSession = inject(AdminSessionService);
   private readonly voyageursApi = inject(VoyageursApiService);
   readonly villes = signal<VilleOption[]>([]);
+  readonly libelles = computed(() => Object.fromEntries(this.villes().map(v => [v.code, v.libelle])));
+  readonly mode = signal<TypeDeplacement>('DISTRICT_ABIDJAN');
+  readonly geographie = new FormGroup({
+    typeDeplacement: new FormControl<TypeDeplacement>('DISTRICT_ABIDJAN', {nonNullable: true}),
+    depart: pointTrajetForm(),
+    arrivee: pointTrajetForm(),
+  });
+  readonly villesDuMode = computed(() => this.villes().filter(v => modeDestination(v) === this.mode()));
+  readonly communes = computed(() => this.villes().filter(v => modeDestination(v) === 'DISTRICT_ABIDJAN'));
+
+  changerMode(mode: TypeDeplacement): void {
+    this.mode.set(mode);
+    this.geographie.controls.typeDeplacement.setValue(mode);
+    for (const nom of ['villeDepart', 'villeArrivee'] as const) {
+      if (!this.villesDuMode().some(v => v.code === this.form.controls[nom].value)) this.form.controls[nom].reset();
+    }
+  }
+
+  inverserPoints(): void {
+    const depart = this.form.controls.villeDepart.value;
+    const arrivee = this.form.controls.villeArrivee.value;
+    const pointDepart = this.geographie.controls.depart.getRawValue();
+    const pointArrivee = this.geographie.controls.arrivee.getRawValue();
+    this.form.patchValue({villeDepart: arrivee, villeArrivee: depart}, {emitEvent: false});
+    this.geographie.controls.depart.setValue(pointArrivee);
+    this.geographie.controls.arrivee.setValue(pointDepart);
+  }
   readonly chauffeurs = signal<VoyageurResponse[]>([]);
   readonly loading = signal(false);
   readonly loadingVehicules = signal(false);
@@ -319,6 +363,8 @@ export class VoyageurCreateTrajetPage {
   }, { validators: differentCitiesValidator('villeDepart', 'villeArrivee') });
 
   constructor() {
+    this.form.controls.villeDepart.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.geographie.controls.depart.reset());
+    this.form.controls.villeArrivee.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.geographie.controls.arrivee.reset());
     this.destroyRef.onDestroy(() => this.vehiculesRequest?.unsubscribe());
     if (this.isAgenceVoyageur()) this.form.controls.agenceId.disable();
     if (!this.voyageurSession.isAuthenticated() && !this.adminSession.isAuthenticated()) {
@@ -441,8 +487,9 @@ export class VoyageurCreateTrajetPage {
       return;
     }
     this.form.markAllAsTouched();
+    this.geographie.markAllAsTouched();
 
-    if (this.form.invalid || this.loading() || this.loadingVehicules()) {
+    if (this.form.invalid || this.geographie.invalid || this.loading() || this.loadingVehicules()) {
       return;
     }
 
@@ -478,6 +525,11 @@ export class VoyageurCreateTrajetPage {
     const trajetDate = `${date}T${heureDebut}:00`;
 
     const payload: import('../../../shared/models/trajet.model').CreateTrajetRequest = {
+      geographie: {
+        typeDeplacement: this.geographie.controls.typeDeplacement.value,
+        depart: lirePointTrajet(this.geographie.controls.depart),
+        arrivee: lirePointTrajet(this.geographie.controls.arrivee),
+      },
       vehiculeId,
       trajetDate,
       trajetType: typeTrajet,

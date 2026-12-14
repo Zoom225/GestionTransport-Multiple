@@ -81,7 +81,7 @@ class SuspensionParticipationTest {
     void regler() { trajetService.payerSanction(prive.getId(), client.getId()); }
     Restriction sanction() { return restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId()).getFirst(); }
     CreateTrajetRequest demandeCreation(String type) {
-        return new CreateTrajetRequest(voiture.getId(), LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(10).withHour(10), type,
+        return com.transport.gestiontransport.GeographieTestRequests.create(voiture.getId(), LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(10).withHour(10), type,
                 DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
     }
 
@@ -227,7 +227,7 @@ class SuspensionParticipationTest {
 
     @Test void parcoursDemonstrationDeLEcheanceALaReactivation() throws Exception {
         Voyageur organisateurScenario = voyageur();
-        var demande = new CreateTrajetRequest(voiture.getId(), LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(2).atTime(10, 0),
+        var demande = com.transport.gestiontransport.GeographieTestRequests.create(voiture.getId(), LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(2).atTime(10, 0),
                 "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
         var trajetCree = trajetService.createTrajet(demande, organisateurScenario.getMatricule());
         clock.instant = demande.trajetDate().minusHours(24).plusSeconds(1)

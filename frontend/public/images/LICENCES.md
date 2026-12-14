@@ -1,16 +1,42 @@
 # Ressources visuelles Transport
 
+## Photographie premium — Issue #118
+
+`hero/abidjan-plateau.webp` représente le Plateau à Abidjan, depuis la tour F,
+le 10 janvier 2025. Auteur Wikimedia Commons : ព្រះមហាក្សត្ររាជ.
+Source : https://commons.wikimedia.org/wiki/File:Abidjan_Plateau.png
+Licence CC0 1.0 : https://creativecommons.org/publicdomain/zero/1.0/
+Adaptation locale en WebP, 1280 × 853 pixels. Licence et description vérifiées
+sur la fiche Commons. Le fichier source original reste disponible sur Commons.
+
+Les photographies suivantes sont également sous CC0 1.0, converties localement
+en WebP à 1280 pixels de large. Les légendes correspondent au sujet photographié.
+
+| Fichier dans `hero/` | Auteur | Source Commons |
+| --- | --- | --- |
+| san-pedro.webp | Dadrik | https://commons.wikimedia.org/wiki/File:Port_de_San-Pédro_en_janvier_2024_02.jpg |
+| bouake.webp | Yolande N’zi | https://commons.wikimedia.org/wiki/File:La_ville_de_bouaké.jpg |
+| yamoussoukro.webp | Koume marcel | https://commons.wikimedia.org/wiki/File:Mairie_de_Yamoussoukro.jpg |
+
+`hero/korhogo.webp` : Yaomathurin, Mont KORHOGO (15 mars 2023).
+Source : https://commons.wikimedia.org/wiki/File:Mont_KORHOGO.jpg
+Licence de la photographie et de sa conversion WebP : CC BY-SA 4.0,
+https://creativecommons.org/licenses/by-sa/4.0/ . Adaptation en WebP à 1280 pixels.
+Le crédit et le lien de licence sont visibles sous les destinations.
+
+`hero/grand-bassam.webp` : Kateregga1, Grand Bassam, Ivory Coast (28 septembre 2018).
+Source : https://commons.wikimedia.org/wiki/File:Grand_Bassam,_Ivory_Coast.jpg
+Licence de la photographie et de sa conversion WebP : CC BY-SA 4.0,
+https://creativecommons.org/licenses/by-sa/4.0/ . Version de 500 pixels, convertie
+sans agrandissement. Crédit visible sous les destinations. Vue aérienne historique
+de 2018, sans affirmation sur l’état actuel des infrastructures.
+
 ## Interface ivoirienne — Issue #116
 
-Les quatre fichiers `ivoire-plateau.svg`, `ivoire-lagune.svg`, `ivoire-route.svg` et
-`ivoire-savane.svg` sont des illustrations vectorielles originales créées pour ce
-projet académique. Aucun téléchargement, photographie, logo, fond cartographique
-ou image tierce n’est incorporé. Réutilisation autorisée avec le code du projet.
-Leurs silhouettes sont stylisées : elles ne constituent ni une photographie réelle,
-ni une carte précise, ni une preuve de l’état des infrastructures ou de la flotte.
-Les SVG sont locaux, adaptatifs et légers ; une conversion WebP ne leur apporte
-pas de bénéfice. Les crédits ci-dessous concernent les anciens visuels conservés
-pour l’historique ; les photographies belges ne sont plus référencées par l’interface.
+Le fichier `ivoire-plateau.svg` est une illustration vectorielle originale créée
+pour ce projet académique. Ses silhouettes stylisées sont réutilisables avec le
+code du projet. Les crédits qui suivent accompagnent les visuels conservés pour
+la traçabilité du projet.
 
 `route-partagee.jpg` : Mike van Schoonderwalt, « A Road between Two Fields ».
 Source : https://www.pexels.com/photo/a-road-between-two-fields-5505757/

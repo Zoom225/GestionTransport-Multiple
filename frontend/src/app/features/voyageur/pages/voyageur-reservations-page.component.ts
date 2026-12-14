@@ -1,3 +1,6 @@
+import { ViewChild } from '@angular/core';
+import { TrajetLocalisationEditorComponent } from '../../../shared/components/trajet-localisation-editor.component';
+import { RendezVousComponent } from '../../../shared/components/rendez-vous.component';
 import { instantIvoirien } from '../../../core/i18n/transport-localisation';
 import { CommonModule } from '@angular/common';
 import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
@@ -23,7 +26,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 @Component({
   selector: 'app-voyageur-reservations-page',
   standalone: true,
-  imports: [
+  imports: [TrajetLocalisationEditorComponent, RendezVousComponent,
     IvoireDatePipe,
     CommonModule,
     ReactiveFormsModule,
@@ -147,7 +150,8 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             </div>
           }
 
-          @if (selectedManagedTrajet()) {
+          @if (selectedManagedTrajet(); as trajetSelectionne) {
+            <app-trajet-localisation-editor class="md:col-span-3" [trajet]="trajetSelectionne" />
             <div class="md:col-span-3 rounded-lg border border-slate-200 bg-white p-4">
               <p class="mb-3 text-sm font-semibold text-slate-800">
                 {{ language.t('voyageur.reservations.edit') }} #{{ selectedManagedTrajet()!.id }}
@@ -304,6 +308,11 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               >
             </mat-card-header>
             <mat-card-content class="ds-data-list">
+              @if (reservation.statut === 'CONFIRMEE') {
+                <app-rendez-vous [trajetId]="reservation.trajetId"
+                  [villeDepart]="reservation.villeDepart ?? ''" [villeArrivee]="reservation.villeArrivee ?? ''"
+                  [libelleDepart]="reservation.villeDepartLibelle ?? ''" [libelleArrivee]="reservation.villeArriveeLibelle ?? ''" />
+              }
               <div class="ds-data-row">
                 <span class="ds-data-key">{{
                   language.t('voyageur.reservations.passager')
@@ -520,7 +529,10 @@ export class VoyageurReservationsPage {
     });
   }
 
+  @ViewChild(TrajetLocalisationEditorComponent) localisationEditor?: TrajetLocalisationEditorComponent;
   updateManagedTrajet(): void {
+    const modification = this.localisationEditor?.modification();
+    if (this.localisationEditor?.actif() && !modification) return;
     const selectedTrajet = this.selectedManagedTrajet();
     const requesterId = this.voyageurId();
     if (
@@ -538,6 +550,7 @@ export class VoyageurReservationsPage {
 
     this.trajetsApi
       .update(selectedTrajet.id, {
+        ...modification,
         vehiculeId: selectedTrajet.vehiculeId,
         organisateurId: requesterId,
         date: this.managedTrajetForm.controls.date.getRawValue(),

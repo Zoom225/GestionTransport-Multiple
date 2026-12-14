@@ -2,6 +2,15 @@
 
 **Voyagez autrement, partout en Côte d’Ivoire.**
 
+La refonte photographique et ses validations sont documentées dans
+[le guide UI/UX](docs/ui-ux-premium-cote-ivoire.md).
+
+Les modes District d’Abidjan / Interurbain, les points de rendez-vous, leur
+confidentialité et la migration isolée sont décrits dans
+[le guide géographique](docs/geographie-et-points-rendez-vous.md).
+
+![Accueil Côte d’Ivoire, interface photographique](docs/images/premium/apres-1440.png)
+
 Projet académique de TFE : rechercher, proposer et réserver des trajets entre villes
 et communes ivoiriennes, avec une gestion multi-agences des voyageurs et véhicules.
 Paiements et remboursements simulés ; aucun service commercial réel n’est annoncé.
@@ -36,8 +45,9 @@ ainsi que deux administrateurs (GLOBAL et AGENCE).
 Le lanceur utilise le projet Compose **gestiontransport-ci**, son propre volume,
 le port PostgreSQL **5545** et une nouvelle base `transport_demo_ci_<12 caractères hexadécimaux>`.
 L’état et les secrets restent dans `.local-validation/ci-demo`, ignoré par Git.
-L’ancienne démonstration et la base métier sont conservées. `Prepare`/`Reset` créent
-une nouvelle base dédiée et ne suppriment pas la précédente.
+L’ancienne démonstration et la base métier sont conservées. `Prepare` réutilise la base
+active valide, ou en crée une si nécessaire. `Reset` crée une nouvelle base dédiée
+sans supprimer la précédente ; arrêter d’abord la démonstration.
 
 ```powershell
 .\demo.ps1 Status
@@ -45,17 +55,40 @@ une nouvelle base dédiée et ne suppriment pas la précédente.
 .\demo.ps1 Backup
 ```
 
-Pour une installation manuelle, créer une **nouvelle base vide et isolée** selon les
-conventions du lanceur, puis charger `scripts/schema-cote-ivoire.sql` et
-`scripts/demo-fixture.sql` dans une transaction. Préférer `demo.ps1 Prepare`, qui
-transmet les mots de passe via stdin. Le schéma conserve neuf tables, treize clés
-étrangères, les index et les types `numeric(19,2)`.
+`demo.ps1 Prepare` charge `scripts/schema-cote-ivoire.sql`, le catalogue des lieux
+et `scripts/demo-fixture.sql` dans la même transaction, sur une base vide et isolée.
+Le lanceur transmet les mots de passe via stdin. Le schéma comprend neuf tables,
+treize clés étrangères, les index et les types `numeric(19,2)`.
 
 Ne charger ces scripts sur aucune base contenant des données métier ou un historique EUR.
 Le schéma historique `scripts/schema-transport.sql`, les migrations appliquées et la
 fixture belge archivée dans `scripts/historique/` sont conservés.
 
 ## Compilation et tests
+
+Compilation générale séquentielle (adaptée au poste de 8 Go de RAM) :
+
+```powershell
+.\compile-all.ps1
+.\compile-all.ps1 -Start -TestParcours
+.\compile-all.ps1 -Resume -Start
+```
+
+Le script vérifie les prérequis, construit ou réutilise l’image correspondant aux
+sources, exécute la validation backend PostgreSQL isolée, puis les tests et la
+compilation Angular. Les dépendances npm compatibles avec le verrou sont réutilisées.
+`-Start` réutilise ensuite le lanceur ; `-TestParcours` implique `-Start` et consomme
+le scénario fictif de réservation/paiement. Un échec conserve un code de sortie non nul
+et bloque les étapes dépendantes, sans empêcher les compilations indépendantes.
+`-Resume` reprend les compilations déjà validées uniquement si les sources,
+versions, paramètres et artefacts correspondent à la preuve locale conservée.
+Le bilan identifie explicitement les validations réutilisées ; démarrage et parcours
+sont toujours exécutés à nouveau. Une modification invalide la reprise.
+
+Sans Docker : `.\compile-all.ps1 -SkipDocker` compile et teste Java/Angular seulement ;
+les tests PostgreSQL opt-in ne sont alors pas validés. Cette option ne se combine pas
+avec `-Start` ou `-TestParcours`. Les journaux filtrés et le bilan JSON restent dans
+`.local-validation/compile-all/`, ignoré par Git. Aucun volume ni aucune base n’est supprimé.
 
 Backend à la racine, avec Java 21 :
 
@@ -78,8 +111,18 @@ Sur un premier poste uniquement : `npm.cmd --prefix frontend ci`.
 Développement Angular : `npm.cmd --prefix frontend start` ; le proxy `/api` cible le port 8080.
 Pour lancer le backend hors du lanceur, fournir `DB_URL`, `DB_USER`, `DB_PASSWORD`
 pour la **nouvelle base ivoirienne** et `JWT_SECRET`, puis `.\mvnw.cmd spring-boot:run`.
-Chaque terminal possède son environnement ; un fichier `.env` Compose ne configure
-pas automatiquement Maven. Aucun secret réel ne doit être publié.
+La valeur de `DB_URL` utilise le port **5545** et le nom de base affiché par
+`.\demo.ps1 Status`. Pour IntelliJ, fournir ces variables à la configuration
+locale du lanceur Maven `TransportMultiple` ou démarrer l’IDE avec cet environnement.
+L’image Docker reçoit les mêmes variables à son démarrage.
+
+[La configuration principale](src/main/resources/application.properties) regroupe
+les paramètres communs. Le [profil de production](src/main/resources/application-production.properties)
+rend l’origine CORS obligatoire, configure les en-têtes du proxy et désactive les fixtures.
+La [configuration des tests](src/test/resources/application.properties) sélectionne
+H2 en mémoire. Les tests PostgreSQL opt-in fournissent leur propre datasource isolée.
+Le compose belge historique reste disponible sous le profil `historique-belgique`.
+[Décisions de configuration et résultats des tests](docs/refactoring-clean-code.md).
 
 ## Image Docker
 
@@ -109,6 +152,8 @@ Docker Desktop est indisponible sur le poste.
 
 - 40 destinations avec codes stables et libellés accentués, exposées par
   `/api/trajets/villes`. Les sélecteurs distinguent Abidjan et communes des autres destinations.
+- 117 lieux publics sourcés, exposés par `/api/trajets/lieux`. Les lieux affectés
+  à un trajet restent accessibles via le rendez-vous protégé. [Catalogue et sources](docs/catalogue-lieux-reels-cote-ivoire.md).
 - Monnaie technique **XOF**, affichage **FCFA**, sans décimales inutiles.
   Tarif fictif : **2 500 FCFA par passager**, **10 000 FCFA pour quatre places**.
   Ces paramètres académiques ne constituent pas des tarifs commerciaux vérifiés.
