@@ -66,6 +66,10 @@ fixture belge archivée dans `scripts/historique/` sont conservés.
 
 ## Compilation et tests
 
+La [configuration PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md)
+décrit le lancement direct IntelliJ, les variables de connexion et le profil
+`dev-schema` pour expérimenter la génération JPA sur une base isolée.
+
 Compilation générale séquentielle (adaptée au poste de 8 Go de RAM) :
 
 ```powershell

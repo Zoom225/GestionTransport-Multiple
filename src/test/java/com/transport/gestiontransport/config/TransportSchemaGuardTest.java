@@ -11,6 +11,25 @@ import static org.mockito.Mockito.*;
 
 class TransportSchemaGuardTest {
     @Test
+    void reserveLeProfilDeDeveloppementAuxBasesIvoiriennesDediees() throws Exception {
+        DataSource source = mock(DataSource.class);
+        Connection connection = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        when(source.getConnection()).thenReturn(connection);
+        when(connection.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        for (String database : new String[]{"gestiontransport_ci_dev", "gestiontransport_ci_dev_validation"}) {
+            when(connection.getCatalog()).thenReturn(database);
+            assertThatCode(() -> TransportSchemaGuard.verifyDevelopmentDatabase(source)).doesNotThrowAnyException();
+        }
+        for (String database : new String[]{"transportService", "transport_demo_ci_8c3a983ed440", "gestiontransport_ci"}) {
+            when(connection.getCatalog()).thenReturn(database);
+            assertThatThrownBy(() -> TransportSchemaGuard.verifyDevelopmentDatabase(source))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Test
     void refuseUnSchemaHistoriqueAvantTouteGenerationHibernate() throws Exception {
         assertThatThrownBy(() -> TransportSchemaGuard.verify(postgres(1, 0)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("avant Hibernate");
