@@ -75,9 +75,33 @@ dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter
 | API Spring Boot | `http://localhost:8080/api` |
 | Documentation Swagger | [Swagger UI](http://localhost:8080/swagger-ui/index.html) |
 | Santé du backend | [Actuator Health](http://localhost:8080/actuator/health) |
-| PostgreSQL principal | Hôte `127.0.0.1`, port `5545`, base `gestiontransport_ci` |
-| Utilisateur PostgreSQL | `transport_demo` |
-| Mot de passe PostgreSQL | Valeur locale de `DB_PASSWORD` dans `.env` |
+
+### Connexion à PostgreSQL dans IntelliJ ou pgAdmin
+
+| Champ de connexion | Valeur |
+| --- | --- |
+| Type de base / pilote | PostgreSQL |
+| Hôte | `127.0.0.1` |
+| Port | `5545` |
+| Base de données | `gestiontransport_ci` |
+| Utilisateur | `transport_demo` |
+| Mot de passe | Valeur de `DB_PASSWORD` dans le fichier local `.env` |
+| Schéma | `public` |
+| URL JDBC | `jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci` |
+| Classe du pilote JDBC | `org.postgresql.Driver` |
+
+Dans IntelliJ, ouvrir **Database → New → Data Source → PostgreSQL**, renseigner
+les champs ci-dessus, puis cliquer sur **Test Connection**. Démarrer PostgreSQL
+au préalable depuis la racine du projet.
+
+```powershell
+docker compose up -d
+```
+
+Le backend charge ces paramètres depuis `application.properties` et le fichier
+local `.env`. Une variable `DB_URL` définie dans l’environnement prend priorité
+sur l’URL locale. Le lanceur de démonstration utilise une base isolée dont le nom
+est affiché par `.\demo.ps1 Status`.
 
 ### Les six comptes de référence
 
