@@ -120,7 +120,7 @@ jobs:
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM paiements WHERE montant=2500.00')" = 9
           done
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.table_constraints WHERE constraint_schema='public' AND constraint_type='FOREIGN KEY'")" = 13
-          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.sequences WHERE sequence_schema='public'")" = 9
+          test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM pg_catalog.pg_sequences WHERE schemaname='public'")" = 9
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'")" = 9
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM trajets t WHERE t.nb_passagers_actuels <> (SELECT count(*) FROM reservations r WHERE r.trajet_id=t.id AND r.statut='CONFIRMEE')")" = 0
           test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c "SELECT count(*) FROM trajets WHERE type_deplacement IS NULL OR depart_lieu IS NULL OR arrivee_lieu IS NULL")" = 0
