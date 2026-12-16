@@ -23,7 +23,7 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 Issue [#116](https://github.com/Zoom225/GestionTransport-Multiple/issues/116),
 PR [#117](https://github.com/Zoom225/GestionTransport-Multiple/pull/117).
 Le [journal](docs/refactoring-cote-ivoire.md) distingue les preuves et limites.
-La release stable `v1.0.0-tfe` décrit l’ancienne version et reste intacte.
+La release `v1.1.0-ci-tfe` constitue la référence stable de la version ivoirienne.
 
 ## Démarrage quotidien
 
@@ -62,13 +62,76 @@ Exécuter npm ci à la première installation ou lorsque le verrou change.
 L’application est accessible sur [localhost:4200](http://localhost:4200) et Swagger
 sur [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html).
 
-Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md) indique
-les six comptes de référence et les manipulations à présenter. Pour une copie
-préparée avec le lanceur, `.\demo.ps1 Open -Identifiants` affiche les mots de
-passe locaux de démonstration. Les paiements et remboursements sont simulés.
-
 Arrêter Angular et Maven avec Ctrl+C dans leurs terminaux, ou arrêter le backend
 dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter PostgreSQL.
+
+## Connexions et comptes de démonstration
+
+| Service | Adresse ou paramètre |
+| --- | --- |
+| Accueil | [localhost:4200](http://localhost:4200) |
+| Connexion voyageur | [localhost:4200/voyageur](http://localhost:4200/voyageur) |
+| Connexion administrateur | [localhost:4200/admin/login](http://localhost:4200/admin/login) |
+| API Spring Boot | `http://localhost:8080/api` |
+| Documentation Swagger | [Swagger UI](http://localhost:8080/swagger-ui/index.html) |
+| Santé du backend | [Actuator Health](http://localhost:8080/actuator/health) |
+| PostgreSQL principal | Hôte `127.0.0.1`, port `5545`, base `gestiontransport_ci` |
+| Utilisateur PostgreSQL | `transport_demo` |
+| Mot de passe PostgreSQL | Valeur locale de `DB_PASSWORD` dans `.env` |
+
+### Les six comptes de référence
+
+Saisir le matricule dans le formulaire Voyageur et l’adresse email dans le
+formulaire Administration. Les profils et les périmètres sont attribués au compte.
+
+| Identifiant | Catégorie | Présentation devant le jury |
+| --- | --- | --- |
+| `G1001` | Voyageur GLOBAL | Parcours principal, agences, trajets publics et privés, invitations, réservation jusqu’à J+21, paiement, confirmation, annulation et remboursement |
+| `S10001` | Voyageur AGENCE | Agence Mobilité Abidjan, réservation jusqu’à J+14, actions autorisées dans son agence et refus hors périmètre |
+| `L10001` | Voyageur LIBRE | Recherche, réservation jusqu’à J+5, paiement et historique. La nouvelle fixture prépare ce profil sans agence. |
+| `F10002` | Voyageur LIBRE suspendu | Sanction de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
+| `admin@transport.com` | Administrateur GLOBAL | Administration des ressources du réseau |
+| `admin.lyon@transport.com` | Administrateur AGENCE | Administration du périmètre d’Abidjan |
+
+Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md)
+précise l’ordre des manipulations et les références du code.
+
+### Mots de passe
+
+Les mots de passe publics suivants ont été appliqués aux comptes fictifs de la
+base locale `gestiontransport_ci` lors de la préparation du 14 décembre 2026.
+
+| Comptes locaux | Mot de passe de démonstration |
+| --- | --- |
+| Administrateurs de référence | `Admin1234!` |
+| Voyageurs de référence | `Voyage1234!` |
+
+Pour une copie isolée préparée par `demo.ps1`, consulter les mots de passe
+propres à cette copie depuis la racine du dépôt.
+
+```powershell
+.\demo.ps1 Open -Identifiants
+```
+
+Le lanceur conserve ses identifiants chiffrés dans
+`.local-validation/ci-demo/identifiants.clixml`. Une initialisation manuelle
+avec le profil `demo-fixture` utilise `DEMO_ADMIN_PASSWORD` et
+`DEMO_VOYAGEUR_PASSWORD`. Les comptes existants conservent leurs mots de passe
+au redémarrage.
+
+### Repères pour la soutenance
+
+La nouvelle fixture isolée contient quatre voyageurs et deux administrateurs,
+cinq agences et douze trajets datés relativement au jour de préparation.
+La base principale comptait six voyageurs au contrôle du 16 décembre 2026.
+Les voyageurs supplémentaires et leurs historiques y sont conservés.
+
+Le tarif est de **2 500 FCFA par passager**. Le paiement simulé confirme la
+réservation et l’annulation avant départ permet le remboursement selon les
+contrôles métier. Une réservation en attente doit être payée dans les
+**30 minutes**. La suspension de **168 heures** reste active jusqu’à son
+échéance, même si la sanction est réglée. La reprise de participation exige
+également le règlement de la dette.
 
 ## Démonstration et sauvegardes
 
