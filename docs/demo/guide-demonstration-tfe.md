@@ -22,31 +22,11 @@ Le parcours de test consomme le jeu. Pour une soutenance neuve : `demo.ps1 Stop`
 `demo.ps1 Reset`, puis `demo.ps1 Start`. Le nouveau jeu conserve l’ancienne base ;
 `Prepare` seul réutilise la base active et ne remet pas les réservations à zéro.
 
-## Profils et scénarios du jury
+## Défense devant le jury
 
-| Profil fictif | Scénario |
-| --- | --- |
-| G1001, GLOBAL | Proposer un trajet urbain ; montrer le chauffeur distinct des quatre places. |
-| S10001, AGENCE | Présenter la fenêtre et le périmètre d’agence ; refus hors périmètre. |
-| L10001, LIBRE | Rechercher Yopougon → Plateau, payer la réservation en attente puis consulter l’historique. |
-| F10002, LIBRE suspendu | Montrer la dette de 10 000 FCFA et la suspension de 168 h ; un règlement anticipé ne lève pas la suspension. |
-| Administrateur GLOBAL | Consulter toutes les agences et les ressources autorisées. |
-| Administrateur AGENCE | Montrer uniquement son périmètre et le refus d’un accès inter-agences. |
-
-Les emails des deux administrateurs sont affichés par le lanceur. Certains identifiants
-techniques antérieurs sont conservés pour préserver les tests et les relations ; ils
-ne désignent pas l’implantation géographique des nouvelles agences fictives.
-
-1. Présenter l’accueil, les illustrations originales et les langues FR/EN.
-2. Rechercher Yopougon → Plateau ; montrer les groupes de destinations et le refus
-   d’un départ identique à l’arrivée.
-3. Créer un trajet urbain à une date future compatible avec la catégorie et les horaires.
-4. Réserver une place, payer **2 500 FCFA**, vérifier confirmation et nombre de places.
-5. Refuser une deuxième réservation active, annuler puis vérifier le remboursement simulé.
-6. Montrer trajet complet, trajet privé et invitations, paiement expiré, historique,
-   véhicule indisponible et date de fermeture d’agence.
-7. Montrer le profil suspendu et les refus métier ; distinguer dette et durée de suspension.
-8. Démontrer les autorisations administratives et terminer par Swagger/OpenAPI.
+Suivre le [guide des quatre voyageurs et des deux administrateurs](guide-defense-4-voyageurs.md).
+Le nouveau jeu isolé contient ces six comptes. Les validations de pleine capacité
+utilisent des voyageurs supplémentaires dans la suite PostgreSQL.
 
 Les agences fictives sont Mobilité Abidjan, Bouaké, Yamoussoukro, San-Pédro et Korhogo.
 Leurs adresses sont explicitement fictives. Les trajets urbains sont privilégiés pour

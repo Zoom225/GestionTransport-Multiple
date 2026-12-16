@@ -62,10 +62,10 @@ Exécuter npm ci à la première installation ou lorsque le verrou change.
 L’application est accessible sur [localhost:4200](http://localhost:4200) et Swagger
 sur [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html).
 
-Les voyageurs de démonstration sont G1001, S10001, L10001 et F10002.
-Les administrateurs sont admin@transport.com et admin.lyon@transport.com.
-Utiliser les mots de passe privés fournis lors de l’initialisation, distincts des
-identifiants PostgreSQL. Les paiements et remboursements sont simulés.
+Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md) indique
+les six comptes de référence et les manipulations à présenter. Pour une copie
+préparée avec le lanceur, `.\demo.ps1 Open -Identifiants` affiche les mots de
+passe locaux de démonstration. Les paiements et remboursements sont simulés.
 
 Arrêter Angular et Maven avec Ctrl+C dans leurs terminaux, ou arrêter le backend
 dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter PostgreSQL.
@@ -75,7 +75,8 @@ dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter
 demo.ps1 reste disponible pour préparer ou restaurer une copie isolée
 transport_demo_ci_<suffixe>, sauvegarder avec pg_dump, et exécuter les parcours guidés.
 Prepare et Reset installent le schéma PostgreSQL, puis le profil demo-fixture
-initialise les scénarios via JPA et BCrypt. Les identifiants générés restent dans
+initialise quatre voyageurs et deux administrateurs via JPA et BCrypt dans la
+nouvelle copie. Les identifiants générés restent dans
 .local-validation/ci-demo. Pour la démo guidée, les ports HTTP doivent être libres.
 
 ```powershell

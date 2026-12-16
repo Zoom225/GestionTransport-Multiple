@@ -93,10 +93,8 @@ class DemoFixtureInitializer implements ApplicationRunner {
         List<Voyageur> personnes = List.of(
                 voyageur("G1001", "Alex", TypeVoyageur.GLOBAL, abidjan, voyageurHash, BigDecimal.ZERO, true),
                 voyageur("S10001", "Sam", TypeVoyageur.AGENCE, abidjan, voyageurHash, BigDecimal.ZERO, true),
-                voyageur("L10001", "Lou", TypeVoyageur.LIBRE, abidjan, voyageurHash, BigDecimal.ZERO, true),
-                voyageur("F10002", "Charlie", TypeVoyageur.LIBRE, abidjan, voyageurHash, PRIX_TRAJET_XOF, true),
-                voyageur("G1002", "Robin", TypeVoyageur.GLOBAL, bouake, voyageurHash, BigDecimal.ZERO, true),
-                voyageur("S10002", "Noa", TypeVoyageur.AGENCE, abidjan, voyageurHash, BigDecimal.ZERO, false));
+                voyageur("L10001", "Lou", TypeVoyageur.LIBRE, null, voyageurHash, BigDecimal.ZERO, true),
+                voyageur("F10002", "Charlie", TypeVoyageur.LIBRE, abidjan, voyageurHash, PRIX_TRAJET_XOF, true));
         List<Vehicule> voitures = List.of(
                 voiture("Renault Clio", abidjan, true), voiture("Peugeot 308", abidjan, true),
                 voiture("Toyota Yaris", bouake, true), voiture("Citroën C3", abidjan, true),
@@ -145,13 +143,13 @@ class DemoFixtureInitializer implements ApplicationRunner {
         List<Creneau> creneaux = List.of(
                 new Creneau(1, 10, YOPOUGON, PLATEAU, 1, 1, 1, false, 0, "osm-w302522522", "osm-w331571796"),
                 new Creneau(3, 14, PLATEAU, COCODY, 2, 2, 2, false, 1, "osm-n4787169222", "osm-w329167781"),
-                new Creneau(7, 10, BOUAKE, KORHOGO, 5, 5, 3, false, 0, "osm-w484678225", "osm-w386078875"),
-                new Creneau(3, 17, COCODY, PLATEAU, 1, 2, 4, true, 1, "osm-n773848861", "osm-n3784811219"),
-                new Creneau(1, 14, KOUMASSI, TREICHVILLE, 1, 1, 1, false, 4, "osm-w240003199", "osm-w147068724"),
+                new Creneau(7, 10, BOUAKE, KORHOGO, 1, 1, 3, false, 0, "osm-w484678225", "osm-w386078875"),
+                new Creneau(3, 17, COCODY, PLATEAU, 1, 1, 4, true, 1, "osm-n773848861", "osm-n3784811219"),
+                new Creneau(1, 14, KOUMASSI, TREICHVILLE, 1, 1, 1, false, 2, "osm-w240003199", "osm-w147068724"),
                 new Creneau(-2, 10, PLATEAU, MARCORY, 2, 2, 2, false, 1, "osm-n3784811219", "osm-w331986589"),
-                new Creneau(18, 10, YAMOUSSOUKRO, BOUAKE, 5, 5, 3, false, 0, "osm-w72065966", "osm-n4053875665"),
+                new Creneau(18, 10, YAMOUSSOUKRO, BOUAKE, 3, 3, 3, false, 0, "osm-w72065966", "osm-n4053875665"),
                 new Creneau(-2, 16, YOPOUGON, PLATEAU, 1, 4, 1, true, 0, "osm-n5076674130", "osm-w331571796"),
-                new Creneau(0, 20, ATTECOUBE, PLATEAU, 2, 2, 2, false, 0, "osm-n2364395466", "osm-n4787169222"),
+                new Creneau(1, 20, ATTECOUBE, PLATEAU, 2, 2, 2, false, 0, "osm-n2364395466", "osm-n4787169222"),
                 new Creneau(4, 11, PLATEAU, YOPOUGON, 1, 1, 1, false, 0, "osm-w331571796", "osm-w639813739"),
                 new Creneau(6, 9, ABIDJAN, BOUAKE, 1, 1, 1, false, 0, "osm-w1284522079", "osm-w484678225"),
                 new Creneau(8, 14, YAMOUSSOUKRO, ABIDJAN, 2, 2, 2, false, 0, "osm-w1146111722", "osm-w331986589"));
@@ -191,8 +189,6 @@ class DemoFixtureInitializer implements ApplicationRunner {
                 new Place(4, 3, StatutReservation.CONFIRMEE, Duration.ZERO),
                 new Place(5, 2, StatutReservation.CONFIRMEE, Duration.ZERO),
                 new Place(5, 3, StatutReservation.CONFIRMEE, Duration.ZERO),
-                new Place(5, 5, StatutReservation.CONFIRMEE, Duration.ZERO),
-                new Place(5, 6, StatutReservation.CONFIRMEE, Duration.ZERO),
                 new Place(6, 1, StatutReservation.CONFIRMEE, Duration.ofDays(3)),
                 new Place(10, 3, StatutReservation.EXPIREE, Duration.ofMinutes(45)),
                 new Place(10, 2, StatutReservation.ANNULEE, Duration.ofDays(1)),

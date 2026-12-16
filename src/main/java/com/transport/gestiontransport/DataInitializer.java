@@ -41,6 +41,8 @@ import java.util.Map;
  * Pour définir les mots de passe de comptes existants, utiliser la saisie masquée
  * du script scripts/reset-demo-passwords.ps1. Cet initialiseur est désactivé par
  * défaut et ne crée des données que dans une base de démonstration isolée.
+ * Le jeu de soutenance ivoirien est préparé par {@link DemoFixtureInitializer}
+ * avec le profil demo-fixture.
  */
 @Slf4j
 @Component

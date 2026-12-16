@@ -1,7 +1,7 @@
 ﻿param([string]$AdminPassword, [string]$VoyageurPassword, [switch]$Parcours)
 $ErrorActionPreference = 'Stop'
-$base = 'http://localhost:4200'
-$backend = 'http://localhost:8080'
+$base = if ($env:DEMO_VALIDATION_BASE_URL) { $env:DEMO_VALIDATION_BASE_URL } else { 'http://localhost:4200' }
+$backend = if ($env:DEMO_VALIDATION_BACKEND_URL) { $env:DEMO_VALIDATION_BACKEND_URL } else { 'http://localhost:8080' }
 
 function Assert($Condition, [string]$Message) {
     if (!$Condition) { throw $Message }
@@ -90,6 +90,10 @@ $pointAbobo = $lieux | Where-Object id -eq 'osm-n1140749261'
 $pointYopougon = $lieux | Where-Object id -eq 'osm-w302522522'
 $libre = $sessions['L10001']
 $agence = $sessions['S10001']
+$global = $sessions['G1001']
+$profilLibre = Json (Request GET "$base/api/voyageurs/me" 200 $libre.token)
+$profilAgence = Json (Request GET "$base/api/voyageurs/me" 200 $agence.token)
+Assert (!$profilLibre.agenceId -and $profilAgence.agenceId -eq 1) 'Rattachement des profils de référence incohérent.'
 $reservations = @(Json (Request GET "$base/api/reservations/voyageur/$($libre.id)" 200 $libre.token))
 $pending = $reservations | Where-Object { $_.trajetId -eq 1 -and $_.statut -eq 'EN_ATTENTE' }
 Assert ($pending -and $pending.paiement.montant -eq 2500) 'Lancer Reset pour préparer le paiement temporaire.'
@@ -103,6 +107,18 @@ $stale = @(Json (Request GET "$base/api/reservations/voyageur/$($agence.id)" 200
     Where-Object { $_.trajetId -eq 10 -and $_.statut -eq 'EN_ATTENTE' }
 Assert ($stale) 'Réservation de contrôle du délai absente.'
 Request POST "$base/api/paiements/reservation/$($stale.id)/pay" 400 $agence.token @{} | Out-Null
+$historiqueAgence = @(Json (Request GET "$base/api/reservations/voyageur/$($agence.id)" 200 $agence.token))
+Assert (@($historiqueAgence | Where-Object { $_.statut -eq 'ANNULEE' -and $_.paiement.statut -eq 'REMBOURSE' }).Count -eq 1) 'Historique du remboursement absent.'
+
+# Le trajet interurbain de Bouaké à J+18 est réservable par GLOBAL.
+$billetGlobal = Json (Request POST "$base/api/reservations" 201 $global.token @{trajetId=7; voyageurId=$global.id})
+Request POST "$base/api/reservations" 400 $global.token @{trajetId=7; voyageurId=$global.id} | Out-Null
+Request POST "$base/api/paiements/reservation/$($billetGlobal.id)/pay" 200 $global.token @{} | Out-Null
+$confirmationGlobal = Json (Request GET "$base/api/reservations/$($billetGlobal.id)" 200 $global.token)
+Assert ($confirmationGlobal.statut -eq 'CONFIRMEE' -and $confirmationGlobal.paiement.montant -eq 2500) 'Confirmation GLOBAL absente.'
+Request PATCH "$base/api/reservations/$($billetGlobal.id)/cancel" @(200,204) $global.token @{} | Out-Null
+$annulationGlobal = Json (Request GET "$base/api/reservations/$($billetGlobal.id)" 200 $global.token)
+Assert ($annulationGlobal.statut -eq 'ANNULEE' -and $annulationGlobal.paiement.statut -eq 'REMBOURSE') 'Remboursement GLOBAL absent.'
 
 $payment = Json (Request POST "$base/api/paiements/reservation/$($pending.id)/pay" 200 $libre.token @{})
 Assert ($payment.statut -eq 'PAYE' -and $payment.montant -eq 2500) 'Paiement simulé non validé.'
@@ -123,7 +139,21 @@ $newTrip = @{vehiculeId=4; trajetDate=$localDate.AddDays(2).AddHours(13).ToStrin
     trajetType='PUBLIC'; villeDepart='ABOBO'; villeArrivee='YOPOUGON'
     geographie=@{typeDeplacement='DISTRICT_ABIDJAN'; depart=@{zone=$pointAbobo.zone;lieu=$pointAbobo.nom};arrivee=@{zone=$pointYopougon.zone;lieu=$pointYopougon.nom}}}
 Request POST "$base/api/trajets" 400 $penalise.token $newTrip | Out-Null
-Request POST "$base/api/trajets" 201 $sessions['G1001'].token $newTrip | Out-Null
+Request POST "$base/api/trajets" 201 $global.token $newTrip | Out-Null
+$trajetAgence = $newTrip.Clone()
+$trajetAgence.vehiculeId = 3
+Request POST "$base/api/trajets" 400 $agence.token $trajetAgence | Out-Null
+$trajetAgence.vehiculeId = 2
+Request POST "$base/api/trajets" 201 $agence.token $trajetAgence | Out-Null
+
+$prive = $newTrip.Clone()
+$prive.trajetDate = $localDate.AddDays(2).AddHours(16).ToString('s')
+$prive.trajetType = 'PRIVE'
+$trajetInvite = Json (Request POST "$base/api/trajets" 201 $global.token $prive)
+$invitation = @{trajetId=$trajetInvite.id; inviteeMatricules=@('S10001')}
+Request POST "$base/api/reservations/private-invites" 403 $libre.token $invitation | Out-Null
+$invites = @(Json (Request POST "$base/api/reservations/private-invites" 201 $global.token $invitation))
+Assert ($invites.Count -eq 1 -and $invites[0].statut -eq 'EN_ATTENTE') 'Invitation privée absente.'
 
 Request POST "$base/api/trajets/8/sanction/pay" @(200,204) $penalise.token @{} | Out-Null
 $after = @(Json (Request GET "$base/api/voyageurs/me/sanctions" 200 $penalise.token))
