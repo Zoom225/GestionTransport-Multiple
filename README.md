@@ -44,8 +44,8 @@ docker compose ps
 .\mvnw.cmd spring-boot:run
 ```
 
-PostgreSQL écoute sur 127.0.0.1:5545, avec l’utilisateur transport_demo et
-la base isolée gestiontransport_ci_tfe. Une installation neuve doit préparer cette base
+PostgreSQL écoute sur `localhost:5454`, avec l’utilisateur `transport` et
+la base `tranport_multiples`. Une installation neuve doit préparer cette base
 une fois selon le [guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
 IntelliJ peut lancer GestionTransportApplication.java depuis la flèche verte.
 Le répertoire de travail est la racine, pour que Spring Boot trouve .env.
@@ -81,13 +81,14 @@ dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter
 | Champ de connexion | Valeur |
 | --- | --- |
 | Type de base / pilote | PostgreSQL |
-| Hôte | `127.0.0.1` |
-| Port | `5545` |
-| Base de données | `gestiontransport_ci_tfe` |
-| Utilisateur | `transport_demo` |
+| Authentification IntelliJ | User & Password |
+| Hôte | `localhost` |
+| Port | `5454` |
+| Base de données | `tranport_multiples` |
+| Utilisateur | `transport` |
 | Mot de passe | Valeur de `DB_PASSWORD` dans le fichier local `.env` |
 | Schéma | `public` |
-| URL JDBC | `jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci_tfe` |
+| URL JDBC | `jdbc:postgresql://localhost:5454/tranport_multiples` |
 | Classe du pilote JDBC | `org.postgresql.Driver` |
 
 Dans IntelliJ, ouvrir **Database → New → Data Source → PostgreSQL**, renseigner

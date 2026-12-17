@@ -67,7 +67,14 @@ function Start-Database {
     if ($container -notmatch '^[a-f0-9]{12,64}$') { throw 'Conteneur PostgreSQL TFE indisponible.' }
     $labels = Invoke-Docker inspect --format '{{json .Config.Labels}}' $container | ConvertFrom-Json
     if ($labels.'be.gestiontransport.environment' -ne 'ci-demo') { throw 'Conteneur PostgreSQL TFE non reconnu.' }
+    $legacyRole = Invoke-Docker exec $container psql -XAt -U transport -d postgres -v ON_ERROR_STOP=1 -c "SELECT 1 FROM pg_roles WHERE rolname = 'transport_demo'"
+    $script:dbUser = if ($legacyRole -eq '1') { 'transport_demo' } else { 'transport' }
     $container
+}
+
+function Get-DemoDatabasePassword([string]$Container) {
+    if ($dbUser -eq 'transport_demo') { return (Get-Secret 'Postgres') }
+    Invoke-Docker exec $Container printenv POSTGRES_PASSWORD
 }
 
 function Invoke-Sql([string]$Container, [string]$Database, [string]$Query) {
@@ -101,17 +108,18 @@ function New-DemoFixture([string]$Container) {
     Get-Content -Raw -Encoding UTF8 (Join-Path $root 'scripts/schema-cote-ivoire.sql') |
         docker exec -i $Container psql -Xq -U $dbUser -d $database -v ON_ERROR_STOP=1 --single-transaction -f - | Out-Null
     if ($LASTEXITCODE) { throw 'Installation du schéma échouée.' }
-    $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
+    $env:DB_URL = "jdbc:postgresql://localhost:5454/$database"
     $env:DB_USER = $dbUser
     $env:JWT_SECRET = Get-Secret 'Jwt'
     $env:DEMO_ADMIN_PASSWORD = Get-Secret 'Admin'
     $env:DEMO_VOYAGEUR_PASSWORD = Get-Secret 'Voyageur'
     $env:APP_SCHEDULING_ENABLED = 'false'
     try {
+        $env:DB_PASSWORD = Get-DemoDatabasePassword $Container
         Invoke-Tool $java @('-Xmx512m','-jar',(Join-Path $local 'gestiontransport.jar'),
             '--spring.profiles.active=demo-fixture','--spring.main.web-application-type=none') 'Initialisation JPA échouée.' | Out-Null
     } finally {
-        foreach ($key in @('DB_URL','DB_USER','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','APP_SCHEDULING_ENABLED')) {
+        foreach ($key in @('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','APP_SCHEDULING_ENABLED')) {
             [Environment]::SetEnvironmentVariable($key,$oldEnvironment[$key],'Process')
         }
     }
@@ -236,9 +244,9 @@ function Start-App {
     $database = Get-ActiveDatabase
     if (!(Get-ManagedProcess backend)) {
         Build-App $java
-        $env:DB_URL = "jdbc:postgresql://127.0.0.1:5545/$database"
+        $env:DB_URL = "jdbc:postgresql://localhost:5454/$database"
         $env:DB_USER = $dbUser
-        $env:DB_PASSWORD = Get-Secret 'Postgres'
+        $env:DB_PASSWORD = Get-DemoDatabasePassword $container
         $env:JWT_SECRET = Get-Secret 'Jwt'
         $env:SPRING_PROFILES_ACTIVE = 'dev'
         $env:DEMO_DATA_ENABLED = 'false'
@@ -361,7 +369,6 @@ try {
         $newSecrets | Export-Clixml -LiteralPath $secretFile
     }
     $secrets = Import-Clixml -LiteralPath $secretFile
-    $env:DB_PASSWORD = Get-Secret 'Postgres'
     switch ($Action) {
         Prepare {
             $container = Start-Database

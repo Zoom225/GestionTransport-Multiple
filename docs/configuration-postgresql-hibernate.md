@@ -1,13 +1,15 @@
 # PostgreSQL et Hibernate
 
-L’URL locale est jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci_tfe,
-avec l’utilisateur transport_demo et PostgreSQL 15. Le conteneur
-gestiontransport-ci-postgres-1 conserve le volume gestiontransport-ci_postgres-demo.
-La base historique gestiontransport_ci reste sur le même volume. Le lanceur demo.ps1 sélectionne ses propres copies isolées.
+L’URL locale est `jdbc:postgresql://localhost:5454/tranport_multiples`,
+avec l’utilisateur `transport` et PostgreSQL 15. Compose publie le port
+interne 5432 sur la boucle locale. Il conserve le volume
+`gestiontransport-ci_postgres-demo`, dont les bases historiques
+`gestiontransport_ci` et `gestiontransport_ci_tfe`. Le lanceur `demo.ps1`
+sélectionne ses propres copies isolées.
 
 application.properties définit l’URL, le pilote, le dialecte, la configuration
-JWT, le port HTTP 8080 et le fuseau Africa/Abidjan. DB_URL prend priorité sur
-l’URL calculée à partir de DB_HOST, DB_PORT et DB_NAME. Spring Boot importe le
+JWT, le port HTTP 8080 et le fuseau Africa/Abidjan. DB_URL remplace l’URL locale
+par défaut lorsqu’elle est définie. Spring Boot importe le
 .env local grâce à spring.config.import. Docker Compose lit le même fichier.
 Les secrets DB_PASSWORD et JWT_SECRET restent privés. Le profil production
 exige une URL, un utilisateur et une origine CORS. Les tests H2 utilisent leurs
@@ -15,13 +17,13 @@ propres propriétés. Le backend courant et la production utilisent Hibernate va
 
 ## Première préparation d’une base de démonstration
 
-Sur une installation neuve, lancer Compose, attendre l’état healthy puis créer
-et préparer la base une fois depuis la racine du dépôt.
+Sur un volume neuf, Compose crée la base et le rôle. Attendre l’état healthy
+puis installer le schéma une fois depuis la racine du dépôt. Sur un volume déjà
+initialisé, la copie restaurée conserve son schéma et ses données.
 
 ```powershell
-docker compose exec -T postgres createdb -U transport_demo gestiontransport_ci_tfe
 Get-Content -Raw -Encoding UTF8 scripts/schema-cote-ivoire.sql |
-  docker compose exec -T postgres psql -X -U transport_demo -d gestiontransport_ci_tfe -v ON_ERROR_STOP=1 -1 -f -
+  docker compose exec -T postgres psql -X -U transport -d tranport_multiples -v ON_ERROR_STOP=1 -1 -f -
 ```
 
 Renseigner DEMO_ADMIN_PASSWORD et DEMO_VOYAGEUR_PASSWORD dans l’environnement
@@ -45,6 +47,9 @@ Ouvrir pom.xml comme projet Maven et sélectionner le JDK 21. Si IntelliJ
 n’actualise pas le classpath, utiliser Reload All Maven Projects. Ouvrir
 GestionTransportApplication.java puis lancer sa méthode main avec la flèche verte.
 Le répertoire de travail de cette configuration est la racine du dépôt.
+Pour la source Database `tranport_multiples`, choisir **User & Password**,
+utiliser l’URL ci-dessus et enregistrer le mot de passe de `DB_PASSWORD`
+dans le stockage sécurisé IntelliJ.
 Le lanceur Maven partagé TransportMultiple et le lancement d’un JAR compilé
 restent disponibles.
 
@@ -58,8 +63,7 @@ désactive les fixtures et le planificateur et cible par défaut
 ```powershell
 # La base doit déjà exister. PostgreSQL n’est pas créé par Hibernate.
 # DB_PASSWORD et JWT_SECRET doivent être définis dans ce terminal.
-# Retirer une ancienne DB_URL du terminal pour employer la base par défaut du profil.
-Remove-Item Env:DB_URL -ErrorAction SilentlyContinue
+# Pour choisir une copie suffixée, définir DEV_SCHEMA_DB_URL.
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev-schema"
 ```
 

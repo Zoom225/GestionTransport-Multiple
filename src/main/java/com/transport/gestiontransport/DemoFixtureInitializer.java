@@ -60,9 +60,13 @@ class DemoFixtureInitializer implements ApplicationRunner {
     public void run(ApplicationArguments arguments) {
         entityManager.unwrap(Session.class).doWork(connection -> {
             var metadata = connection.getMetaData();
-            if (!"PostgreSQL".equals(metadata.getDatabaseProductName())
-                    || !"transport_demo".equals(metadata.getUserName())
-                    || !connection.getCatalog().matches("gestiontransport_ci(?:_tfe)?|transport_demo_ci_[0-9a-f]{12}")) {
+            var user = metadata.getUserName();
+            var database = connection.getCatalog();
+            boolean local = "transport".equals(user)
+                    && database.matches("tranport_multiples|transport_demo_ci_[0-9a-f]{12}");
+            boolean isolated = "transport_demo".equals(user)
+                    && database.matches("gestiontransport_ci(?:_tfe)?|transport_demo_ci_[0-9a-f]{12}");
+            if (!"PostgreSQL".equals(metadata.getDatabaseProductName()) || !(local || isolated)) {
                 throw new IllegalStateException("Initialisation réservée à une base ivoirienne de démonstration.");
             }
         });
