@@ -45,7 +45,7 @@ docker compose ps
 ```
 
 PostgreSQL écoute sur 127.0.0.1:5545, avec l’utilisateur transport_demo et
-la base gestiontransport_ci. Une installation neuve doit préparer cette base
+la base isolée gestiontransport_ci_tfe. Une installation neuve doit préparer cette base
 une fois selon le [guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
 IntelliJ peut lancer GestionTransportApplication.java depuis la flèche verte.
 Le répertoire de travail est la racine, pour que Spring Boot trouve .env.
@@ -83,11 +83,11 @@ dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter
 | Type de base / pilote | PostgreSQL |
 | Hôte | `127.0.0.1` |
 | Port | `5545` |
-| Base de données | `gestiontransport_ci` |
+| Base de données | `gestiontransport_ci_tfe` |
 | Utilisateur | `transport_demo` |
 | Mot de passe | Valeur de `DB_PASSWORD` dans le fichier local `.env` |
 | Schéma | `public` |
-| URL JDBC | `jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci` |
+| URL JDBC | `jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci_tfe` |
 | Classe du pilote JDBC | `org.postgresql.Driver` |
 
 Dans IntelliJ, ouvrir **Database → New → Data Source → PostgreSQL**, renseigner
@@ -123,7 +123,7 @@ précise l’ordre des manipulations et les références du code.
 ### Mots de passe
 
 Les mots de passe publics suivants ont été appliqués aux comptes fictifs de la
-base locale `gestiontransport_ci` lors de la préparation du 14 décembre 2026.
+base locale `gestiontransport_ci` lors de la préparation du 14 décembre 2026. Les quatre voyageurs et les deux administrateurs de la base de soutenance reprennent les mêmes identifiants.
 
 | Comptes locaux | Mot de passe de démonstration |
 | --- | --- |

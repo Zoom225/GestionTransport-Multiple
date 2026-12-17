@@ -1,9 +1,9 @@
 # PostgreSQL et Hibernate
 
-L’URL locale est jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci,
+L’URL locale est jdbc:postgresql://127.0.0.1:5545/gestiontransport_ci_tfe,
 avec l’utilisateur transport_demo et PostgreSQL 15. Le conteneur
 gestiontransport-ci-postgres-1 conserve le volume gestiontransport-ci_postgres-demo.
-La base de démonstration guidée reste sélectionnée séparément par demo.ps1.
+La base historique gestiontransport_ci reste sur le même volume. Le lanceur demo.ps1 sélectionne ses propres copies isolées.
 
 application.properties définit l’URL, le pilote, le dialecte, la configuration
 JWT, le port HTTP 8080 et le fuseau Africa/Abidjan. DB_URL prend priorité sur
@@ -19,9 +19,9 @@ Sur une installation neuve, lancer Compose, attendre l’état healthy puis cré
 et préparer la base une fois depuis la racine du dépôt.
 
 ```powershell
-docker compose exec -T postgres createdb -U transport_demo gestiontransport_ci
+docker compose exec -T postgres createdb -U transport_demo gestiontransport_ci_tfe
 Get-Content -Raw -Encoding UTF8 scripts/schema-cote-ivoire.sql |
-  docker compose exec -T postgres psql -X -U transport_demo -d gestiontransport_ci -v ON_ERROR_STOP=1 -1 -f -
+  docker compose exec -T postgres psql -X -U transport_demo -d gestiontransport_ci_tfe -v ON_ERROR_STOP=1 -1 -f -
 ```
 
 Renseigner DEMO_ADMIN_PASSWORD et DEMO_VOYAGEUR_PASSWORD dans l’environnement

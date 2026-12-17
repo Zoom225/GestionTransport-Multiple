@@ -38,7 +38,7 @@ Se connecter avec **admin.lyon@transport.com**, catégorie **AGENCE**, rattaché
 
 ## 8. PostgreSQL · 1 min
 
-Montrer l’instance de démonstration isolée en lecture seule. Expliquer les liens voyageur, trajet, réservation et paiement, puis montrer les neuf tables, treize clés étrangères et neuf séquences. L’index partiel garantit l’unicité d’une réservation active pour un couple trajet et voyageur. La base principale reste sur `127.0.0.1:5545/gestiontransport_ci`, utilisateur `transport_demo`. [Schéma PostgreSQL, ligne 46](../../scripts/schema-cote-ivoire.sql#L46) · [Index des réservations actives, ligne 504](../../scripts/schema-cote-ivoire.sql#L504)
+Montrer l’instance de démonstration isolée en lecture seule. Expliquer les liens voyageur, trajet, réservation et paiement, puis montrer les neuf tables, treize clés étrangères et neuf séquences. L’index partiel garantit l’unicité d’une réservation active pour un couple trajet et voyageur. La base de soutenance est sur `127.0.0.1:5545/gestiontransport_ci_tfe`, utilisateur `transport_demo`. [Schéma PostgreSQL, ligne 46](../../scripts/schema-cote-ivoire.sql#L46) · [Index des réservations actives, ligne 504](../../scripts/schema-cote-ivoire.sql#L504)
 
 ## 9. Code Spring Boot · 1 min
 
