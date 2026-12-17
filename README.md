@@ -18,6 +18,23 @@ Paiements et remboursements simulés ; aucun service commercial réel n’est an
 Java 21 · Spring Boot 3.5.16 · Angular 21 · PostgreSQL 15.
 Architecture Controller → Service → Repository → PostgreSQL, DTO et mappers conservés.
 
+## Table des matières
+
+- [État de la localisation](#état-de-la-localisation)
+- [Configuration et connexion PostgreSQL](#configuration-et-connexion-postgresql)
+  - [Démarrage PostgreSQL](#démarrage-postgresql)
+  - [Démarrage du backend](#démarrage-du-backend)
+  - [Démarrage du frontend](#démarrage-du-frontend)
+  - [Connexion IntelliJ Database](#connexion-intellij-database)
+  - [Vérification PostgreSQL](#vérification-postgresql)
+  - [Comptes de démonstration](#comptes-de-démonstration)
+  - [Repères pour la soutenance](#repères-pour-la-soutenance)
+- [Démonstration et sauvegardes](#démonstration-et-sauvegardes)
+- [Compilation et tests](#compilation-et-tests)
+- [Image Docker](#image-docker)
+- [Localisation et règles métier](#localisation-et-règles-métier)
+- [Sécurité et documentation](#sécurité-et-documentation)
+
 ## État de la localisation
 
 Issue [#116](https://github.com/Zoom225/GestionTransport-Multiple/issues/116),
@@ -25,32 +42,69 @@ PR [#117](https://github.com/Zoom225/GestionTransport-Multiple/pull/117).
 Le [journal](docs/refactoring-cote-ivoire.md) distingue les preuves et limites.
 La release `v1.1.0-ci-tfe` constitue la référence stable de la version ivoirienne.
 
-## Démarrage quotidien
+## Configuration et connexion PostgreSQL
 
-Prérequis Windows : Docker Desktop en mode Linux, Java 21 (JAVA_HOME) et Node.js 24.
-Maven est fourni par le Wrapper. Dans IntelliJ, ouvrir le projet depuis pom.xml
-et utiliser le SDK 21.
+Ces références correspondent à l’instance locale de soutenance.
 
-Depuis la racine, copier .env.example en .env si le fichier n’existe pas.
-Renseigner DB_PASSWORD avec le mot de passe PostgreSQL du poste et JWT_SECRET
-avec une clé Base64 encodant au moins 32 octets aléatoires. En conserver une copie
-dans le gestionnaire de mots de passe. Compose lit .env et Spring Boot l’importe
-explicitement au format Properties. Utiliser des lignes CLE=valeur sans guillemets.
-Les variables de processus et DB_URL permettent de choisir une autre connexion.
+| Paramètre | Valeur |
+| --- | --- |
+| SGBD | PostgreSQL |
+| Version | 15.20 |
+| Host | `localhost` |
+| Adresse IP | `127.0.0.1` |
+| Port externe | `5454` |
+| Port interne Docker | `5432` |
+| Database | `tranport_multiples` |
+| Username | `transport` |
+| Password | Variable `DB_PASSWORD` dans le fichier local `.env` |
+| Authentication | User & Password |
+| Driver | `org.postgresql.Driver` |
+| URL JDBC | `jdbc:postgresql://localhost:5454/tranport_multiples` |
+| Schéma | `public` |
+| ORM | Hibernate |
+| Persistance | Spring Data JPA |
+| Hibernate `ddl-auto` | `validate` |
+| Nombre de tables | 9 |
+| Nombre de clés étrangères | 13 |
+| Nombre de séquences | 9 |
+| Nombre de voyageurs | 4 |
+| Nombre d’administrateurs | 2 |
+| Nombre d’agences | 5 |
+
+Sous Windows, utiliser Docker Desktop en mode Linux, Java 21 avec `JAVA_HOME`
+et Node.js 24. Depuis la racine, copier `.env.example` en `.env` si le fichier
+n’existe pas. Renseigner `DB_PASSWORD` et définir `JWT_SECRET` avec une clé Base64
+encodant au moins 32 octets aléatoires. Compose et Spring Boot lisent le fichier
+local avec des lignes `CLE=valeur` sans guillemets. Une variable d’environnement
+`DB_URL` a priorité sur la valeur locale.
+
+### Démarrage PostgreSQL
+
+Depuis la racine du projet, démarrer PostgreSQL et vérifier que le service est `healthy`.
 
 ```powershell
 docker compose up -d
 docker compose ps
+```
+
+Sur un volume neuf, suivre la première préparation de la base décrite dans le
+[guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
+
+### Démarrage du backend
+
+Depuis la racine, utiliser le Maven Wrapper fourni avec le projet.
+
+```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-PostgreSQL écoute sur `localhost:5454`, avec l’utilisateur `transport` et
-la base `tranport_multiples`. Une installation neuve doit préparer cette base
-une fois selon le [guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
-IntelliJ peut lancer GestionTransportApplication.java depuis la flèche verte.
-Le répertoire de travail est la racine, pour que Spring Boot trouve .env.
+Dans IntelliJ, ouvrir `pom.xml` avec le SDK 21 et lancer
+`GestionTransportApplication.java` depuis la flèche verte. Garder la racine du projet
+comme répertoire de travail pour charger `.env`.
 
-Dans un deuxième terminal :
+### Démarrage du frontend
+
+Ouvrir un autre terminal depuis la racine du projet.
 
 ```powershell
 cd frontend
@@ -58,14 +112,12 @@ npm ci
 npm start
 ```
 
-Exécuter npm ci à la première installation ou lorsque le verrou change.
-L’application est accessible sur [localhost:4200](http://localhost:4200) et Swagger
-sur [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html).
+Exécuter `npm ci` uniquement lors de la première installation ou quand
+`frontend/package-lock.json` change. Utiliser ensuite `npm start` pour les
+démarrages habituels.
 
 Arrêter Angular et Maven avec Ctrl+C dans leurs terminaux, ou arrêter le backend
 dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter PostgreSQL.
-
-## Connexions et comptes de démonstration
 
 | Service | Adresse ou paramètre |
 | --- | --- |
@@ -76,63 +128,48 @@ dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter
 | Documentation Swagger | [Swagger UI](http://localhost:8080/swagger-ui/index.html) |
 | Santé du backend | [Actuator Health](http://localhost:8080/actuator/health) |
 
-### Connexion à PostgreSQL dans IntelliJ ou pgAdmin
+### Connexion IntelliJ Database
 
-| Champ de connexion | Valeur |
-| --- | --- |
-| Type de base / pilote | PostgreSQL |
-| Authentification IntelliJ | User & Password |
-| Hôte | `localhost` |
-| Port | `5454` |
-| Base de données | `tranport_multiples` |
-| Utilisateur | `transport` |
-| Mot de passe | Valeur de `DB_PASSWORD` dans le fichier local `.env` |
-| Schéma | `public` |
-| URL JDBC | `jdbc:postgresql://localhost:5454/tranport_multiples` |
-| Classe du pilote JDBC | `org.postgresql.Driver` |
+Dans la fenêtre **Database**, créer une source via **New → Data Source → PostgreSQL**.
+Dans l’onglet **General**, sélectionner **User & Password**, renseigner les champs du
+tableau et copier la valeur locale de `DB_PASSWORD` dans **Password**. Cliquer sur
+**Test Connection**, puis sur **Apply**. Sélectionner le schéma `public` dans l’onglet
+**Schemas**.
 
-Dans IntelliJ, ouvrir **Database → New → Data Source → PostgreSQL**, renseigner
-les champs ci-dessus, puis cliquer sur **Test Connection**. Démarrer PostgreSQL
-au préalable depuis la racine du projet.
+### Vérification PostgreSQL
 
-```powershell
-docker compose up -d
+Exécuter ces requêtes dans la console SQL de la source IntelliJ.
+
+```sql
+SELECT current_database(), current_user;
+
+SELECT COUNT(*) FROM voyageurs;
+
+SELECT id, matricule FROM voyageurs ORDER BY id;
 ```
 
-Le backend charge ces paramètres depuis `application.properties` et le fichier
-local `.env`. Une variable `DB_URL` définie dans l’environnement prend priorité
-sur l’URL locale. Le lanceur de démonstration utilise une base isolée dont le nom
-est affiché par `.\demo.ps1 Status`.
+La première requête doit renvoyer `tranport_multiples` et `transport`. Les autres
+doivent confirmer les quatre matricules du tableau ci-dessous.
 
-### Les six comptes de référence
+### Comptes de démonstration
 
 Saisir le matricule dans le formulaire Voyageur et l’adresse email dans le
 formulaire Administration. Les profils et les périmètres sont attribués au compte.
 
-| Identifiant | Catégorie | Présentation devant le jury |
+| Matricule | Catégorie | Présentation devant le jury |
 | --- | --- | --- |
-| `G1001` | Voyageur GLOBAL | Parcours principal, agences, trajets publics et privés, invitations, réservation jusqu’à J+21, paiement, confirmation, annulation et remboursement |
-| `S10001` | Voyageur AGENCE | Agence Mobilité Abidjan, réservation jusqu’à J+14, actions autorisées dans son agence et refus hors périmètre |
-| `L10001` | Voyageur LIBRE | Recherche, réservation jusqu’à J+5, paiement et historique. La nouvelle fixture prépare ce profil sans agence. |
-| `F10002` | Voyageur LIBRE suspendu | Sanction de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
-| `admin@transport.com` | Administrateur GLOBAL | Administration des ressources du réseau |
-| `admin.lyon@transport.com` | Administrateur AGENCE | Administration du périmètre d’Abidjan |
+| `G1001` | GLOBAL | Parcours principal, agences, trajets publics et privés, invitations, réservation jusqu’à J+21, paiement, confirmation, annulation et remboursement |
+| `S10001` | AGENCE | Agence Mobilité Abidjan, réservation jusqu’à J+14, actions autorisées dans son agence et refus hors périmètre |
+| `L10001` | LIBRE | Voyageur sans agence, recherche, réservation jusqu’à J+5, paiement et historique |
+| `F10002` | LIBRE suspendu | Sanction de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
 
-Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md)
-précise l’ordre des manipulations et les références du code.
+| Matricule | Identifiant de connexion | Catégorie | Périmètre |
+| --- | --- | --- | --- |
+| `AD1001` | `admin@transport.com` | GLOBAL | Ressources du réseau |
+| `AD1002` | `admin.lyon@transport.com` | AGENCE | Agence Mobilité Abidjan |
 
-### Mots de passe
-
-Les mots de passe publics suivants ont été appliqués aux comptes fictifs de la
-base locale `gestiontransport_ci` lors de la préparation du 14 décembre 2026. Les quatre voyageurs et les deux administrateurs de la base de soutenance reprennent les mêmes identifiants.
-
-| Comptes locaux | Mot de passe de démonstration |
-| --- | --- |
-| Administrateurs de référence | `Admin1234!` |
-| Voyageurs de référence | `Voyage1234!` |
-
-Pour une copie isolée préparée par `demo.ps1`, consulter les mots de passe
-propres à cette copie depuis la racine du dépôt.
+Utiliser les mots de passe configurés localement. Pour une copie isolée préparée
+par `demo.ps1`, les consulter depuis la racine du dépôt.
 
 ```powershell
 .\demo.ps1 Open -Identifiants
@@ -146,10 +183,9 @@ au redémarrage.
 
 ### Repères pour la soutenance
 
-La nouvelle fixture isolée contient quatre voyageurs et deux administrateurs,
-cinq agences et douze trajets datés relativement au jour de préparation.
-La base principale comptait six voyageurs au contrôle du 16 décembre 2026.
-Les voyageurs supplémentaires et leurs historiques y sont conservés.
+Le jeu de soutenance comprend douze trajets datés relativement au jour de
+préparation. Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md)
+précise l’ordre des manipulations et les références du code.
 
 Le tarif est de **2 500 FCFA par passager**. Le paiement simulé confirme la
 réservation et l’annulation avant départ permet le remboursement selon les

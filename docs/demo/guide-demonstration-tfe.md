@@ -14,8 +14,10 @@ Depuis PowerShell à la racine, avec Docker Desktop opérationnel, Java 21 et No
 .\demo.ps1 Open -Identifiants
 ```
 
-`Prepare` crée une nouvelle base `transport_demo_ci_<suffixe>`, sur le port 5545,
-dans le projet Compose `gestiontransport-ci`. Les anciens volumes et bases restent
+`Prepare` crée une base `transport_demo_ci_<suffixe>` si aucun jeu n’est sélectionné.
+Le projet Compose `gestiontransport-ci` utilise le port externe indiqué dans le
+[tableau PostgreSQL du README](../../README.md#configuration-et-connexion-postgresql).
+Les anciens volumes et bases restent
 intacts. Ne pas restaurer une sauvegarde belge dans cette application XOF.
 Les données de connexion sont générées et conservées localement ; ne pas les filmer.
 Le parcours de test consomme le jeu. Pour une soutenance neuve : `demo.ps1 Stop`,

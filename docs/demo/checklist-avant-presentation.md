@@ -1,7 +1,7 @@
 # Checklist avant la présentation
 
 - Docker Desktop est disponible, Java 21 et Node.js 24 sont installés.
-- Le port 5440 appartient à la base métier ; la démonstration utilise exclusivement 5544.
+- Vérifier que Compose publie PostgreSQL sur `localhost:5454`. [Configuration PostgreSQL](../../README.md#configuration-et-connexion-postgresql)
 - Exécuter `./demo.ps1 Stop`, puis `./demo.ps1 Backup` pour conserver la répétition précédente.
 - Exécuter `./demo.ps1 Reset` et confirmer la préparation d'un nouveau jeu fictif.
 - Exécuter `./demo.ps1 Start`, puis `./demo.ps1 Test`.
