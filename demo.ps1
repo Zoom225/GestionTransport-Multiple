@@ -14,6 +14,7 @@ $stateFile = Join-Path $local 'database.txt'
 $secretFile = Join-Path $local 'identifiants.clixml'
 $composeFile = Join-Path $root 'docker-compose.yml'
 $dbUser = 'transport_demo'
+$demoJvmTimezone = '-Duser.timezone=Africa/Abidjan'
 $baseUrl = 'http://localhost:4200'
 $backendUrl = 'http://localhost:8080'
 $services = [ordered]@{ backend = 8080; frontend = 4200 }
@@ -116,7 +117,7 @@ function New-DemoFixture([string]$Container) {
     $env:APP_SCHEDULING_ENABLED = 'false'
     try {
         $env:DB_PASSWORD = Get-DemoDatabasePassword $Container
-        Invoke-Tool $java @('-Xmx512m','-jar',(Join-Path $local 'gestiontransport.jar'),
+        Invoke-Tool $java @('-Xmx512m',$demoJvmTimezone,'-jar',(Join-Path $local 'gestiontransport.jar'),
             '--spring.profiles.active=demo-fixture','--spring.main.web-application-type=none') 'Initialisation JPA échouée.' | Out-Null
     } finally {
         foreach ($key in @('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','APP_SCHEDULING_ENABLED')) {
@@ -252,7 +253,8 @@ function Start-App {
         $env:DEMO_DATA_ENABLED = 'false'
         $env:APP_SCHEDULING_ENABLED = 'false'
         $env:RESERVATION_PAYMENT_TTL = 'PT30M'
-        $arguments = '-Xmx512m -Duser.timezone=Africa/Abidjan -jar "' + (Join-Path $local 'gestiontransport.jar') + '" --server.address=127.0.0.1 --server.port=8080'
+        $arguments = '-Xmx512m {0} -jar "{1}" --server.address=127.0.0.1 --server.port=8080' -f
+            $demoJvmTimezone, (Join-Path $local 'gestiontransport.jar')
         try { Start-Server backend $java $arguments $root }
         finally {
             foreach ($key in @('DB_PASSWORD','JWT_SECRET')) {

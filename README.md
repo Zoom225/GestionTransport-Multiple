@@ -187,6 +187,9 @@ Le jeu de soutenance comprend douze trajets datés relativement au jour de
 préparation. Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md)
 précise l’ordre des manipulations et les références du code.
 
+Le [guide du remboursement simulé](docs/demo/guide-remboursement-tfe.md) décrit
+le parcours G1001, les statuts et les vérifications dans Swagger et PostgreSQL.
+
 Le tarif est de **2 500 FCFA par passager**. Le paiement simulé confirme la
 réservation et l’annulation avant départ permet le remboursement selon les
 contrôles métier. Une réservation en attente doit être payée dans les

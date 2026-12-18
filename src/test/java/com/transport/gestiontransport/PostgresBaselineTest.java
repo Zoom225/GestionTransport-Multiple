@@ -351,6 +351,92 @@ class PostgresBaselineTest {
     }
 
     @Test
+    void deuxAnnulationsConcurrentesNeRemboursentEtNeLiberentLaPlaceQuUneFois() throws Exception {
+        Trajet trajet = trajetVide();
+        Reservation demande = demande(trajet);
+        Long clientId = demande.getVoyageur().getId();
+        var paiement = paiementService.pay(demande.getId(), clientId);
+        assertThat(paiement.getMontant()).isEqualByComparingTo("2500");
+        assertThatThrownBy(() -> paiementService.pay(demande.getId(), clientId))
+                .isInstanceOf(BusinessException.class);
+        CyclicBarrier barrier = new CyclicBarrier(2);
+        Callable<Boolean> annuler = () -> {
+            try {
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                    reservations.findById(demande.getId()).orElseThrow();
+                    try {
+                        barrier.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(exception);
+                    } catch (BrokenBarrierException | TimeoutException exception) {
+                        throw new IllegalStateException(exception);
+                    }
+                    reservationService.cancelForUser(demande.getId(), clientId);
+                });
+                return true;
+            } catch (BusinessException exception) {
+                assertThat(exception).hasMessageContaining("déjà annulée");
+                return false;
+            }
+        };
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<Boolean> premier = executor.submit(annuler);
+            Future<Boolean> second = executor.submit(annuler);
+            assertThat(List.of(premier.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+        }
+        assertThat(reservations.findByVoyageurId(clientId)).singleElement().satisfies(historique -> {
+            assertThat(historique.getId()).isEqualTo(demande.getId());
+            assertThat(historique.getStatut()).isEqualTo(StatutReservation.ANNULEE);
+        });
+        var rembourse = paiementService.getByReservationId(demande.getId());
+        assertThat(rembourse.getId()).isEqualTo(paiement.getId());
+        assertThat(rembourse.getStatut()).isEqualTo(StatutPaiement.REMBOURSE);
+        assertThat(rembourse.getMontant()).isEqualByComparingTo("2500");
+        assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isZero();
+    }
+
+    @Test
+    void annulationSansPaiementConserveHistoriqueSansRemboursement() {
+        Trajet trajet = trajetVide();
+        Reservation demande = demande(trajet);
+        reservationService.cancelForUser(demande.getId(), demande.getVoyageur().getId());
+
+        assertThat(reservations.findById(demande.getId()).orElseThrow().getStatut())
+                .isEqualTo(StatutReservation.ANNULEE);
+        var paiement = paiementService.getByReservationId(demande.getId());
+        assertThat(paiement.getStatut()).isEqualTo(StatutPaiement.ANNULE);
+        assertThat(paiement.getDatePaiement()).isNull();
+        assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isZero();
+    }
+
+    @Test
+    void rollbackAnnulationConserveReservationPaiementEtPlaceConfirmes() {
+        Trajet trajet = trajetVide();
+        Reservation demande = demande(trajet);
+        Long clientId = demande.getVoyageur().getId();
+        paiementService.pay(demande.getId(), clientId);
+
+        var transaction = new TransactionTemplate(transactionManager);
+        transaction.executeWithoutResult(status -> {
+            reservationService.cancelForUser(demande.getId(), clientId);
+            assertThat(reservations.findById(demande.getId()).orElseThrow().getStatut())
+                    .isEqualTo(StatutReservation.ANNULEE);
+            assertThat(paiementService.getByReservationId(demande.getId()).getStatut())
+                    .isEqualTo(StatutPaiement.REMBOURSE);
+            assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isZero();
+            status.setRollbackOnly();
+        });
+
+        assertThat(reservations.findById(demande.getId()).orElseThrow().getStatut())
+                .isEqualTo(StatutReservation.CONFIRMEE);
+        assertThat(paiementService.getByReservationId(demande.getId()).getStatut())
+                .isEqualTo(StatutPaiement.PAYE);
+        assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isEqualTo(1);
+    }
+
+    @Test
     void uneDemandePostgresExpireSansModifierLesPaiementsHistoriques() {
         Trajet trajet = trajetVide();
         Reservation r = demande(trajet);
