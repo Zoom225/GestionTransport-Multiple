@@ -134,7 +134,10 @@ async function verifierModificationPrivee(owner, report) {
   assert.equal(await panneau.getByRole("combobox", { name: /Rechercher le lieu/ }).inputValue(), depart.nom);
   const nouveauLieu = lieu("osm-w331986589");
   await select(owner.page, "communePrecision", "Marcory", panneau);
-  assert.equal(await panneau.getByRole("combobox", { name: /Rechercher le lieu/ }).inputValue(), "");
+  await owner.page.waitForFunction(
+    (section) => section.querySelector('input[role="combobox"]')?.value === "",
+    await panneau.elementHandle(),
+  );
   await choisirLieu(owner.page, panneau, nouveauLieu);
   await capture(owner.page, "modification-privee.png");
   const updated = owner.page.waitForResponse(
