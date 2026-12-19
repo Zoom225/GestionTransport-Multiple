@@ -168,18 +168,17 @@ formulaire Administration. Les profils et les périmètres sont attribués au co
 | `AD1001` | `admin@transport.com` | GLOBAL | Ressources du réseau |
 | `AD1002` | `admin.lyon@transport.com` | AGENCE | Agence Mobilité Abidjan |
 
-Utiliser les mots de passe configurés localement. Pour une copie isolée préparée
-par `demo.ps1`, les consulter depuis la racine du dépôt.
+Renseigner `DEMO_ADMIN_PASSWORD` et `DEMO_VOYAGEUR_PASSWORD` dans le fichier
+local `.env`. Les deux mots de passe configurés servent directement à la
+connexion des comptes de la nouvelle copie. Si un jeu est déjà sélectionné,
+arrêter le lanceur puis exécuter `.\demo.ps1 Reset` pour préparer et sélectionner
+une copie avec ces identifiants. `Prepare` réutilise la copie active si elle existe.
 
-```powershell
-.\demo.ps1 Open -Identifiants
-```
-
-Le lanceur conserve ses identifiants chiffrés dans
-`.local-validation/ci-demo/identifiants.clixml`. Une initialisation manuelle
-avec le profil `demo-fixture` utilise `DEMO_ADMIN_PASSWORD` et
-`DEMO_VOYAGEUR_PASSWORD`. Les comptes existants conservent leurs mots de passe
-au redémarrage.
+Le lanceur vérifie les six empreintes BCrypt sur la nouvelle copie locale avant
+de l’activer et conserve ses identifiants chiffrés par base dans
+`.local-validation/ci-demo/`. Les anciennes copies gardent leurs identifiants.
+Conserver le manifeste et son fichier d’identifiants chiffré, lorsqu’il existe,
+avec la sauvegarde. Ce fichier est lié au compte Windows qui l’a créé.
 
 ### Repères pour la soutenance
 
@@ -203,8 +202,8 @@ demo.ps1 reste disponible pour préparer ou restaurer une copie isolée
 transport_demo_ci_<suffixe>, sauvegarder avec pg_dump, et exécuter les parcours guidés.
 Prepare et Reset installent le schéma PostgreSQL, puis le profil demo-fixture
 initialise quatre voyageurs et deux administrateurs via JPA et BCrypt dans la
-nouvelle copie. Les identifiants générés restent dans
-.local-validation/ci-demo. Pour la démo guidée, les ports HTTP doivent être libres.
+nouvelle copie. Pour la démo guidée, les ports HTTP doivent être libres sur
+`127.0.0.1`.
 
 ```powershell
 .\demo.ps1 Prepare
@@ -212,6 +211,9 @@ nouvelle copie. Les identifiants générés restent dans
 .\demo.ps1 Test -Parcours
 .\demo.ps1 Status
 ```
+
+Le lanceur affiche l’adresse locale `http://127.0.0.1:4200` pour Angular et
+`http://127.0.0.1:8080/swagger-ui/index.html` pour Swagger.
 
 Le Compose belge est [archivé](docs/archives/compose.historique-belgique.yml) pour la
 restauration de cet environnement avec son volume externe et ses propres identifiants.

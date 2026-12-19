@@ -5,7 +5,7 @@ const path = require('node:path');
 const lieux = require('../src/main/resources/geographie/lieux-rendez-vous.json');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || '../.local-validation/ui/browser/node_modules/playwright');
 if (!/^transport_demo_ci_[0-9a-f]{12}$/.test(process.env.VALIDATION_DATABASE || '')) throw Error('Base ivoirienne isolée obligatoire');
-const front='http://localhost:4200';
+const front=process.env.DEMO_VALIDATION_BASE_URL || 'http://localhost:4200';
 const output='target/browser-ivoire';
 fs.mkdirSync(output,{recursive:true});
 (async()=>{

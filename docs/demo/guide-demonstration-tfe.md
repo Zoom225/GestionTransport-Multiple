@@ -11,7 +11,6 @@ Depuis PowerShell à la racine, avec Docker Desktop opérationnel, Java 21 et No
 .\demo.ps1 Prepare
 .\demo.ps1 Start
 .\demo.ps1 Test -Parcours
-.\demo.ps1 Open -Identifiants
 ```
 
 `Prepare` crée une base `transport_demo_ci_<suffixe>` si aucun jeu n’est sélectionné.
@@ -19,7 +18,8 @@ Le projet Compose `gestiontransport-ci` utilise le port externe indiqué dans le
 [tableau PostgreSQL du README](../../README.md#configuration-et-connexion-postgresql).
 Les anciens volumes et bases restent
 intacts. Ne pas restaurer une sauvegarde belge dans cette application XOF.
-Les données de connexion sont générées et conservées localement ; ne pas les filmer.
+Les comptes utilisent les deux mots de passe définis dans `.env` lors de la
+préparation. La copie conserve ses propres identifiants chiffrés.
 Le parcours de test consomme le jeu. Pour une soutenance neuve : `demo.ps1 Stop`,
 `demo.ps1 Reset`, puis `demo.ps1 Start`. Le nouveau jeu conserve l’ancienne base ;
 `Prepare` seul réutilise la base active et ne remet pas les réservations à zéro.
@@ -38,8 +38,9 @@ La pause demeure de 15 minutes ; expiration et suspension restent de 30 minutes 
 
 ## Vérification et limites
 
-Swagger : http://localhost:8080/swagger-ui/index.html ; OpenAPI : http://localhost:8080/v3/api-docs.
-Le proxy Angular sert `/api` depuis localhost:4200. Le fuseau métier est Africa/Abidjan,
+Swagger est disponible sur `http://127.0.0.1:8080/swagger-ui/index.html` et
+OpenAPI sur `http://127.0.0.1:8080/v3/api-docs`.
+Le proxy Angular sert `/api` depuis `127.0.0.1:4200`. Le fuseau métier est Africa/Abidjan,
 y compris avec un navigateur configuré en Europe/Brussels.
 
 Les [preuves réellement obtenues et limites](../refactoring-cote-ivoire.md) font foi.

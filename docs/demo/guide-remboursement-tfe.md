@@ -45,7 +45,7 @@ démarrage pour conserver le délai de paiement sur un poste configuré en Europ
    et **Remboursé**, le montant de **2 500 FCFA** et le message de simulation.
 4. Recharger la page et ouvrir **Paiements**. Retrouver la même opération.
    Revenir aux trajets publics et vérifier la place libérée.
-5. Ouvrir [Swagger](http://localhost:8080/swagger-ui/index.html) pour consulter
+5. Ouvrir [Swagger](http://127.0.0.1:8080/swagger-ui/index.html) pour consulter
    les opérations REST. Utiliser une console SQL en lecture seule sur la base
    indiquée par `Status` pour vérifier la réservation.
 
@@ -132,11 +132,16 @@ n’est pas installé par Playwright, `EDGE_PATH` peut désigner un exécutable 
 de Chrome ou Edge.
 
 ```powershell
-$secrets = Import-Clixml .local-validation/ci-demo/identifiants.clixml
+$db = (Get-Content .local-validation/ci-demo/database.txt -Raw).Trim()
+$fichier = ".local-validation/ci-demo/identifiants-$db.clixml"
+if (!(Test-Path -LiteralPath $fichier)) { $fichier = '.local-validation/ci-demo/identifiants.clixml' }
+$secrets = Import-Clixml -LiteralPath $fichier
 $env:DEMO_VOYAGEUR_PASSWORD = [Net.NetworkCredential]::new('', $secrets['Voyageur']).Password
+$env:DEMO_VALIDATION_BASE_URL = 'http://127.0.0.1:4200'
+$env:DEMO_VALIDATION_BACKEND_URL = 'http://127.0.0.1:8080'
 try {
     node scripts/test-remboursement-browser.cjs
 } finally {
-    Remove-Item Env:DEMO_VOYAGEUR_PASSWORD
+    Remove-Item Env:DEMO_VOYAGEUR_PASSWORD,Env:DEMO_VALIDATION_BASE_URL,Env:DEMO_VALIDATION_BACKEND_URL
 }
 ```

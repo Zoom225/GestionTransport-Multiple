@@ -2,9 +2,9 @@
 
 ## 1. Présentation de l’application · 1 min 30
 
-Ouvrir l’accueil à `http://localhost:4200`, présenter le covoiturage ivoirien, les cinq agences, les 40 destinations et les 117 lieux réels. Montrer les modes District d’Abidjan et Interurbain. Les montants sont en FCFA et le règlement est simulé.
+Ouvrir l’accueil à `http://127.0.0.1:4200`, présenter le covoiturage ivoirien, les cinq agences, les 40 destinations et les 117 lieux réels. Montrer les modes District d’Abidjan et Interurbain. Les montants sont en FCFA et le règlement est simulé.
 
-Préparer le jeu isolé le jour de la soutenance avec [le guide de lancement](guide-demonstration-tfe.md). J désigne le jour de création de la copie dans le fuseau d’Abidjan. Compter 30 minutes à partir de la préparation pour montrer la réservation initialement en attente. Ouvrir les formulaires Voyageur `/voyageur` et Administration `/admin/login`. Consulter les mots de passe locaux avec `./demo.ps1 Open -Identifiants`. Le jeu contient ces six comptes de référence.
+Préparer le jeu isolé le jour de la soutenance avec le guide de lancement. J désigne le jour de création de la copie dans le fuseau d’Abidjan. Compter 30 minutes à partir de la préparation pour montrer la réservation initialement en attente. Ouvrir les formulaires Voyageur `/voyageur` et Administration `/admin/login` à l’adresse affichée par le lanceur. Utiliser les mots de passe locaux définis dans `.env` lors de la préparation. Le jeu contient les six comptes de référence. [Guide de lancement](guide-demonstration-tfe.md)
 
 ## 2. Voyageur GLOBAL G1001 · 5 min
 
