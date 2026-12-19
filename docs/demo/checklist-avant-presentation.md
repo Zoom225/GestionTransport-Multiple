@@ -5,10 +5,10 @@
 - Exécuter `./demo.ps1 Stop`, puis `./demo.ps1 Backup` pour conserver la répétition précédente.
 - Exécuter `./demo.ps1 Reset` et confirmer la préparation d'un nouveau jeu fictif.
 - Exécuter `./demo.ps1 Start`, puis `./demo.ps1 Test`.
-- Consulter les identifiants avec `./demo.ps1 Open -Identifiants` hors partage d'écran.
+- Se connecter avec les identifiants de démonstration et les mots de passe configurés dans le fichier local `.env`.
 - Montrer le paiement de L10001 dans les 30 minutes suivant Reset.
-- Vérifier Swagger sur http://localhost:8080/swagger-ui/index.html.
-- Utiliser http://localhost:4200 ; aucun serveur sur un port aléatoire n'est nécessaire.
+- Vérifier Swagger sur `http://127.0.0.1:8080/swagger-ui/index.html`.
+- Ouvrir Angular sur `http://127.0.0.1:4200`.
 - Après une répétition avec `Test -Parcours`, recommencer Reset pour retrouver le paiement en attente et la dette de F10002.
 - Conserver les sauvegardes et leurs manifestes JSON localement ; ne pas les publier.
 

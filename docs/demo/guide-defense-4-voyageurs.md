@@ -2,15 +2,15 @@
 
 ## 1. Présentation de l’application · 1 min 30
 
-Ouvrir l’accueil à `http://localhost:4200`, présenter le covoiturage ivoirien, les cinq agences, les 40 destinations et les 117 lieux réels. Montrer les modes District d’Abidjan et Interurbain. Les montants sont en FCFA et le règlement est simulé.
+Ouvrir l’accueil à `http://127.0.0.1:4200`, présenter le covoiturage ivoirien, les cinq agences, les 40 destinations et les 117 lieux réels. Montrer les modes District d’Abidjan et Interurbain. Les montants sont en FCFA et le règlement est simulé.
 
-Préparer le jeu isolé le jour de la soutenance avec [le guide de lancement](guide-demonstration-tfe.md). J désigne le jour de création de la copie dans le fuseau d’Abidjan. Compter 30 minutes à partir de la préparation pour montrer la réservation initialement en attente. Ouvrir les formulaires Voyageur `/voyageur` et Administration `/admin/login`. Consulter les mots de passe locaux avec `./demo.ps1 Open -Identifiants`. Le jeu contient ces six comptes de référence.
+Préparer le jeu isolé le jour de la soutenance avec le guide de lancement. J désigne le jour de création de la copie dans le fuseau d’Abidjan. Compter 30 minutes à partir de la préparation pour montrer la réservation initialement en attente. Ouvrir les formulaires Voyageur `/voyageur` et Administration `/admin/login` à l’adresse affichée par le lanceur. Utiliser les mots de passe locaux définis dans `.env` lors de la préparation. Le jeu contient les six comptes de référence. [Guide de lancement](guide-demonstration-tfe.md)
 
 ## 2. Voyageur GLOBAL G1001 · 5 min
 
 1. Se connecter avec **G1001**, ouvrir le tableau de bord puis rechercher Yopougon → Plateau. Dans le formulaire de création, ouvrir le sélecteur d’agences. Résultat attendu, le profil est GLOBAL et le sélecteur présente les cinq agences. Le catalogue public reste consultable par les autres voyageurs. [VoyageurController.login, ligne 295](../../src/main/java/com/transport/gestiontransport/controller/VoyageurController.java#L295) · [AgenceController.getAll, ligne 66](../../src/main/java/com/transport/gestiontransport/controller/AgenceController.java#L66) · [TrajetServiceImpl.searchPublicTrajets, ligne 138](../../src/main/java/com/transport/gestiontransport/service/impl/TrajetServiceImpl.java#L138)
 2. Créer un trajet privé urbain à J+2 vers 16 h sur la Citroën C3 à Abidjan, avec un départ et une arrivée distincts et deux lieux du catalogue. Inviter **S10001**. Dans la gestion des trajets, modifier les instructions de rendez-vous en gardant le trajet privé. Résultat attendu, l’invitation apparaît en attente et les instructions sont enregistrées par l’organisateur. La confirmation d’une place donne accès au rendez-vous exact. Montrer le refus d’un créneau incompatible si le temps le permet. [TrajetServiceImpl.creerPourChauffeur, ligne 74](../../src/main/java/com/transport/gestiontransport/service/impl/TrajetServiceImpl.java#L74) · [ReservationServiceImpl.createForInvites, ligne 85](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java#L85) · [TrajetServiceImpl.updateTrajet, ligne 209](../../src/main/java/com/transport/gestiontransport/service/impl/TrajetServiceImpl.java#L209) · [RendezVousService.consulter, ligne 22](../../src/main/java/com/transport/gestiontransport/service/impl/RendezVousService.java#L22)
-3. Rechercher **Yamoussoukro → Bouaké** à J+18. Réserver, ouvrir la réservation en attente et payer **2 500 FCFA**. Montrer la confirmation automatique, puis annuler avant le départ et montrer le remboursement dans l’historique. Résultat attendu, le doublon est refusé et une place confirmée est libérée par l’annulation. Le chauffeur dispose de sa propre place et le plafond des clients est de quatre. La fenêtre GLOBAL est de J+21. [ReservationServiceImpl.create, ligne 59](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java#L59) · [PaiementServiceImpl.pay, ligne 44](../../src/main/java/com/transport/gestiontransport/service/impl/PaiementServiceImpl.java#L44) · [ReservationServiceImpl.cancelForUser, ligne 213](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java#L213) · [vérifier les conditions du trajet, ligne 321](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java#L321)
+3. Rechercher **Yamoussoukro → Bouaké** à J+18. Réserver, ouvrir la réservation en attente et payer **2 500 FCFA**. Montrer la confirmation, l’heure limite d’annulation en heure d’Abidjan et le temps restant avant le départ. Annuler puis montrer le remboursement simulé et la place libérée. Le chauffeur dispose de sa propre place et le plafond des clients est de quatre. La fenêtre GLOBAL est de J+21. [Création de la réservation](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java#L60) · [Paiement](../../src/main/java/com/transport/gestiontransport/service/impl/PaiementServiceImpl.java#L44) · [Annulation](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java#L219)
 4. Se déconnecter depuis le profil. Résultat attendu, la session voyageur est effacée et l’accès à une page protégée demande une nouvelle connexion. [VoyageurProfilePage.logout, ligne 163](../../frontend/src/app/features/voyageur/pages/voyageur-profile-page.component.ts#L163)
 
 ## 3. Voyageur AGENCE S10001 · 2 min
@@ -46,4 +46,46 @@ Suivre une réservation depuis le controller jusqu’au service transactionnel e
 
 ## 10. Tests et sécurité · 1 min 30
 
-Montrer Swagger, la chaîne Spring Security, le filtre JWT et l’encodeur BCrypt. Présenter un refus 401 pour un identifiant incorrect et un 403 pour une ressource réservée à l’autre rôle. Terminer avec les résultats CI et les tests PostgreSQL de dernière place concurrente, puis les tests de paiement de sanction et d’échéance. Le test de capacité complète utilise des voyageurs de test dédiés. [SecurityConfig.filterChain, ligne 38](../../src/main/java/com/transport/gestiontransport/config/SecurityConfig.java#L38) · [JwtAuthenticationFilter.doFilterInternal, ligne 30](../../src/main/java/com/transport/gestiontransport/config/JwtAuthenticationFilter.java#L30) · [SecurityConfig.passwordEncoder, ligne 98](../../src/main/java/com/transport/gestiontransport/config/SecurityConfig.java#L98) · [PostgresBaselineTest.concurrentReservationsMustNotSellTheLastPlaceTwice, ligne 368](../../src/test/java/com/transport/gestiontransport/PostgresBaselineTest.java#L368) · [SuspensionParticipationTest, ligne 141](../../src/test/java/com/transport/gestiontransport/SuspensionParticipationTest.java#L141)
+Montrer Swagger, la chaîne Spring Security, le filtre JWT et l’encodeur BCrypt. Présenter un refus 401 pour un identifiant incorrect et un 403 pour une ressource réservée à l’autre rôle. Terminer avec les résultats CI et les tests PostgreSQL de dernière place concurrente, puis les tests de paiement de sanction et d’échéance. Le test de capacité complète utilise des voyageurs de test dédiés. [SecurityConfig.filterChain, ligne 38](../../src/main/java/com/transport/gestiontransport/config/SecurityConfig.java#L38) · [JwtAuthenticationFilter.doFilterInternal, ligne 30](../../src/main/java/com/transport/gestiontransport/config/JwtAuthenticationFilter.java#L30) · [SecurityConfig.passwordEncoder, ligne 98](../../src/main/java/com/transport/gestiontransport/config/SecurityConfig.java#L98) · [Tests PostgreSQL](../../src/test/java/com/transport/gestiontransport/PostgresBaselineTest.java) · [SuspensionParticipationTest, ligne 141](../../src/test/java/com/transport/gestiontransport/SuspensionParticipationTest.java#L141)
+
+### Démonstration rapide de l’heure limite
+
+Pour charger cette version si la démonstration tourne déjà, relancer le lanceur
+avec `Stop` puis `Start` en conservant la base active. Pour présenter la limite
+sur une réservation existante, ouvrir **Mes réservations**
+et montrer l’heure d’Abidjan et le temps restant. Le compte à rebours se met à
+jour pendant que la page reste ouverte. À l’heure du départ, Angular désactive
+**Annuler** et **Confirmer** et explique le refus. Spring Boot décide à partir
+de l’heure lue après acquisition du verrou et rechargement de la réservation.
+Dans le tableau, H désigne l’heure de départ.
+
+| Instant de la demande | Résultat pour une réservation confirmée et payée |
+| --- | --- |
+| H − 24 h, H − 1 h, H − 1 min ou H − 1 s | HTTP 204, `ANNULEE` et `REMBOURSE`, une place libérée |
+| H, H + 1 s ou après la fin du trajet | HTTP 400, `CONFIRMEE` et `PAYE`, place conservée |
+
+Pour montrer la bascule en quelques secondes avec le jeu du jury intact,
+exécuter le test Angular ciblé depuis la racine du dépôt. Son horloge simulée
+avance de H − 2 s jusqu’à H et vérifie l’interface et l’absence d’appel tardif.
+
+```powershell
+npm.cmd --prefix frontend test -- voyageur-reservations-page.component.spec.ts -t "actualise le décompte"
+```
+
+`.\scripts\test-all.ps1 -NoIdeConfig` rejoue les sept cas HTTP de
+`PostgresBaselineTest.delaiAnnulationAbidjan`. Les demandes utilisent une heure
+JVM contrôlée et une base PostgreSQL de test isolée. `date_debut` représente une
+heure locale d’Abidjan et PostgreSQL la stocke en `timestamp without time zone`.
+Angular interprète cette heure dans `Africa/Abidjan` même depuis un poste
+configuré dans un autre fuseau.
+
+La sanction d’annulation tardive est désactivée par défaut. Si elle est activée,
+elle s’applique au titulaire d’une réservation confirmée lorsqu’il annule dans
+le seuil configuré, borne incluse, strictement avant le départ. Les tests
+vérifient également le refus au départ et l’absence de sanction par défaut.
+
+La validation locale a réussi avec **314 tests Maven, dont 30 PostgreSQL**,
+**119 tests Angular** et la compilation de production. Sur Chrome à 375 px en
+fuseau Europe/Brussels, une horloge contrôlée et une API simulée ont permis de
+vérifier le compte à rebours à H − 1 s et la désactivation à H. Les réponses
+HTTP et les états persistés ont été vérifiés séparément sur PostgreSQL.

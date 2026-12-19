@@ -5,7 +5,7 @@ const path = require('node:path');
 const lieux = require('../src/main/resources/geographie/lieux-rendez-vous.json');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || '../.local-validation/ui/browser/node_modules/playwright');
 if (!/^transport_demo_ci_[0-9a-f]{12}$/.test(process.env.VALIDATION_DATABASE || '')) throw Error('Base ivoirienne isolée obligatoire');
-const front='http://localhost:4200';
+const front=process.env.DEMO_VALIDATION_BASE_URL || 'http://localhost:4200';
 const output='target/browser-ivoire';
 fs.mkdirSync(output,{recursive:true});
 (async()=>{
@@ -88,8 +88,9 @@ fs.mkdirSync(output,{recursive:true});
         assert.equal((await paid.json()).montant,2500);
         await card.getByText(/Confirmee|Confirmée|Confirmed/,{exact:true}).waitFor();
         await page.screenshot({path:path.join(output,'paiement-confirme.png'),fullPage:true});
-        const cancel=page.waitForResponse(r=>r.url().endsWith(`/api/reservations/${reservation.id}/cancel`)&&r.request().method()==='PATCH');
         await card.getByRole('button',{name:/Annuler/}).click();
+        const cancel=page.waitForResponse(r=>r.url().endsWith(`/api/reservations/${reservation.id}/cancel`)&&r.request().method()==='PATCH');
+        await card.getByRole('button',{name:'Confirmer',exact:true}).click();
         assert.ok([200,204].includes((await cancel).status()));
         await card.getByText(/Remboursé|Rembourse|Refunded/,{exact:true}).waitFor();
         await page.screenshot({path:path.join(output,'remboursement.png'),fullPage:true});
@@ -121,4 +122,8 @@ fs.mkdirSync(output,{recursive:true});
     await browser.close();
   }
   console.log('Six connexions/reconnexions, 18 vues authentifiées et accueil responsive vérifiés sur API réelle.');
-})().catch(error=>{console.error(error.message);process.exitCode=1;});
+})().catch(error=>{
+  const secrets=[process.env.DEMO_ADMIN_PASSWORD,process.env.DEMO_VOYAGEUR_PASSWORD].filter(Boolean);
+  console.error(secrets.reduce((message,secret)=>message.replaceAll(secret,'[masqué]'),error.message));
+  process.exitCode=1;
+});

@@ -549,12 +549,14 @@ async function verifierRecherche(browser, report) {
       { trajetId: first, voyageurId: reservation.voyageurId },
       [400],
     );
+    await card.getByRole("button", { name: "Annuler", exact: true }).click();
+    await card.getByText("Confirmer l’annulation de cette réservation ?", { exact: true }).waitFor();
     const cancelResponse = passenger.page.waitForResponse(
       (r) =>
         r.url().endsWith(`/api/reservations/${reservation.id}/cancel`) &&
         r.request().method() === "PATCH",
     );
-    await card.getByRole("button", { name: /Annuler/ }).click();
+    await card.getByRole("button", { name: "Confirmer", exact: true }).click();
     assert.ok([200, 204].includes((await cancelResponse).status()));
     await card.getByText(/Remboursé|Rembourse/, { exact: true }).waitFor();
     await api(

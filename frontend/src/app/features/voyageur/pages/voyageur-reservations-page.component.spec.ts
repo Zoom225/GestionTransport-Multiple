@@ -1,17 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrajetsApiService } from '../../../core/api/trajets-api.service';
 import { PaiementsApiService } from '../../../core/api/paiements-api.service';
 import { ReservationsApiService } from '../../../core/api/reservations-api.service';
 import { VoyageurSessionService } from '../../../core/auth/voyageur-session.service';
+import { ReservationResponse } from '../../../shared/models/reservation.model';
 import { TrajetResponse } from '../../../shared/models/trajet.model';
 import { VoyageurReservationsPage } from './voyageur-reservations-page.component';
 
 describe('VoyageurReservationsPage', () => {
   const farFuture = '2099-05-20';
+  const paidReservation: ReservationResponse = {
+    id: 21, trajetId: 7, trajetDateTime: farFuture + 'T09:00:00', voyageurId: 1,
+    voyageurNom: 'Alex Démo', villeDepartLibelle: 'Yamoussoukro', villeArriveeLibelle: 'Bouaké',
+    statut: 'CONFIRMEE', paiement: { id: 42, montant: 2500, statut: 'PAYE', datePaiement: '2099-05-02T09:00:00' }
+  };
   const organizedTrajets: TrajetResponse[] = [
     {
       id: 1,
@@ -166,5 +172,135 @@ describe('VoyageurReservationsPage', () => {
 
     const trajetTiers = { ...organizedTrajets[1], organisateurId: 9, chauffeurId: 8 };
     expect(component.peutAnnulerTrajet(trajetTiers)).toBe(false);
+  });
+
+  it('demande confirmation, puis affiche le remboursement confirmé par la liste actualisée', () => {
+    const refunded: ReservationResponse = {
+      ...paidReservation, statut: 'ANNULEE', paiement: { ...paidReservation.paiement!, statut: 'REMBOURSE' }
+    };
+    const refresh = new Subject<ReservationResponse[]>();
+    reservationsApiMock.getByVoyageur.mockReturnValueOnce(of([paidReservation])).mockReturnValueOnce(refresh);
+    const fixture = TestBed.createComponent(VoyageurReservationsPage);
+    const component = fixture.componentInstance;
+
+    component.cancel(paidReservation);
+    component.requestCancellation(paidReservation);
+    expect(reservationsApiMock.cancel).not.toHaveBeenCalled();
+
+    component.cancel(paidReservation);
+    expect(reservationsApiMock.cancel).toHaveBeenCalledExactlyOnceWith(21);
+    expect(reservationsApiMock.getByVoyageur).toHaveBeenCalledTimes(2);
+    expect(component.message()).not.toContain('remboursé');
+
+    refresh.next([refunded]);
+    refresh.complete();
+    fixture.detectChanges();
+
+    const card = Array.from(fixture.nativeElement.querySelectorAll('mat-card') as NodeListOf<HTMLElement>)
+      .find((element) => element.querySelector('mat-card-title')?.textContent?.includes('#21'))!;
+    expect(card.textContent).toContain('Yamoussoukro → Bouaké');
+    expect(card.textContent).toContain('20/05/2099 09:00');
+    expect(card.textContent).toContain('Annulée');
+    expect(card.textContent).toContain('Remboursé');
+    expect(card.textContent).toContain('Montant remboursé');
+    expect(card.textContent).toMatch(/(?:2[^\d]?500\s*FCFA|FCFA\s*2[^\d]?500)/);
+    expect(Array.from(card.querySelectorAll('button')).every((button) => button.disabled)).toBe(true);
+    expect(component.message()).toMatch(/2[^\d]?500 FCFA.*remboursé/);
+  });
+
+  it('annonce uniquement l’annulation d’une réservation sans paiement', () => {
+    const pending: ReservationResponse = {
+      ...paidReservation, statut: 'EN_ATTENTE',
+      paiement: { ...paidReservation.paiement!, statut: 'EN_ATTENTE', datePaiement: null }
+    };
+    reservationsApiMock.getByVoyageur.mockReturnValueOnce(of([pending])).mockReturnValueOnce(of([
+      { ...pending, statut: 'ANNULEE', paiement: { ...pending.paiement!, statut: 'ANNULE' } }
+    ]));
+    const component = TestBed.createComponent(VoyageurReservationsPage).componentInstance;
+
+    component.requestCancellation(pending);
+    component.cancel(pending);
+
+    expect(component.message()).toBe('Votre réservation a été annulée avec succès.');
+    expect(component.reservations()[0].paiement?.statut).toBe('ANNULE');
+  });
+
+  it('affiche l’erreur API et préserve le statut si l’annulation est refusée', () => {
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([paidReservation]));
+    reservationsApiMock.cancel.mockReturnValue(throwError(() => ({ error: { message: 'Annulation refusée.' } })));
+    const component = TestBed.createComponent(VoyageurReservationsPage).componentInstance;
+
+    component.requestCancellation(paidReservation);
+    component.cancel(paidReservation);
+
+    expect(component.errorMessage()).toContain('Annulation refusée.');
+    expect(component.message()).toBe('');
+    expect(component.reservations()[0].statut).toBe('CONFIRMEE');
+    expect(reservationsApiMock.getByVoyageur).toHaveBeenCalledTimes(1);
+  });
+
+  it('garde le paiement en l’état si la vérification du remboursement échoue', () => {
+    reservationsApiMock.getByVoyageur.mockReturnValueOnce(of([paidReservation]))
+      .mockReturnValueOnce(throwError(() => ({ error: { message: 'Historique indisponible.' } })));
+    const component = TestBed.createComponent(VoyageurReservationsPage).componentInstance;
+
+    component.requestCancellation(paidReservation);
+    component.cancel(paidReservation);
+
+    expect(component.reservations()[0].statut).toBe('ANNULEE');
+    expect(component.reservations()[0].paiement?.statut).toBe('PAYE');
+    expect(component.message()).not.toContain('remboursé');
+    expect(component.errorMessage()).toContain('Historique indisponible.');
+  });
+
+  it('empêche toute annulation dès le départ ivoirien', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2099-05-20T09:00:00Z'));
+    const component = TestBed.createComponent(VoyageurReservationsPage).componentInstance;
+
+    component.requestCancellation(paidReservation);
+    component.cancel(paidReservation);
+
+    expect(component.pendingCancellationId()).toBeNull();
+    expect(reservationsApiMock.cancel).not.toHaveBeenCalled();
+  });
+
+  it('actualise le décompte et désactive la confirmation au départ sans nouvelle requête', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2099-05-20T08:59:58Z'));
+    const pending: ReservationResponse = {
+      ...paidReservation, statut: 'EN_ATTENTE',
+      paiement: { ...paidReservation.paiement!, statut: 'EN_ATTENTE', datePaiement: null }
+    };
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([pending]));
+    const fixture = TestBed.createComponent(VoyageurReservationsPage);
+    try {
+      fixture.detectChanges();
+      const card = Array.from(fixture.nativeElement.querySelectorAll('mat-card') as NodeListOf<HTMLElement>)
+        .find((element) => element.querySelector('mat-card-title')?.textContent?.includes('#21'))!;
+      const bouton = (libelle: string) => Array.from(card.querySelectorAll('button'))
+        .find((element) => element.textContent?.trim() === libelle)!;
+      expect(card.textContent).toContain('20/05/2099 09:00:00');
+      expect(card.textContent).toContain('heure d’Abidjan');
+      expect(card.textContent).toContain('00:00:02');
+
+      bouton('Annuler').click();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(card.textContent).toContain('00:00:01');
+      expect(bouton('Confirmer').disabled).toBe(false);
+
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(card.textContent).toContain('Vous ne pouvez plus annuler cette réservation.');
+      expect(bouton('Annuler').disabled).toBe(true);
+      expect(bouton('Confirmer').disabled).toBe(true);
+      fixture.componentInstance.cancel(pending);
+      expect(reservationsApiMock.cancel).not.toHaveBeenCalled();
+      expect(reservationsApiMock.getByVoyageur).toHaveBeenCalledTimes(1);
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
   });
 });

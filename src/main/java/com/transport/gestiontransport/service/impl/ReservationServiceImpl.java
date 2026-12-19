@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,6 +33,7 @@ public class ReservationServiceImpl implements ReservationService {
     private final AdminAuthorizationService adminAuthorizationService;
     private final VoyageurCourantService voyageurCourantService;
     private final VoyageurEligibilityService eligibilityService;
+    private final Clock clock;
 
     @Value("${transport.reservation.delai-paiement:PT30M}")
     private Duration delaiPaiement = Duration.ofMinutes(30);
@@ -195,11 +197,15 @@ public class ReservationServiceImpl implements ReservationService {
         Reservation reservation = getById(reservationId);
         Trajet trajet = verrouillerTrajet(reservation.getTrajet().getId());
         entityManager.refresh(reservation);
+        annulerReservation(reservation, trajet, LocalDateTime.now(clock));
+    }
+
+    private void annulerReservation(Reservation reservation, Trajet trajet, LocalDateTime maintenant) {
         if (!ACTIVES.contains(reservation.getStatut())) {
             throw new BusinessException("La réservation est déjà annulée ou expirée.");
         }
-        if (!trajet.getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))) {
-            throw new BusinessException("L'annulation n'est plus autorisée après le départ.");
+        if (!trajet.getDateDebut().isAfter(maintenant)) {
+            throw new BusinessException("L'annulation n'est plus autorisée dès le départ.");
         }
         boolean confirmee = reservation.getStatut() == StatutReservation.CONFIRMEE;
         reservation.setStatut(StatutReservation.ANNULEE);
@@ -212,18 +218,18 @@ public class ReservationServiceImpl implements ReservationService {
     @Transactional
     public void cancelForUser(Long reservationId, Long voyageurId) {
         Reservation reservation = getById(reservationId);
-        verrouillerTrajet(reservation.getTrajet().getId());
+        Trajet trajet = verrouillerTrajet(reservation.getTrajet().getId());
         entityManager.refresh(reservation);
         if (!reservation.getVoyageur().getId().equals(voyageurId)
-                && !reservation.getTrajet().getChauffeur().getId().equals(voyageurId)) {
+                && !trajet.getChauffeur().getId().equals(voyageurId)) {
             throw new org.springframework.security.access.AccessDeniedException("Seul le client ou le chauffeur peut annuler cette réservation.");
         }
+        LocalDateTime maintenant = LocalDateTime.now(clock);
         boolean tardive = annulationTardiveActive
                 && reservation.getVoyageur().getId().equals(voyageurId)
                 && reservation.getStatut() == StatutReservation.CONFIRMEE
-                && reservation.getTrajet().getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))
-                && !reservation.getTrajet().getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(seuilAnnulationHeures));
-        cancel(reservationId);
+                && !trajet.getDateDebut().isAfter(maintenant.plusHours(seuilAnnulationHeures));
+        annulerReservation(reservation, trajet, maintenant);
         if (tardive) voyageurService.addRestrictionPourEvenement(voyageurId,
                 "annulation-client:" + reservationId, "Annulation tardive d'une réservation confirmée");
     }
@@ -245,18 +251,22 @@ public class ReservationServiceImpl implements ReservationService {
             throw new BusinessException("Vous n'êtes pas autorisé à annuler ce trajet.");
         }
         if (trajet.getStatut() == StatutTrajet.ANNULE) throw new BusinessException("Ce trajet est déjà annulé.");
-        if (!trajet.getDateDebut().isAfter(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE))) {
+        LocalDateTime maintenant = LocalDateTime.now(clock);
+        if (!trajet.getDateDebut().isAfter(maintenant)) {
             throw new BusinessException("L'annulation n'est plus autorisée dès le départ du trajet.");
         }
         for (Reservation reservation : reservationRepository.findByTrajetId(trajetId)) {
-            if (ACTIVES.contains(reservation.getStatut())) cancel(reservation.getId());
+            if (ACTIVES.contains(reservation.getStatut())) {
+                entityManager.refresh(reservation);
+                annulerReservation(reservation, trajet, maintenant);
+            }
         }
         trajet.setStatut(StatutTrajet.ANNULE);
-        trajet.setDateAnnulation(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE));
+        trajet.setDateAnnulation(maintenant);
         trajet.setAnnuleParVoyageurId(chauffeurId);
         trajetRepository.save(trajet);
         if (annulationChauffeurActive && chauffeurAffecte && trajetRepository.countByChauffeurIdAndStatutAndDateAnnulationAfter(
-                chauffeurId, StatutTrajet.ANNULE, LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusDays(fenetreChauffeurJours)) >= seuilAnnulationsChauffeur) {
+                chauffeurId, StatutTrajet.ANNULE, maintenant.minusDays(fenetreChauffeurJours)) >= seuilAnnulationsChauffeur) {
             voyageurService.addRestrictionPourEvenement(chauffeurId, "annulation-chauffeur:" + trajetId,
                     "Seuil validé d'annulations de trajets par le chauffeur atteint");
         }

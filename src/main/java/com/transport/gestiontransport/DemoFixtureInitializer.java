@@ -54,6 +54,7 @@ class DemoFixtureInitializer implements ApplicationRunner {
 
     @Value("${DEMO_ADMIN_PASSWORD:}") private String adminPassword;
     @Value("${DEMO_VOYAGEUR_PASSWORD:}") private String voyageurPassword;
+    @Value("${DEMO_LOCAL_CREDENTIALS:false}") private boolean localCredentials;
 
     @Override
     @Transactional(isolation = Isolation.SERIALIZABLE)
@@ -69,6 +70,11 @@ class DemoFixtureInitializer implements ApplicationRunner {
             if (!"PostgreSQL".equals(metadata.getDatabaseProductName()) || !(local || isolated)) {
                 throw new IllegalStateException("Initialisation réservée à une base ivoirienne de démonstration.");
             }
+            if (localCredentials && (!database.matches("transport_demo_ci_[0-9a-f]{12}")
+                    || !metadata.getURL().matches("jdbc:postgresql://(?:localhost|127\\.0\\.0\\.1):[0-9]+/"
+                    + database + "(?:\\?.*)?"))) {
+                throw new IllegalStateException("Identifiants locaux réservés à une nouvelle copie de démonstration sur la boucle locale.");
+            }
         });
         if (List.of(agences, administrateurs, voyageurs, vehicules, indisponibilites,
                 trajets, reservations, paiements, restrictions).stream().anyMatch(repo -> repo.count() != 0)) {
@@ -76,8 +82,8 @@ class DemoFixtureInitializer implements ApplicationRunner {
             return;
         }
 
-        String adminHash = hash(adminPassword);
-        String voyageurHash = hash(voyageurPassword);
+        String adminHash = hash(adminPassword, localCredentials ? 10 : 12);
+        String voyageurHash = hash(voyageurPassword, localCredentials ? 11 : 12);
         LocalDateTime maintenant = LocalDateTime.now(clock);
         LocalDate jour = maintenant.toLocalDate();
         List<Agence> reseau = List.of("Abidjan", "Bouaké", "Yamoussoukro", "San-Pédro", "Korhogo").stream()
@@ -118,14 +124,28 @@ class DemoFixtureInitializer implements ApplicationRunner {
                 .finSuspension(debut.plusDays(7).atZone(TransportLocalisation.ZONE).toInstant())
                 .motif("Trajet privé incomplet").montantSanction(PRIX_TRAJET_XOF)
                 .sourceEvenement("demo:tfe:trajet-incomplet").build());
+        if (localCredentials) verifierComptesLocaux();
         log.info("Jeu de démonstration ivoirien initialisé via JPA.");
     }
 
-    private String hash(String password) {
-        if (password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalStateException("Renseigner les deux mots de passe de démonstration (12 caractères à 72 octets UTF-8).");
+    private String hash(String password, int minimum) {
+        if (password.length() < minimum || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("Mot de passe de démonstration attendu : au moins " + minimum
+                    + " caractères et au plus 72 octets UTF-8.");
         }
         return encoder.encode(password);
+    }
+
+    private void verifierComptesLocaux() {
+        entityManager.flush();
+        entityManager.clear();
+        var admins = administrateurs.findAll();
+        var passagers = voyageurs.findAll();
+        if (admins.size() != 2 || passagers.size() != 4
+                || !admins.stream().allMatch(admin -> encoder.matches(adminPassword, admin.getPasswordHash()))
+                || !passagers.stream().allMatch(voyageur -> encoder.matches(voyageurPassword, voyageur.getPasswordHash()))) {
+            throw new IllegalStateException("La vérification BCrypt des six comptes de la copie a échoué.");
+        }
     }
 
     private Voyageur voyageur(String matricule, String prenom, TypeVoyageur type, Agence agence,

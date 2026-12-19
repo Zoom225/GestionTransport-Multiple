@@ -14,8 +14,9 @@ $stateFile = Join-Path $local 'database.txt'
 $secretFile = Join-Path $local 'identifiants.clixml'
 $composeFile = Join-Path $root 'docker-compose.yml'
 $dbUser = 'transport_demo'
-$baseUrl = 'http://localhost:4200'
-$backendUrl = 'http://localhost:8080'
+$demoJvmTimezone = '-Duser.timezone=Africa/Abidjan'
+$baseUrl = 'http://127.0.0.1:4200'
+$backendUrl = 'http://127.0.0.1:8080'
 $services = [ordered]@{ backend = 8080; frontend = 4200 }
 
 function Invoke-Tool([string]$Executable, [string[]]$Arguments, [string]$Failure) {
@@ -40,7 +41,7 @@ function New-Secret {
     finally { $rng.Dispose(); [Array]::Clear($bytes, 0, $bytes.Length) }
 }
 
-function Get-Secret([string]$Key) { [Net.NetworkCredential]::new('', $secrets[$Key]).Password }
+function Get-Secret([string]$Key, $Source = $secrets) { [Net.NetworkCredential]::new('', $Source[$Key]).Password }
 
 function Assert-DemoDatabase([string]$Database) {
     if ($Database -cnotmatch '^transport_demo_ci_[0-9a-f]{12}$') { throw 'Nom de base TFE invalide.' }
@@ -50,6 +51,42 @@ function Get-ActiveDatabase {
     $database = [IO.File]::ReadAllText($stateFile).Trim()
     Assert-DemoDatabase $database
     $database
+}
+
+function Get-AccountSecretFile([string]$Database) {
+    Assert-DemoDatabase $Database
+    Join-Path $local "identifiants-$Database.clixml"
+}
+
+function Get-AccountSecrets([string]$Database) {
+    $file = Get-AccountSecretFile $Database
+    $accounts = if (Test-Path -LiteralPath $file) { Import-Clixml -LiteralPath $file } else { $secrets }
+    if ($accounts['Admin'] -isnot [Security.SecureString] -or $accounts['Voyageur'] -isnot [Security.SecureString]) {
+        throw 'Les identifiants chiffrés de cette copie sont indisponibles.'
+    }
+    $accounts
+}
+
+function Get-ConfiguredAccounts {
+    $names = [ordered]@{ Admin = 'DEMO_ADMIN_PASSWORD'; Voyageur = 'DEMO_VOYAGEUR_PASSWORD' }
+    $file = Join-Path $root '.env'
+    $values = @{}
+    if (Test-Path -LiteralPath $file) {
+        foreach ($line in (Get-Content -LiteralPath $file -Encoding UTF8)) {
+            if ($line -cmatch '^\s*(DEMO_ADMIN_PASSWORD|DEMO_VOYAGEUR_PASSWORD)=(.*)$') {
+                $values[$Matches[1]] = $Matches[2]
+            }
+        }
+    }
+    $accounts = @{}
+    foreach ($key in $names.Keys) {
+        $name = $names[$key]
+        $value = [Environment]::GetEnvironmentVariable($name, 'Process')
+        if ($null -eq $value) { $value = $values[$name] }
+        if ([string]::IsNullOrWhiteSpace($value)) { throw "Renseigner $name dans le fichier local .env." }
+        $accounts[$key] = ConvertTo-SecureString $value -AsPlainText -Force
+    }
+    $accounts
 }
 
 function Set-ActiveDatabase([string]$Database) {
@@ -102,6 +139,7 @@ function New-Database([string]$Container) {
 }
 
 function New-DemoFixture([string]$Container) {
+    $accounts = Get-ConfiguredAccounts
     $java = Get-Java
     Build-App $java
     $database = New-Database $Container
@@ -111,19 +149,21 @@ function New-DemoFixture([string]$Container) {
     $env:DB_URL = "jdbc:postgresql://localhost:5454/$database"
     $env:DB_USER = $dbUser
     $env:JWT_SECRET = Get-Secret 'Jwt'
-    $env:DEMO_ADMIN_PASSWORD = Get-Secret 'Admin'
-    $env:DEMO_VOYAGEUR_PASSWORD = Get-Secret 'Voyageur'
+    $env:DEMO_ADMIN_PASSWORD = Get-Secret 'Admin' $accounts
+    $env:DEMO_VOYAGEUR_PASSWORD = Get-Secret 'Voyageur' $accounts
+    $env:DEMO_LOCAL_CREDENTIALS = 'true'
     $env:APP_SCHEDULING_ENABLED = 'false'
     try {
         $env:DB_PASSWORD = Get-DemoDatabasePassword $Container
-        Invoke-Tool $java @('-Xmx512m','-jar',(Join-Path $local 'gestiontransport.jar'),
+        Invoke-Tool $java @('-Xmx512m',$demoJvmTimezone,'-jar',(Join-Path $local 'gestiontransport.jar'),
             '--spring.profiles.active=demo-fixture','--spring.main.web-application-type=none') 'Initialisation JPA échouée.' | Out-Null
     } finally {
-        foreach ($key in @('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','APP_SCHEDULING_ENABLED')) {
+        foreach ($key in @('DB_URL','DB_USER','DB_PASSWORD','JWT_SECRET','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD','DEMO_LOCAL_CREDENTIALS','APP_SCHEDULING_ENABLED')) {
             [Environment]::SetEnvironmentVariable($key,$oldEnvironment[$key],'Process')
         }
     }
     Assert-Schema $Container $database
+    $accounts | Export-Clixml -LiteralPath (Get-AccountSecretFile $database)
     Set-ActiveDatabase $database
     Write-Host "Jeu de démonstration préparé dans $database."
 }
@@ -140,6 +180,7 @@ function Assert-Ports {
     foreach ($service in $services.Keys) {
         $managed = Get-ManagedProcess $service
         $owners = @(Get-NetTCPConnection -State Listen -LocalPort $services[$service] -ErrorAction SilentlyContinue |
+            Where-Object LocalAddress -in @('127.0.0.1','0.0.0.0','::') |
             Select-Object -ExpandProperty OwningProcess -Unique)
         if ($owners.Count -and (!$managed -or ($owners | Where-Object { $_ -ne $managed.Id }))) {
             throw "Port $($services[$service]) occupé par PID $($owners -join ', '). Arrêter le serveur depuis son lanceur."
@@ -252,7 +293,8 @@ function Start-App {
         $env:DEMO_DATA_ENABLED = 'false'
         $env:APP_SCHEDULING_ENABLED = 'false'
         $env:RESERVATION_PAYMENT_TTL = 'PT30M'
-        $arguments = '-Xmx512m -Duser.timezone=Africa/Abidjan -jar "' + (Join-Path $local 'gestiontransport.jar') + '" --server.address=127.0.0.1 --server.port=8080'
+        $arguments = '-Xmx512m {0} -jar "{1}" --server.address=127.0.0.1 --server.port=8080' -f
+            $demoJvmTimezone, (Join-Path $local 'gestiontransport.jar')
         try { Start-Server backend $java $arguments $root }
         finally {
             foreach ($key in @('DB_PASSWORD','JWT_SECRET')) {
@@ -315,8 +357,13 @@ function Save-Demo {
     $archive = Join-Path $local ("tfe-{0}.dump" -f (Get-Date -Format 'yyyyMMdd-HHmmssfff'))
     Invoke-Docker exec $container pg_dump -U $dbUser -d $database -Fc -f /tmp/tfe-backup.dump | Out-Null
     Invoke-Docker cp "${container}:/tmp/tfe-backup.dump" $archive | Out-Null
-    @{ sha256 = (Get-FileHash $archive).Hash; rows = @(Get-Fingerprint $container $database) } |
-        ConvertTo-Json | Set-Content -LiteralPath "$archive.json"
+    $manifest = @{ sha256 = (Get-FileHash $archive).Hash; rows = @(Get-Fingerprint $container $database) }
+    $accountFile = Get-AccountSecretFile $database
+    if (Test-Path -LiteralPath $accountFile) {
+        Copy-Item -LiteralPath $accountFile -Destination "$archive.identifiants.clixml"
+        $manifest.identifiantsSha256 = (Get-FileHash -LiteralPath "$archive.identifiants.clixml").Hash
+    }
+    $manifest | ConvertTo-Json | Set-Content -LiteralPath "$archive.json"
     Write-Host "Sauvegarde locale : $archive"
 }
 
@@ -326,12 +373,26 @@ function Restore-Demo {
     $archive = (Resolve-Path -LiteralPath $BackupFile).Path
     $manifest = Get-Content -Raw -LiteralPath "$archive.json" | ConvertFrom-Json
     if ((Get-FileHash $archive).Hash -ne $manifest.sha256) { throw 'Empreinte SHA-256 incorrecte.' }
+    $accountHash = $manifest.PSObject.Properties['identifiantsSha256']
+    $accounts = if ($accountHash) {
+        $accountFile = "$archive.identifiants.clixml"
+        if (!(Test-Path -LiteralPath $accountFile) -or
+                (Get-FileHash -LiteralPath $accountFile).Hash -ne $accountHash.Value) {
+            throw 'Fichier chiffré des identifiants absent ou différent du manifeste.'
+        }
+        $stored = Import-Clixml -LiteralPath $accountFile
+        if ($stored['Admin'] -isnot [Security.SecureString] -or $stored['Voyageur'] -isnot [Security.SecureString]) {
+            throw 'Fichier chiffré des identifiants invalide.'
+        }
+        $stored
+    }
     $container = Start-Database
     $database = New-Database $container
     Invoke-Docker cp $archive "${container}:/tmp/tfe-restore.dump" | Out-Null
     Invoke-Docker exec $container pg_restore -U $dbUser -d $database --no-owner --no-acl --exit-on-error --single-transaction /tmp/tfe-restore.dump | Out-Null
     Assert-Schema $container $database
     if (Compare-Object @($manifest.rows) @(Get-Fingerprint $container $database)) { throw 'Comparaison des données restaurées échouée.' }
+    if ($accounts) { $accounts | Export-Clixml -LiteralPath (Get-AccountSecretFile $database) }
     Set-ActiveDatabase $database
     Write-Host "Sauvegarde vérifiée et restaurée dans $database."
 }
@@ -355,6 +416,7 @@ Push-Location $root
 $lock = $null
 $environmentKeys = @('DB_PASSWORD','JAVA_HOME','DB_URL','DB_USER','JWT_SECRET',
     'SPRING_PROFILES_ACTIVE','DEMO_DATA_ENABLED','DEMO_ADMIN_PASSWORD','DEMO_VOYAGEUR_PASSWORD',
+    'DEMO_LOCAL_CREDENTIALS','DEMO_VALIDATION_BASE_URL','DEMO_VALIDATION_BACKEND_URL',
     'APP_SCHEDULING_ENABLED','RESERVATION_PAYMENT_TTL')
 $oldEnvironment = @{}
 foreach ($key in $environmentKeys) { $oldEnvironment[$key] = [Environment]::GetEnvironmentVariable($key,'Process') }
@@ -363,7 +425,7 @@ try {
     if (!(Test-Path $secretFile)) {
         if (Test-Path $stateFile) { throw 'Le fichier local des identifiants est manquant.' }
         $newSecrets = @{}
-        foreach ($key in @('Admin','Voyageur','Postgres','Jwt')) {
+        foreach ($key in @('Postgres','Jwt')) {
             $newSecrets[$key] = ConvertTo-SecureString (New-Secret) -AsPlainText -Force
         }
         $newSecrets | Export-Clixml -LiteralPath $secretFile
@@ -402,12 +464,16 @@ try {
             Assert-Ports
             Wait-Http "$backendUrl/actuator/health" backend
             Wait-Http "$baseUrl/api/trajets/public" frontend
-            & (Join-Path $root 'scripts/test-demo.ps1') (Get-Secret 'Admin') (Get-Secret 'Voyageur') -Parcours:$Parcours
+            $accounts = Get-AccountSecrets (Get-ActiveDatabase)
+            $env:DEMO_VALIDATION_BASE_URL = $baseUrl
+            $env:DEMO_VALIDATION_BACKEND_URL = $backendUrl
+            & (Join-Path $root 'scripts/test-demo.ps1') (Get-Secret 'Admin' $accounts) (Get-Secret 'Voyageur' $accounts) -Parcours:$Parcours
         }
         Open {
             if ($Identifiants) {
-                Write-Host ('Administrateurs : ' + (Get-Secret 'Admin'))
-                Write-Host ('Voyageurs : ' + (Get-Secret 'Voyageur'))
+                $accounts = Get-AccountSecrets (Get-ActiveDatabase)
+                Write-Host ('Administrateurs : ' + (Get-Secret 'Admin' $accounts))
+                Write-Host ('Voyageurs : ' + (Get-Secret 'Voyageur' $accounts))
             }
             Show-Links
             Start-Process $baseUrl
