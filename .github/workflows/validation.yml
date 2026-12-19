@@ -96,7 +96,11 @@ jobs:
           database=transport_demo_ci_000000000001
           admin_password="$(openssl rand -hex 24)"
           voyageur_password="$(openssl rand -hex 24)"
-          jwt_secret="$(openssl rand -hex 48)"
+          while true; do
+            jwt_secret="$(openssl rand -base64 48)"
+            distinct_characters="$(printf '%s\n' "$jwt_secret" | fold -w1 | LC_ALL=C sort -u | wc -l)"
+            if (( distinct_characters >= 16 )); then break; fi
+          done
           echo "::add-mask::$admin_password"
           echo "::add-mask::$voyageur_password"
           echo "::add-mask::$jwt_secret"
