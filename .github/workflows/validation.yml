@@ -213,7 +213,7 @@ jobs:
       - name: Vérifier la syntaxe PowerShell
         shell: pwsh
         run: |
-          foreach ($file in @('../demo.ps1', '../scripts/test-demo.ps1')) {
+          foreach ($file in @('../compile-all.ps1', '../scripts/test-demo.ps1')) {
             $parseErrors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$null, [ref]$parseErrors) | Out-Null
             if ($parseErrors.Count) { throw ($parseErrors | Out-String) }

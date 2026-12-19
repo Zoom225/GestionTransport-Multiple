@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="TransportMultiple" type="CompoundRunConfigurationType">
+    <toRun name="Transport API" type="MavenRunConfiguration" />
+    <toRun name="Transport Angular" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>

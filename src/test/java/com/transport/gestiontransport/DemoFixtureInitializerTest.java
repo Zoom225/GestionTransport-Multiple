@@ -83,7 +83,7 @@ class DemoFixtureInitializerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"jdbc:postgresql://localhost:5454/tranport_multiples,tranport_multiples,transport",
+    @CsvSource({"jdbc:postgresql://localhost:5454/transport_multiples,transport_multiples,transport",
             "jdbc:postgresql://serveur.example.test:5454/transport_demo_ci_001122334455,transport_demo_ci_001122334455,transport_demo"})
     void refuseLeModeLocalHorsCopieDeBoucleLocale(String url, String database, String role) throws Exception {
         when(connection.getCatalog()).thenReturn(database);

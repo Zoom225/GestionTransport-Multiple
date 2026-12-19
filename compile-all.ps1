@@ -1,11 +1,7 @@
 [CmdletBinding()]
-param([switch]$Start, [switch]$TestParcours, [switch]$SkipDocker, [switch]$Resume)
+param([switch]$SkipDocker, [switch]$Resume)
 
 $ErrorActionPreference = 'Stop'
-if ($SkipDocker -and ($Start -or $TestParcours)) {
-    throw '-SkipDocker compile uniquement Java et Angular ; retirer -Start/-TestParcours.'
-}
-if ($TestParcours) { $Start = $true }
 $root = $PSScriptRoot
 $logRoot = Join-Path $root ('.local-validation/compile-all/' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 New-Item -ItemType Directory -Force $logRoot | Out-Null
@@ -184,22 +180,6 @@ try {
             $testsOk = Invoke-Stage 'tests-frontend' { param($log) Invoke-Native 'npm.cmd' @('--prefix','frontend','test') $log }
             $buildOk = Invoke-Stage 'build-frontend' { param($log) Invoke-Native 'npm.cmd' @('--prefix','frontend','run','build') $log }
             $frontendOk = $testsOk -and $buildOk
-        }
-    }
-    if ($Start) {
-        if ($dockerOk -and $imageOk -and $backendOk -and $frontendOk) {
-            $startOk = Invoke-Stage 'demarrage' {
-                param($log)
-                $actions = @('Prepare','Start','Status')
-                if ($TestParcours) { $actions += 'Test' }
-                # L'invocation directe laisse au lanceur la gestion des serveurs persistants.
-                foreach ($action in $actions) {
-                    & (Join-Path $root 'demo.ps1') -Action $action -Parcours:($action -eq 'Test') *>&1 |
-                        ForEach-Object { Protect-Output ([string]$_) | Out-File -LiteralPath $log -Append -Encoding utf8 }
-                }
-            }
-        } else {
-            $results.Add([pscustomobject]@{Etape='demarrage';Etat='BLOQUE';Secondes=0;Journal='Prerequis ou compilation en echec'})
         }
     }
 } finally {

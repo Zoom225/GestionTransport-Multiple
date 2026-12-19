@@ -1,6 +1,6 @@
 # Scénarios métier de la démonstration
 
-Le [guide de défense](guide-defense-4-voyageurs.md) décrit les profils et les manipulations. `./demo.ps1 Test -Parcours` exerce les API avec les identifiants locaux et modifie uniquement le jeu TFE sélectionné.
+Suivre le [lancement IntelliJ](../../README.md#lancement-intellij).
 
 | Parcours | Résultat attendu et contrôle |
 | --- | --- |

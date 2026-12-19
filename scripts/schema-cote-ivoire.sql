@@ -1,6 +1,6 @@
 -- Nouvelle base uniquement ; schéma historique conservé dans schema-transport.sql.
 DO $$ BEGIN
-  IF current_database() !~ '^(tranport_multiples|gestiontransport_ci(_tfe)?|transport_demo_ci_[0-9a-f]{12}|issue1_validation_[a-z0-9_]+|transport_schema_copy_[a-z0-9_]+)$' THEN
+  IF current_database() !~ '^(transport_multiples|gestiontransport_ci(_tfe)?|transport_demo_ci_[0-9a-f]{12}|issue1_validation_[a-z0-9_]+|transport_schema_copy_[a-z0-9_]+)$' THEN
     RAISE EXCEPTION 'Nouvelle base ivoirienne ou base de tests isolée obligatoire';
   END IF;
   IF EXISTS (SELECT FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE') THEN

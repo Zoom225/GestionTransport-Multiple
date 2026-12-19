@@ -5,29 +5,12 @@ dans [le guide historique](../historique/guide-demonstration-belgique.md).
 
 ## Préparation
 
-Depuis PowerShell à la racine, avec Docker Desktop opérationnel, Java 21 et Node.js 24 :
-
-```powershell
-.\demo.ps1 Prepare
-.\demo.ps1 Start
-.\demo.ps1 Test -Parcours
-```
-
-`Prepare` crée une base `transport_demo_ci_<suffixe>` si aucun jeu n’est sélectionné.
-Le projet Compose `gestiontransport-ci` utilise le port externe indiqué dans le
-[tableau PostgreSQL du README](../../README.md#configuration-et-connexion-postgresql).
-Les anciens volumes et bases restent
-intacts. Ne pas restaurer une sauvegarde belge dans cette application XOF.
-Les comptes utilisent les deux mots de passe définis dans `.env` lors de la
-préparation. La copie conserve ses propres identifiants chiffrés.
-Le parcours de test consomme le jeu. Pour une soutenance neuve : `demo.ps1 Stop`,
-`demo.ps1 Reset`, puis `demo.ps1 Start`. Le nouveau jeu conserve l’ancienne base ;
-`Prepare` seul réutilise la base active et ne remet pas les réservations à zéro.
+Suivre le [lancement IntelliJ](../../README.md#lancement-intellij). Les réservations et paiements persistent. Adapter les dates et choisir un trajet futur disponible.
 
 ## Défense devant le jury
 
 Suivre le [guide des quatre voyageurs et des deux administrateurs](guide-defense-4-voyageurs.md).
-Le nouveau jeu isolé contient ces six comptes. Les validations de pleine capacité
+Le jeu initial contient ces six comptes. Les validations de pleine capacité
 utilisent des voyageurs supplémentaires dans la suite PostgreSQL.
 
 Les agences fictives sont Mobilité Abidjan, Bouaké, Yamoussoukro, San-Pédro et Korhogo.

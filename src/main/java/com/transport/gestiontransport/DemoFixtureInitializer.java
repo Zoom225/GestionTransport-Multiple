@@ -64,7 +64,7 @@ class DemoFixtureInitializer implements ApplicationRunner {
             var user = metadata.getUserName();
             var database = connection.getCatalog();
             boolean local = "transport".equals(user)
-                    && database.matches("tranport_multiples|transport_demo_ci_[0-9a-f]{12}");
+                    && database.matches("transport_multiples|transport_demo_ci_[0-9a-f]{12}");
             boolean isolated = "transport_demo".equals(user)
                     && database.matches("gestiontransport_ci(?:_tfe)?|transport_demo_ci_[0-9a-f]{12}");
             if (!"PostgreSQL".equals(metadata.getDatabaseProductName()) || !(local || isolated)) {

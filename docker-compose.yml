@@ -6,17 +6,18 @@ services:
     environment:
       TZ: Africa/Abidjan
       PGTZ: Africa/Abidjan
-      POSTGRES_DB: tranport_multiples
+      POSTGRES_DB: transport_multiples
       POSTGRES_USER: transport
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD dans .env}
     ports:
       - "127.0.0.1:5454:5432"
     volumes:
+      # Nom historique conservé pour retrouver les données du volume existant.
       - postgres-demo:/var/lib/postgresql/data
-    labels:
-      be.gestiontransport.environment: ci-demo
+      - ./scripts/schema-cote-ivoire.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "transport", "-d", "tranport_multiples"]
+      test: ["CMD", "pg_isready", "-U", "transport", "-d", "transport_multiples"]
       interval: 2s
       timeout: 3s
       retries: 20
