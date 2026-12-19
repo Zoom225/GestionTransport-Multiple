@@ -54,16 +54,26 @@ class DemoFixtureInitializer implements ApplicationRunner {
 
     @Value("${DEMO_ADMIN_PASSWORD:}") private String adminPassword;
     @Value("${DEMO_VOYAGEUR_PASSWORD:}") private String voyageurPassword;
+    @Value("${DEMO_LOCAL_CREDENTIALS:false}") private boolean localCredentials;
 
     @Override
     @Transactional(isolation = Isolation.SERIALIZABLE)
     public void run(ApplicationArguments arguments) {
         entityManager.unwrap(Session.class).doWork(connection -> {
             var metadata = connection.getMetaData();
-            if (!"PostgreSQL".equals(metadata.getDatabaseProductName())
-                    || !"transport_demo".equals(metadata.getUserName())
-                    || !connection.getCatalog().matches("gestiontransport_ci|transport_demo_ci_[0-9a-f]{12}")) {
+            var user = metadata.getUserName();
+            var database = connection.getCatalog();
+            boolean local = "transport".equals(user)
+                    && database.matches("tranport_multiples|transport_demo_ci_[0-9a-f]{12}");
+            boolean isolated = "transport_demo".equals(user)
+                    && database.matches("gestiontransport_ci(?:_tfe)?|transport_demo_ci_[0-9a-f]{12}");
+            if (!"PostgreSQL".equals(metadata.getDatabaseProductName()) || !(local || isolated)) {
                 throw new IllegalStateException("Initialisation réservée à une base ivoirienne de démonstration.");
+            }
+            if (localCredentials && (!database.matches("transport_demo_ci_[0-9a-f]{12}")
+                    || !metadata.getURL().matches("jdbc:postgresql://(?:localhost|127\\.0\\.0\\.1):[0-9]+/"
+                    + database + "(?:\\?.*)?"))) {
+                throw new IllegalStateException("Identifiants locaux réservés à une nouvelle copie de démonstration sur la boucle locale.");
             }
         });
         if (List.of(agences, administrateurs, voyageurs, vehicules, indisponibilites,
@@ -72,8 +82,8 @@ class DemoFixtureInitializer implements ApplicationRunner {
             return;
         }
 
-        String adminHash = hash(adminPassword);
-        String voyageurHash = hash(voyageurPassword);
+        String adminHash = hash(adminPassword, localCredentials ? 10 : 12);
+        String voyageurHash = hash(voyageurPassword, localCredentials ? 11 : 12);
         LocalDateTime maintenant = LocalDateTime.now(clock);
         LocalDate jour = maintenant.toLocalDate();
         List<Agence> reseau = List.of("Abidjan", "Bouaké", "Yamoussoukro", "San-Pédro", "Korhogo").stream()
@@ -93,10 +103,8 @@ class DemoFixtureInitializer implements ApplicationRunner {
         List<Voyageur> personnes = List.of(
                 voyageur("G1001", "Alex", TypeVoyageur.GLOBAL, abidjan, voyageurHash, BigDecimal.ZERO, true),
                 voyageur("S10001", "Sam", TypeVoyageur.AGENCE, abidjan, voyageurHash, BigDecimal.ZERO, true),
-                voyageur("L10001", "Lou", TypeVoyageur.LIBRE, abidjan, voyageurHash, BigDecimal.ZERO, true),
-                voyageur("F10002", "Charlie", TypeVoyageur.LIBRE, abidjan, voyageurHash, PRIX_TRAJET_XOF, true),
-                voyageur("G1002", "Robin", TypeVoyageur.GLOBAL, bouake, voyageurHash, BigDecimal.ZERO, true),
-                voyageur("S10002", "Noa", TypeVoyageur.AGENCE, abidjan, voyageurHash, BigDecimal.ZERO, false));
+                voyageur("L10001", "Lou", TypeVoyageur.LIBRE, null, voyageurHash, BigDecimal.ZERO, true),
+                voyageur("F10002", "Charlie", TypeVoyageur.LIBRE, abidjan, voyageurHash, PRIX_TRAJET_XOF, true));
         List<Vehicule> voitures = List.of(
                 voiture("Renault Clio", abidjan, true), voiture("Peugeot 308", abidjan, true),
                 voiture("Toyota Yaris", bouake, true), voiture("Citroën C3", abidjan, true),
@@ -116,14 +124,28 @@ class DemoFixtureInitializer implements ApplicationRunner {
                 .finSuspension(debut.plusDays(7).atZone(TransportLocalisation.ZONE).toInstant())
                 .motif("Trajet privé incomplet").montantSanction(PRIX_TRAJET_XOF)
                 .sourceEvenement("demo:tfe:trajet-incomplet").build());
+        if (localCredentials) verifierComptesLocaux();
         log.info("Jeu de démonstration ivoirien initialisé via JPA.");
     }
 
-    private String hash(String password) {
-        if (password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalStateException("Renseigner les deux mots de passe de démonstration (12 caractères à 72 octets UTF-8).");
+    private String hash(String password, int minimum) {
+        if (password.length() < minimum || password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("Mot de passe de démonstration attendu : au moins " + minimum
+                    + " caractères et au plus 72 octets UTF-8.");
         }
         return encoder.encode(password);
+    }
+
+    private void verifierComptesLocaux() {
+        entityManager.flush();
+        entityManager.clear();
+        var admins = administrateurs.findAll();
+        var passagers = voyageurs.findAll();
+        if (admins.size() != 2 || passagers.size() != 4
+                || !admins.stream().allMatch(admin -> encoder.matches(adminPassword, admin.getPasswordHash()))
+                || !passagers.stream().allMatch(voyageur -> encoder.matches(voyageurPassword, voyageur.getPasswordHash()))) {
+            throw new IllegalStateException("La vérification BCrypt des six comptes de la copie a échoué.");
+        }
     }
 
     private Voyageur voyageur(String matricule, String prenom, TypeVoyageur type, Agence agence,
@@ -145,13 +167,13 @@ class DemoFixtureInitializer implements ApplicationRunner {
         List<Creneau> creneaux = List.of(
                 new Creneau(1, 10, YOPOUGON, PLATEAU, 1, 1, 1, false, 0, "osm-w302522522", "osm-w331571796"),
                 new Creneau(3, 14, PLATEAU, COCODY, 2, 2, 2, false, 1, "osm-n4787169222", "osm-w329167781"),
-                new Creneau(7, 10, BOUAKE, KORHOGO, 5, 5, 3, false, 0, "osm-w484678225", "osm-w386078875"),
-                new Creneau(3, 17, COCODY, PLATEAU, 1, 2, 4, true, 1, "osm-n773848861", "osm-n3784811219"),
-                new Creneau(1, 14, KOUMASSI, TREICHVILLE, 1, 1, 1, false, 4, "osm-w240003199", "osm-w147068724"),
+                new Creneau(7, 10, BOUAKE, KORHOGO, 1, 1, 3, false, 0, "osm-w484678225", "osm-w386078875"),
+                new Creneau(3, 17, COCODY, PLATEAU, 1, 1, 4, true, 1, "osm-n773848861", "osm-n3784811219"),
+                new Creneau(1, 14, KOUMASSI, TREICHVILLE, 1, 1, 1, false, 2, "osm-w240003199", "osm-w147068724"),
                 new Creneau(-2, 10, PLATEAU, MARCORY, 2, 2, 2, false, 1, "osm-n3784811219", "osm-w331986589"),
-                new Creneau(18, 10, YAMOUSSOUKRO, BOUAKE, 5, 5, 3, false, 0, "osm-w72065966", "osm-n4053875665"),
+                new Creneau(18, 10, YAMOUSSOUKRO, BOUAKE, 3, 3, 3, false, 0, "osm-w72065966", "osm-n4053875665"),
                 new Creneau(-2, 16, YOPOUGON, PLATEAU, 1, 4, 1, true, 0, "osm-n5076674130", "osm-w331571796"),
-                new Creneau(0, 20, ATTECOUBE, PLATEAU, 2, 2, 2, false, 0, "osm-n2364395466", "osm-n4787169222"),
+                new Creneau(1, 20, ATTECOUBE, PLATEAU, 2, 2, 2, false, 0, "osm-n2364395466", "osm-n4787169222"),
                 new Creneau(4, 11, PLATEAU, YOPOUGON, 1, 1, 1, false, 0, "osm-w331571796", "osm-w639813739"),
                 new Creneau(6, 9, ABIDJAN, BOUAKE, 1, 1, 1, false, 0, "osm-w1284522079", "osm-w484678225"),
                 new Creneau(8, 14, YAMOUSSOUKRO, ABIDJAN, 2, 2, 2, false, 0, "osm-w1146111722", "osm-w331986589"));
@@ -191,8 +213,6 @@ class DemoFixtureInitializer implements ApplicationRunner {
                 new Place(4, 3, StatutReservation.CONFIRMEE, Duration.ZERO),
                 new Place(5, 2, StatutReservation.CONFIRMEE, Duration.ZERO),
                 new Place(5, 3, StatutReservation.CONFIRMEE, Duration.ZERO),
-                new Place(5, 5, StatutReservation.CONFIRMEE, Duration.ZERO),
-                new Place(5, 6, StatutReservation.CONFIRMEE, Duration.ZERO),
                 new Place(6, 1, StatutReservation.CONFIRMEE, Duration.ofDays(3)),
                 new Place(10, 3, StatutReservation.EXPIREE, Duration.ofMinutes(45)),
                 new Place(10, 2, StatutReservation.ANNULEE, Duration.ofDays(1)),

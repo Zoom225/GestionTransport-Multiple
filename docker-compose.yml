@@ -6,17 +6,17 @@ services:
     environment:
       TZ: Africa/Abidjan
       PGTZ: Africa/Abidjan
-      POSTGRES_DB: postgres
-      POSTGRES_USER: transport_demo
+      POSTGRES_DB: tranport_multiples
+      POSTGRES_USER: transport
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Renseigner DB_PASSWORD dans .env}
     ports:
-      - "127.0.0.1:5545:5432"
+      - "127.0.0.1:5454:5432"
     volumes:
       - postgres-demo:/var/lib/postgresql/data
     labels:
       be.gestiontransport.environment: ci-demo
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U transport_demo -d postgres"]
+      test: ["CMD", "pg_isready", "-U", "transport", "-d", "tranport_multiples"]
       interval: 2s
       timeout: 3s
       retries: 20

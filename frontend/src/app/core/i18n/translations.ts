@@ -525,6 +525,14 @@ export type TranslationKey =
   | 'voyageur.reservations.paymentSuccess'
   | 'voyageur.reservations.paymentError'
   | 'voyageur.reservations.reservationCanceled'
+  | 'voyageur.reservations.confirmCancellation'
+  | 'voyageur.reservations.cancellationDeadline'
+  | 'voyageur.reservations.abidjanTime'
+  | 'voyageur.reservations.timeBeforeDeparture'
+  | 'voyageur.reservations.countdownDays'
+  | 'voyageur.reservations.deadlinePassed'
+  | 'voyageur.reservations.refundedAmount'
+  | 'voyageur.reservations.refundSuccess'
   | 'voyageur.reservations.reservationCancelError'
   | 'studio.adminEyebrow'
   | 'studio.adminTitle'
@@ -718,10 +726,10 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'common.trajetCanceled': 'Annule',
     'common.reservationPending': 'En attente',
     'common.reservationConfirmed': 'Confirmee',
-    'common.reservationCanceled': 'Annulee',
+    'common.reservationCanceled': 'Annulée',
     'common.paymentPending': 'En attente',
     'common.paymentPaid': 'Paye',
-    'common.paymentRefunded': 'Rembourse',
+    'common.paymentRefunded': 'Remboursé',
     'common.paymentCanceled': 'Annule',
     'common.allAgences': 'Tous les agences',
     'common.profile': 'Profil',
@@ -1106,7 +1114,16 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'voyageur.reservations.passagerRemoveError': 'Suppression du passager impossible.',
     'voyageur.reservations.paymentSuccess': 'Paiement simulé validé : votre réservation est confirmée.',
     'voyageur.reservations.paymentError': 'Paiement impossible.',
-    'voyageur.reservations.reservationCanceled': 'Reservation annulee.',
+    'voyageur.reservations.reservationCanceled': 'Votre réservation a été annulée avec succès.',
+    'voyageur.reservations.confirmCancellation': 'Confirmer l’annulation de cette réservation ?',
+    'voyageur.reservations.cancellationDeadline': 'Limite d’annulation',
+    'voyageur.reservations.abidjanTime': '(heure d’Abidjan)',
+    'voyageur.reservations.timeBeforeDeparture': 'Temps avant le départ',
+    'voyageur.reservations.countdownDays': '{jours} j {duree}',
+    'voyageur.reservations.deadlinePassed': 'Le départ est atteint. Vous ne pouvez plus annuler cette réservation.',
+    'voyageur.reservations.refundedAmount': 'Montant remboursé',
+    'voyageur.reservations.refundSuccess':
+      'Votre réservation a été annulée avec succès. Votre paiement de {montant} FCFA a été remboursé dans le cadre de la simulation.',
     'voyageur.reservations.reservationCancelError': 'Annulation impossible.',
     'studio.adminEyebrow': "Espace d'administration",
     'studio.adminTitle': 'Tableau de bord réseau',
@@ -1672,7 +1689,16 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'voyageur.reservations.passagerRemoveError': 'Unable to remove passenger.',
     'voyageur.reservations.paymentSuccess': 'Simulated payment validated: your booking is confirmed.',
     'voyageur.reservations.paymentError': 'Unable to process payment.',
-    'voyageur.reservations.reservationCanceled': 'Reservation canceled.',
+    'voyageur.reservations.reservationCanceled': 'Your reservation was canceled successfully.',
+    'voyageur.reservations.confirmCancellation': 'Confirm the cancellation of this reservation?',
+    'voyageur.reservations.cancellationDeadline': 'Cancellation deadline',
+    'voyageur.reservations.abidjanTime': '(Abidjan time)',
+    'voyageur.reservations.timeBeforeDeparture': 'Time until departure',
+    'voyageur.reservations.countdownDays': '{jours} d {duree}',
+    'voyageur.reservations.deadlinePassed': 'The departure time has passed. You can no longer cancel this reservation.',
+    'voyageur.reservations.refundedAmount': 'Refunded amount',
+    'voyageur.reservations.refundSuccess':
+      'Your reservation was canceled successfully. Your payment of {montant} FCFA was refunded as part of the simulation.',
     'voyageur.reservations.reservationCancelError': 'Unable to cancel reservation.',
     'studio.adminEyebrow': 'Administration workspace',
     'studio.adminTitle': 'Network dashboard',

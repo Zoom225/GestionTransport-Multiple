@@ -8,21 +8,19 @@ Cette étape adapte les noms du code et des API ; les concepts transport complet
 
 ## Backend et données
 
-Configurer `TRANSPORT_DB_VOLUME` dans `.env` selon le
-[guide Docker du README](../README.md#1-postgresql-et-docker), puis exécuter
-`docker compose up -d` et `docker compose ps`.
-PostgreSQL 15 est exposé sur le port 5440. Définir DB_URL, DB_USER, DB_PASSWORD
-et JWT_SECRET avant `mvn spring-boot:run`. Utiliser une clé JWT aléatoire d'au
-moins 32 octets. Conserver DEMO_DATA_ENABLED=false sur une base métier.
-Les identifiants de développement sont transport/transport ; pour un volume
-existant, suivre la [procédure de migration](identifiants-postgresql.md).
+Depuis la racine du projet, exécuter `docker compose up -d`, `docker compose ps`
+puis `.\mvnw.cmd spring-boot:run`. Spring Boot charge le fichier local `.env`.
+La connexion utilise `jdbc:postgresql://localhost:5454/tranport_multiples`
+avec l’utilisateur `transport`. Renseigner `DB_PASSWORD` et une clé
+`JWT_SECRET` aléatoire d’au moins 32 octets avant encodage en Base64.
+Conserver `DEMO_DATA_ENABLED=false` sur une base métier.
+[Configuration PostgreSQL et Hibernate](configuration-postgresql-hibernate.md)
 
-ddl-auto=update reste inchangé et peut modifier le schéma : utiliser une base
-isolée ou sauvegardée. Les tables, colonnes et valeurs SQL historiques sont
+Le démarrage normal et la production utilisent `ddl-auto=validate`. Le
+profil `dev-schema` réserve `ddl-auto=update` à une base de développement
+isolée. Les tables, colonnes et valeurs SQL historiques sont
 explicitement conservées dans les mappings de compatibilité. La valeur Java/JSON
 AGENCE correspond encore à la valeur SQL historique SITE, via des convertisseurs.
-La base et le compte sont désormais transportService et transport ; leur
-renommage suit la procédure documentée. Ne pas supprimer ou renommer le volume.
 
 Maven empaquette le backend sous `target/gestiontransport-multiple-0.0.1-SNAPSHOT.jar`.
 Le renommage du schéma préserve les données préexistantes. La qualification métier

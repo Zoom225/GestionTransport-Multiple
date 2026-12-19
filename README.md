@@ -18,39 +18,93 @@ Paiements et remboursements simulés ; aucun service commercial réel n’est an
 Java 21 · Spring Boot 3.5.16 · Angular 21 · PostgreSQL 15.
 Architecture Controller → Service → Repository → PostgreSQL, DTO et mappers conservés.
 
+## Table des matières
+
+- [État de la localisation](#état-de-la-localisation)
+- [Configuration et connexion PostgreSQL](#configuration-et-connexion-postgresql)
+  - [Démarrage PostgreSQL](#démarrage-postgresql)
+  - [Démarrage du backend](#démarrage-du-backend)
+  - [Démarrage du frontend](#démarrage-du-frontend)
+  - [Connexion IntelliJ Database](#connexion-intellij-database)
+  - [Vérification PostgreSQL](#vérification-postgresql)
+  - [Comptes de démonstration](#comptes-de-démonstration)
+  - [Repères pour la soutenance](#repères-pour-la-soutenance)
+- [Démonstration et sauvegardes](#démonstration-et-sauvegardes)
+- [Compilation et tests](#compilation-et-tests)
+- [Image Docker](#image-docker)
+- [Localisation et règles métier](#localisation-et-règles-métier)
+- [Sécurité et documentation](#sécurité-et-documentation)
+
 ## État de la localisation
 
 Issue [#116](https://github.com/Zoom225/GestionTransport-Multiple/issues/116),
 PR [#117](https://github.com/Zoom225/GestionTransport-Multiple/pull/117).
 Le [journal](docs/refactoring-cote-ivoire.md) distingue les preuves et limites.
-La release stable `v1.0.0-tfe` décrit l’ancienne version et reste intacte.
+La release `v1.1.0-ci-tfe` constitue la référence stable de la version ivoirienne.
 
-## Démarrage quotidien
+## Configuration et connexion PostgreSQL
 
-Prérequis Windows : Docker Desktop en mode Linux, Java 21 (JAVA_HOME) et Node.js 24.
-Maven est fourni par le Wrapper. Dans IntelliJ, ouvrir le projet depuis pom.xml
-et utiliser le SDK 21.
+Ces références correspondent à l’instance locale de soutenance.
 
-Depuis la racine, copier .env.example en .env si le fichier n’existe pas.
-Renseigner DB_PASSWORD avec le mot de passe PostgreSQL du poste et JWT_SECRET
-avec une clé Base64 encodant au moins 32 octets aléatoires. En conserver une copie
-dans le gestionnaire de mots de passe. Compose lit .env et Spring Boot l’importe
-explicitement au format Properties. Utiliser des lignes CLE=valeur sans guillemets.
-Les variables de processus et DB_URL permettent de choisir une autre connexion.
+| Paramètre | Valeur |
+| --- | --- |
+| SGBD | PostgreSQL |
+| Version | 15.20 |
+| Host | `localhost` |
+| Adresse IP | `127.0.0.1` |
+| Port externe | `5454` |
+| Port interne Docker | `5432` |
+| Database | `tranport_multiples` |
+| Username | `transport` |
+| Password | Variable `DB_PASSWORD` dans le fichier local `.env` |
+| Authentication | User & Password |
+| Driver | `org.postgresql.Driver` |
+| URL JDBC | `jdbc:postgresql://localhost:5454/tranport_multiples` |
+| Schéma | `public` |
+| ORM | Hibernate |
+| Persistance | Spring Data JPA |
+| Hibernate `ddl-auto` | `validate` |
+| Nombre de tables | 9 |
+| Nombre de clés étrangères | 13 |
+| Nombre de séquences | 9 |
+| Nombre de voyageurs | 4 |
+| Nombre d’administrateurs | 2 |
+| Nombre d’agences | 5 |
+
+Sous Windows, utiliser Docker Desktop en mode Linux, Java 21 avec `JAVA_HOME`
+et Node.js 24. Depuis la racine, copier `.env.example` en `.env` si le fichier
+n’existe pas. Renseigner `DB_PASSWORD` et définir `JWT_SECRET` avec une clé Base64
+encodant au moins 32 octets aléatoires. Compose et Spring Boot lisent le fichier
+local avec des lignes `CLE=valeur` sans guillemets. Une variable d’environnement
+`DB_URL` a priorité sur la valeur locale.
+
+### Démarrage PostgreSQL
+
+Depuis la racine du projet, démarrer PostgreSQL et vérifier que le service est `healthy`.
 
 ```powershell
 docker compose up -d
 docker compose ps
+```
+
+Sur un volume neuf, suivre la première préparation de la base décrite dans le
+[guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
+
+### Démarrage du backend
+
+Depuis la racine, utiliser le Maven Wrapper fourni avec le projet.
+
+```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-PostgreSQL écoute sur 127.0.0.1:5545, avec l’utilisateur transport_demo et
-la base gestiontransport_ci. Une installation neuve doit préparer cette base
-une fois selon le [guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
-IntelliJ peut lancer GestionTransportApplication.java depuis la flèche verte.
-Le répertoire de travail est la racine, pour que Spring Boot trouve .env.
+Dans IntelliJ, ouvrir `pom.xml` avec le SDK 21 et lancer
+`GestionTransportApplication.java` depuis la flèche verte. Garder la racine du projet
+comme répertoire de travail pour charger `.env`.
 
-Dans un deuxième terminal :
+### Démarrage du frontend
+
+Ouvrir un autre terminal depuis la racine du projet.
 
 ```powershell
 cd frontend
@@ -58,25 +112,98 @@ npm ci
 npm start
 ```
 
-Exécuter npm ci à la première installation ou lorsque le verrou change.
-L’application est accessible sur [localhost:4200](http://localhost:4200) et Swagger
-sur [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html).
-
-Les voyageurs de démonstration sont G1001, S10001, L10001 et F10002.
-Les administrateurs sont admin@transport.com et admin.lyon@transport.com.
-Utiliser les mots de passe privés fournis lors de l’initialisation, distincts des
-identifiants PostgreSQL. Les paiements et remboursements sont simulés.
+Exécuter `npm ci` uniquement lors de la première installation ou quand
+`frontend/package-lock.json` change. Utiliser ensuite `npm start` pour les
+démarrages habituels.
 
 Arrêter Angular et Maven avec Ctrl+C dans leurs terminaux, ou arrêter le backend
 dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter PostgreSQL.
+
+| Service | Adresse ou paramètre |
+| --- | --- |
+| Accueil | [localhost:4200](http://localhost:4200) |
+| Connexion voyageur | [localhost:4200/voyageur](http://localhost:4200/voyageur) |
+| Connexion administrateur | [localhost:4200/admin/login](http://localhost:4200/admin/login) |
+| API Spring Boot | `http://localhost:8080/api` |
+| Documentation Swagger | [Swagger UI](http://localhost:8080/swagger-ui/index.html) |
+| Santé du backend | [Actuator Health](http://localhost:8080/actuator/health) |
+
+### Connexion IntelliJ Database
+
+Dans la fenêtre **Database**, créer une source via **New → Data Source → PostgreSQL**.
+Dans l’onglet **General**, sélectionner **User & Password**, renseigner les champs du
+tableau et copier la valeur locale de `DB_PASSWORD` dans **Password**. Cliquer sur
+**Test Connection**, puis sur **Apply**. Sélectionner le schéma `public` dans l’onglet
+**Schemas**.
+
+### Vérification PostgreSQL
+
+Exécuter ces requêtes dans la console SQL de la source IntelliJ.
+
+```sql
+SELECT current_database(), current_user;
+
+SELECT COUNT(*) FROM voyageurs;
+
+SELECT id, matricule FROM voyageurs ORDER BY id;
+```
+
+La première requête doit renvoyer `tranport_multiples` et `transport`. Les autres
+doivent confirmer les quatre matricules du tableau ci-dessous.
+
+### Comptes de démonstration
+
+Saisir le matricule dans le formulaire Voyageur et l’adresse email dans le
+formulaire Administration. Les profils et les périmètres sont attribués au compte.
+
+| Matricule | Catégorie | Présentation devant le jury |
+| --- | --- | --- |
+| `G1001` | GLOBAL | Parcours principal, agences, trajets publics et privés, invitations, réservation jusqu’à J+21, paiement, confirmation, annulation et remboursement |
+| `S10001` | AGENCE | Agence Mobilité Abidjan, réservation jusqu’à J+14, actions autorisées dans son agence et refus hors périmètre |
+| `L10001` | LIBRE | Voyageur sans agence, recherche, réservation jusqu’à J+5, paiement et historique |
+| `F10002` | LIBRE suspendu | Sanction de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
+
+| Matricule | Identifiant de connexion | Catégorie | Périmètre |
+| --- | --- | --- | --- |
+| `AD1001` | `admin@transport.com` | GLOBAL | Ressources du réseau |
+| `AD1002` | `admin.lyon@transport.com` | AGENCE | Agence Mobilité Abidjan |
+
+Renseigner `DEMO_ADMIN_PASSWORD` et `DEMO_VOYAGEUR_PASSWORD` dans le fichier
+local `.env`. Les deux mots de passe configurés servent directement à la
+connexion des comptes de la nouvelle copie. Si un jeu est déjà sélectionné,
+arrêter le lanceur puis exécuter `.\demo.ps1 Reset` pour préparer et sélectionner
+une copie avec ces identifiants. `Prepare` réutilise la copie active si elle existe.
+
+Le lanceur vérifie les six empreintes BCrypt sur la nouvelle copie locale avant
+de l’activer et conserve ses identifiants chiffrés par base dans
+`.local-validation/ci-demo/`. Les anciennes copies gardent leurs identifiants.
+Conserver le manifeste et son fichier d’identifiants chiffré, lorsqu’il existe,
+avec la sauvegarde. Ce fichier est lié au compte Windows qui l’a créé.
+
+### Repères pour la soutenance
+
+Le jeu de soutenance comprend douze trajets datés relativement au jour de
+préparation. Le [guide de défense en 18 minutes](docs/demo/guide-defense-4-voyageurs.md)
+précise l’ordre des manipulations et les références du code.
+
+Le [guide du remboursement simulé](docs/demo/guide-remboursement-tfe.md) décrit
+le parcours G1001, les statuts et les vérifications dans Swagger et PostgreSQL.
+
+Le tarif est de **2 500 FCFA par passager**. Le paiement simulé confirme la
+réservation et l’annulation avant départ permet le remboursement selon les
+contrôles métier. Une réservation en attente doit être payée dans les
+**30 minutes**. La suspension de **168 heures** reste active jusqu’à son
+échéance, même si la sanction est réglée. La reprise de participation exige
+également le règlement de la dette.
 
 ## Démonstration et sauvegardes
 
 demo.ps1 reste disponible pour préparer ou restaurer une copie isolée
 transport_demo_ci_<suffixe>, sauvegarder avec pg_dump, et exécuter les parcours guidés.
 Prepare et Reset installent le schéma PostgreSQL, puis le profil demo-fixture
-initialise les scénarios via JPA et BCrypt. Les identifiants générés restent dans
-.local-validation/ci-demo. Pour la démo guidée, les ports HTTP doivent être libres.
+initialise quatre voyageurs et deux administrateurs via JPA et BCrypt dans la
+nouvelle copie. Pour la démo guidée, les ports HTTP doivent être libres sur
+`127.0.0.1`.
 
 ```powershell
 .\demo.ps1 Prepare
@@ -84,6 +211,9 @@ initialise les scénarios via JPA et BCrypt. Les identifiants générés restent
 .\demo.ps1 Test -Parcours
 .\demo.ps1 Status
 ```
+
+Le lanceur affiche l’adresse locale `http://127.0.0.1:4200` pour Angular et
+`http://127.0.0.1:8080/swagger-ui/index.html` pour Swagger.
 
 Le Compose belge est [archivé](docs/archives/compose.historique-belgique.yml) pour la
 restauration de cet environnement avec son volume externe et ses propres identifiants.
