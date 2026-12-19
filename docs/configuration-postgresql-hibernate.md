@@ -1,11 +1,10 @@
 # PostgreSQL et Hibernate
 
-L’URL locale est `jdbc:postgresql://localhost:5454/tranport_multiples`,
+L’URL locale est `jdbc:postgresql://localhost:5454/transport_multiples`,
 avec l’utilisateur `transport` et PostgreSQL 15. Compose publie le port
 interne 5432 sur la boucle locale. Il conserve le volume
 `gestiontransport-ci_postgres-demo`, dont les bases historiques
-`gestiontransport_ci` et `gestiontransport_ci_tfe`. Le lanceur `demo.ps1`
-sélectionne ses propres copies isolées.
+`gestiontransport_ci` et `gestiontransport_ci_tfe`. Voir le [guide de migration](../README.md#installation-et-migration).
 
 application.properties définit l’URL, le pilote, le dialecte, la configuration
 JWT, le port HTTP 8080 et le fuseau Africa/Abidjan. DB_URL remplace l’URL locale
@@ -15,16 +14,9 @@ Les secrets DB_PASSWORD et JWT_SECRET restent privés. Le profil production
 exige une URL, un utilisateur et une origine CORS. Les tests H2 utilisent leurs
 propres propriétés. Le backend courant et la production utilisent Hibernate validate.
 
-## Première préparation d’une base de démonstration
+## Première initialisation
 
-Sur un volume neuf, Compose crée la base et le rôle. Attendre l’état healthy
-puis installer le schéma une fois depuis la racine du dépôt. Sur un volume déjà
-initialisé, la copie restaurée conserve son schéma et ses données.
-
-```powershell
-Get-Content -Raw -Encoding UTF8 scripts/schema-cote-ivoire.sql |
-  docker compose exec -T postgres psql -X -U transport -d tranport_multiples -v ON_ERROR_STOP=1 -1 -f -
-```
+Après installation du schéma, uniquement si les tables sont vides et que les six comptes académiques sont souhaités, exécuter la commande suivante une fois, depuis la racine avec IntelliJ arrêté. Elle utilise la base unique. Aucun lancement quotidien supplémentaire n’est nécessaire.
 
 Renseigner DEMO_ADMIN_PASSWORD et DEMO_VOYAGEUR_PASSWORD dans l’environnement
 du terminal, via le gestionnaire de mots de passe. Fournir au moins 12 caractères
@@ -44,14 +36,12 @@ des démarrages habituels et exclu en production.
 ## IntelliJ
 
 Ouvrir pom.xml comme projet Maven et sélectionner le JDK 21. Si IntelliJ
-n’actualise pas le classpath, utiliser Reload All Maven Projects. Ouvrir
-GestionTransportApplication.java puis lancer sa méthode main avec la flèche verte.
-Le répertoire de travail de cette configuration est la racine du dépôt.
-Pour la source Database `tranport_multiples`, choisir **User & Password**,
+n’actualise pas le classpath, utiliser Reload All Maven Projects. Sélectionner **TransportMultiple** et cliquer sur Run.
+Pour la source Database `transport_multiples`, choisir **User & Password**,
 utiliser l’URL ci-dessus et enregistrer le mot de passe de `DB_PASSWORD`
 dans le stockage sécurisé IntelliJ.
-Le lanceur Maven partagé TransportMultiple et le lancement d’un JAR compilé
-restent disponibles.
+
+Conserver Hibernate en mode `validate`. Les profils de tests et de validation de schéma restent isolés de la base de travail.
 
 ## Création des tables depuis les entités
 
@@ -108,24 +98,3 @@ Le total des CHECK diffère aussi parce que Hibernate génère des contrôles
 d’énumérations sur les communes secondaires et le mode de déplacement.
 L’unicité de la restriction par trajet est créée par JPA sous un nom différent
 de l’index SQL `uq_restrictions_trajet_origine`.
-
-Pour préparer le schéma métier complet sur une **base ivoirienne neuve**,
-utiliser `scripts/schema-cote-ivoire.sql` avec le lanceur existant.
-Les scripts de migration, notamment `issue-120-points-rendez-vous.sql`,
-servent aux copies compatibles et possèdent leurs propres gardes.
-La base expérimentale `gestiontransport_ci_dev` sert à montrer la génération
-JPA. Les parcours de réservation et paiement sont validés sur le schéma SQL
-complet de la démonstration.
-
-## Commandes existantes
-
-```powershell
-.\compile-all.ps1
-.\demo.ps1 Status
-.\demo.ps1 Start
-.\demo.ps1 Test -Parcours
-```
-
-Le lanceur fournit toujours une URL dynamique, ce qui prend priorité sur les
-valeurs locales. Docker et GitHub Actions continuent de fournir leurs variables
-de connexion pour leurs environnements dédiés.

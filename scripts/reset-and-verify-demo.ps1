@@ -1,4 +1,4 @@
-# Vérification de l'environnement belge historique. Pour la démo ivoirienne, utiliser demo.ps1 Test.
+# Vérification de l'environnement belge historique. Pour le projet ivoirien, voir README.md.
 [CmdletBinding()]
 param(
     [switch]$UseIntelliJDatabaseConfig,

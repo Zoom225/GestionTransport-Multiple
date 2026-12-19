@@ -10,7 +10,7 @@ Cette étape adapte les noms du code et des API ; les concepts transport complet
 
 Depuis la racine du projet, exécuter `docker compose up -d`, `docker compose ps`
 puis `.\mvnw.cmd spring-boot:run`. Spring Boot charge le fichier local `.env`.
-La connexion utilise `jdbc:postgresql://localhost:5454/tranport_multiples`
+La connexion utilise `jdbc:postgresql://localhost:5454/transport_multiples`
 avec l’utilisateur `transport`. Renseigner `DB_PASSWORD` et une clé
 `JWT_SECRET` aléatoire d’au moins 32 octets avant encodage en Base64.
 Conserver `DEMO_DATA_ENABLED=false` sur une base métier.

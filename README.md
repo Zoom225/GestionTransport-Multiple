@@ -22,14 +22,8 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 - [État de la localisation](#état-de-la-localisation)
 - [Configuration et connexion PostgreSQL](#configuration-et-connexion-postgresql)
-  - [Démarrage PostgreSQL](#démarrage-postgresql)
-  - [Démarrage du backend](#démarrage-du-backend)
-  - [Démarrage du frontend](#démarrage-du-frontend)
-  - [Connexion IntelliJ Database](#connexion-intellij-database)
-  - [Vérification PostgreSQL](#vérification-postgresql)
+  - [Installation et migration](#installation-et-migration)
   - [Comptes de démonstration](#comptes-de-démonstration)
-  - [Repères pour la soutenance](#repères-pour-la-soutenance)
-- [Démonstration et sauvegardes](#démonstration-et-sauvegardes)
 - [Compilation et tests](#compilation-et-tests)
 - [Image Docker](#image-docker)
 - [Localisation et règles métier](#localisation-et-règles-métier)
@@ -54,12 +48,12 @@ Ces références correspondent à l’instance locale de soutenance.
 | Adresse IP | `127.0.0.1` |
 | Port externe | `5454` |
 | Port interne Docker | `5432` |
-| Database | `tranport_multiples` |
+| Database | `transport_multiples` |
 | Username | `transport` |
 | Password | Variable `DB_PASSWORD` dans le fichier local `.env` |
 | Authentication | User & Password |
 | Driver | `org.postgresql.Driver` |
-| URL JDBC | `jdbc:postgresql://localhost:5454/tranport_multiples` |
+| URL JDBC | `jdbc:postgresql://localhost:5454/transport_multiples` |
 | Schéma | `public` |
 | ORM | Hibernate |
 | Persistance | Spring Data JPA |
@@ -67,10 +61,6 @@ Ces références correspondent à l’instance locale de soutenance.
 | Nombre de tables | 9 |
 | Nombre de clés étrangères | 13 |
 | Nombre de séquences | 9 |
-| Nombre de voyageurs | 4 |
-| Nombre d’administrateurs | 2 |
-| Nombre d’agences | 5 |
-
 Sous Windows, utiliser Docker Desktop en mode Linux, Java 21 avec `JAVA_HOME`
 et Node.js 24. Depuis la racine, copier `.env.example` en `.env` si le fichier
 n’existe pas. Renseigner `DB_PASSWORD` et définir `JWT_SECRET` avec une clé Base64
@@ -78,78 +68,29 @@ encodant au moins 32 octets aléatoires. Compose et Spring Boot lisent le fichie
 local avec des lignes `CLE=valeur` sans guillemets. Une variable d’environnement
 `DB_URL` a priorité sur la valeur locale.
 
-### Démarrage PostgreSQL
+### Installation et migration
 
-Depuis la racine du projet, démarrer PostgreSQL et vérifier que le service est `healthy`.
-
-```powershell
-docker compose up -d
-docker compose ps
-```
-
-Sur un volume neuf, suivre la première préparation de la base décrite dans le
-[guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
-
-### Démarrage du backend
-
-Depuis la racine, utiliser le Maven Wrapper fourni avec le projet.
+1. Arrêter les anciens serveurs et déconnecter les consoles SQL IntelliJ. Garder le volume Docker existant, y compris si son nom contient `postgres-demo`.
+2. Dans `.env`, conserver les secrets existants. Mettre `DB_NAME=transport_multiples` et `DB_URL=jdbc:postgresql://localhost:5454/transport_multiples`. Retirer les anciennes surcharges de connexion dans IntelliJ et le terminal.
+3. Depuis la racine, avec Docker Desktop actif, préparer le poste une fois.
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+docker compose up -d --wait postgres
+npm --prefix frontend ci
+node scripts/base-unique.mjs
 ```
 
-Dans IntelliJ, ouvrir `pom.xml` avec le SDK 21 et lancer
-`GestionTransportApplication.java` depuis la flèche verte. Garder la racine du projet
-comme répertoire de travail pour charger `.env`.
-
-### Démarrage du frontend
-
-Ouvrir un autre terminal depuis la racine du projet.
+La dernière commande affiche uniquement un inventaire. Sur un volume neuf, Compose installe les neuf tables. Sur un ancien volume, relire les noms et compteurs puis exécuter hors utilisation de la base
 
 ```powershell
-cd frontend
-npm ci
-npm start
+node scripts/base-unique.mjs --appliquer
 ```
 
-Exécuter `npm ci` uniquement lors de la première installation ou quand
-`frontend/package-lock.json` change. Utiliser ensuite `npm start` pour les
-démarrages habituels.
+Le script sauvegarde les bases concernées dans `.local-validation/sauvegardes/` (SQL privé à protéger et conserver hors du dépôt). Il renomme `tranport_multiples` ou l'unique copie `transport_demo_ci_…` si la cible manque. Il supprime uniquement les copies de démonstration dont les exports PostgreSQL correspondent à celui de la base retenue. En cas de divergence ou de coexistence des deux orthographes, il s’arrête. Conserver les sauvegardes et rapprocher les données avant toute suppression. Ne jamais utiliser `docker compose down -v`.
 
-Arrêter Angular et Maven avec Ctrl+C dans leurs terminaux, ou arrêter le backend
-dans IntelliJ, puis exécuter docker compose stop depuis la racine pour arrêter PostgreSQL.
+### Lancement IntelliJ
 
-| Service | Adresse ou paramètre |
-| --- | --- |
-| Accueil | [localhost:4200](http://localhost:4200) |
-| Connexion voyageur | [localhost:4200/voyageur](http://localhost:4200/voyageur) |
-| Connexion administrateur | [localhost:4200/admin/login](http://localhost:4200/admin/login) |
-| API Spring Boot | `http://localhost:8080/api` |
-| Documentation Swagger | [Swagger UI](http://localhost:8080/swagger-ui/index.html) |
-| Santé du backend | [Actuator Health](http://localhost:8080/actuator/health) |
-
-### Connexion IntelliJ Database
-
-Dans la fenêtre **Database**, créer une source via **New → Data Source → PostgreSQL**.
-Dans l’onglet **General**, sélectionner **User & Password**, renseigner les champs du
-tableau et copier la valeur locale de `DB_PASSWORD` dans **Password**. Cliquer sur
-**Test Connection**, puis sur **Apply**. Sélectionner le schéma `public` dans l’onglet
-**Schemas**.
-
-### Vérification PostgreSQL
-
-Exécuter ces requêtes dans la console SQL de la source IntelliJ.
-
-```sql
-SELECT current_database(), current_user;
-
-SELECT COUNT(*) FROM voyageurs;
-
-SELECT id, matricule FROM voyageurs ORDER BY id;
-```
-
-La première requête doit renvoyer `tranport_multiples` et `transport`. Les autres
-doivent confirmer les quatre matricules du tableau ci-dessous.
+Ouvrir le projet Maven avec JDK 21, Node.js 24 et le support npm activé. PostgreSQL doit être disponible. Sélectionner **TransportMultiple** puis **Run** pour démarrer Spring Boot et Angular ensemble. Attendre [UP](http://localhost:8080/actuator/health) puis ouvrir [Voyageur](http://localhost:4200/voyageur) ou [Administration](http://localhost:4200/admin/login). Les comptes et réservations persistent entre les lancements.
 
 ### Comptes de démonstration
 
@@ -168,17 +109,7 @@ formulaire Administration. Les profils et les périmètres sont attribués au co
 | `AD1001` | `admin@transport.com` | GLOBAL | Ressources du réseau |
 | `AD1002` | `admin.lyon@transport.com` | AGENCE | Agence Mobilité Abidjan |
 
-Renseigner `DEMO_ADMIN_PASSWORD` et `DEMO_VOYAGEUR_PASSWORD` dans le fichier
-local `.env`. Les deux mots de passe configurés servent directement à la
-connexion des comptes de la nouvelle copie. Si un jeu est déjà sélectionné,
-arrêter le lanceur puis exécuter `.\demo.ps1 Reset` pour préparer et sélectionner
-une copie avec ces identifiants. `Prepare` réutilise la copie active si elle existe.
-
-Le lanceur vérifie les six empreintes BCrypt sur la nouvelle copie locale avant
-de l’activer et conserve ses identifiants chiffrés par base dans
-`.local-validation/ci-demo/`. Les anciennes copies gardent leurs identifiants.
-Conserver le manifeste et son fichier d’identifiants chiffré, lorsqu’il existe,
-avec la sauvegarde. Ce fichier est lié au compte Windows qui l’a créé.
+Ces six identifiants concernent le jeu académique. Une migration conserve les mots de passe existants. Pour une base **vide uniquement**, suivre la [première initialisation](docs/configuration-postgresql-hibernate.md#première-initialisation). Aucun compte n’est recréé au démarrage.
 
 ### Repères pour la soutenance
 
@@ -196,58 +127,13 @@ contrôles métier. Une réservation en attente doit être payée dans les
 échéance, même si la sanction est réglée. La reprise de participation exige
 également le règlement de la dette.
 
-## Démonstration et sauvegardes
-
-demo.ps1 reste disponible pour préparer ou restaurer une copie isolée
-transport_demo_ci_<suffixe>, sauvegarder avec pg_dump, et exécuter les parcours guidés.
-Prepare et Reset installent le schéma PostgreSQL, puis le profil demo-fixture
-initialise quatre voyageurs et deux administrateurs via JPA et BCrypt dans la
-nouvelle copie. Pour la démo guidée, les ports HTTP doivent être libres sur
-`127.0.0.1`.
-
-```powershell
-.\demo.ps1 Prepare
-.\demo.ps1 Start
-.\demo.ps1 Test -Parcours
-.\demo.ps1 Status
-```
-
-Le lanceur affiche l’adresse locale `http://127.0.0.1:4200` pour Angular et
-`http://127.0.0.1:8080/swagger-ui/index.html` pour Swagger.
-
-Le Compose belge est [archivé](docs/archives/compose.historique-belgique.yml) pour la
-restauration de cet environnement avec son volume externe et ses propres identifiants.
-Les migrations historiques restent dans scripts/migrations.
-
 ## Compilation et tests
 
 La [configuration PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md)
 décrit le lancement direct IntelliJ, les variables de connexion et le profil
 `dev-schema` pour expérimenter la génération JPA sur une base isolée.
 
-Compilation générale séquentielle (adaptée au poste de 8 Go de RAM) :
-
-```powershell
-.\compile-all.ps1
-.\compile-all.ps1 -Start -TestParcours
-.\compile-all.ps1 -Resume -Start
-```
-
-Le script vérifie les prérequis, construit ou réutilise l’image correspondant aux
-sources, exécute la validation backend PostgreSQL isolée, puis les tests et la
-compilation Angular. Les dépendances npm compatibles avec le verrou sont réutilisées.
-`-Start` réutilise ensuite le lanceur ; `-TestParcours` implique `-Start` et consomme
-le scénario fictif de réservation/paiement. Un échec conserve un code de sortie non nul
-et bloque les étapes dépendantes, sans empêcher les compilations indépendantes.
-`-Resume` reprend les compilations déjà validées uniquement si les sources,
-versions, paramètres et artefacts correspondent à la preuve locale conservée.
-Le bilan identifie explicitement les validations réutilisées ; démarrage et parcours
-sont toujours exécutés à nouveau. Une modification invalide la reprise.
-
-Sans Docker : `.\compile-all.ps1 -SkipDocker` compile et teste Java/Angular seulement ;
-les tests PostgreSQL opt-in ne sont alors pas validés. Cette option ne se combine pas
-avec `-Start` ou `-TestParcours`. Les journaux filtrés et le bilan JSON restent dans
-`.local-validation/compile-all/`, ignoré par Git. Aucun volume ni aucune base n’est supprimé.
+La commande `.\compile-all.ps1` compile et teste sans démarrer l'application. Options disponibles : `-Resume` et `-SkipDocker`. Les contrôles PostgreSQL utilisent des bases isolées.
 
 Backend à la racine, avec Java 21 :
 

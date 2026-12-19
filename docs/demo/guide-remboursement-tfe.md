@@ -22,20 +22,7 @@ conservent leurs droits de consultation selon leur rôle et leur agence.
 
 ## Démonstration avec G1001
 
-Vérifier que les ports locaux `4200` et `8080` sont libres avant le lancement.
-Exécuter depuis la racine du dépôt.
-
-```powershell
-.\demo.ps1 Prepare
-.\demo.ps1 Start
-.\demo.ps1 Status
-```
-
-`Status` indique la base isolée active. Si le jeu a déjà servi, arrêter la
-démonstration et exécuter `.\demo.ps1 Reset` pour en préparer un nouveau.
-Utiliser l’identifiant fictif `G1001` et le mot de passe local du lanceur.
-Le lanceur fixe le fuseau JVM à `Africa/Abidjan` pendant la préparation et le
-démarrage pour conserver le délai de paiement sur un poste configuré en Europe.
+Lancer TransportMultiple dans IntelliJ et se connecter avec le compte existant. Adapter le trajet à la disponibilité actuelle.
 
 1. Dans **Trajets publics**, rechercher **Yamoussoukro → Bouaké** à **J+18**.
    Relever les places disponibles et cliquer sur **Réserver**.
@@ -47,11 +34,7 @@ démarrage pour conserver le délai de paiement sur un poste configuré en Europ
    Revenir aux trajets publics et vérifier la place libérée.
 5. Ouvrir [Swagger](http://127.0.0.1:8080/swagger-ui/index.html) pour consulter
    les opérations REST. Utiliser une console SQL en lecture seule sur la base
-   indiquée par `Status` pour vérifier la réservation.
-
-`.\demo.ps1 Test -Parcours` modifie le jeu fictif. Après une répétition,
-exécuter `.\demo.ps1 Stop` puis `.\demo.ps1 Reset` et `.\demo.ps1 Prepare`
-pour rendre un jeu frais disponible au jury.
+   `transport_multiples` pour vérifier la réservation.
 
 ## Points d’entrée
 

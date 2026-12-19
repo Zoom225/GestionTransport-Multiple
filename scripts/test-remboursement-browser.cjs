@@ -68,7 +68,7 @@ async function main() {
     FROM trajets WHERE ville_depart='YAMOUSSOUKRO' AND ville_arrivee='BOUAKE'
     AND date_debut::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Africa/Abidjan')::date + 18`);
   assert.equal(read(`SELECT to_json(count(*)) FROM pg_stat_activity WHERE datname=current_database()
-    AND application_name='PostgreSQL JDBC Driver'`) > 0, true, 'Démarrer la base de présentation avec demo.ps1.');
+    AND application_name='PostgreSQL JDBC Driver'`) > 0, true, 'Test réservé à une copie isolée de validation.');
 
   const browser = await chromium.launch({ headless: true, ...(process.env.EDGE_PATH
     ? { executablePath: process.env.EDGE_PATH } : {}) });
