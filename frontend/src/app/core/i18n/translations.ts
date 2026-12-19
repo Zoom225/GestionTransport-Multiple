@@ -526,6 +526,11 @@ export type TranslationKey =
   | 'voyageur.reservations.paymentError'
   | 'voyageur.reservations.reservationCanceled'
   | 'voyageur.reservations.confirmCancellation'
+  | 'voyageur.reservations.cancellationDeadline'
+  | 'voyageur.reservations.abidjanTime'
+  | 'voyageur.reservations.timeBeforeDeparture'
+  | 'voyageur.reservations.countdownDays'
+  | 'voyageur.reservations.deadlinePassed'
   | 'voyageur.reservations.refundedAmount'
   | 'voyageur.reservations.refundSuccess'
   | 'voyageur.reservations.reservationCancelError'
@@ -1111,6 +1116,11 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'voyageur.reservations.paymentError': 'Paiement impossible.',
     'voyageur.reservations.reservationCanceled': 'Votre réservation a été annulée avec succès.',
     'voyageur.reservations.confirmCancellation': 'Confirmer l’annulation de cette réservation ?',
+    'voyageur.reservations.cancellationDeadline': 'Limite d’annulation',
+    'voyageur.reservations.abidjanTime': '(heure d’Abidjan)',
+    'voyageur.reservations.timeBeforeDeparture': 'Temps avant le départ',
+    'voyageur.reservations.countdownDays': '{jours} j {duree}',
+    'voyageur.reservations.deadlinePassed': 'Le départ est atteint. Vous ne pouvez plus annuler cette réservation.',
     'voyageur.reservations.refundedAmount': 'Montant remboursé',
     'voyageur.reservations.refundSuccess':
       'Votre réservation a été annulée avec succès. Votre paiement de {montant} FCFA a été remboursé dans le cadre de la simulation.',
@@ -1681,6 +1691,11 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'voyageur.reservations.paymentError': 'Unable to process payment.',
     'voyageur.reservations.reservationCanceled': 'Your reservation was canceled successfully.',
     'voyageur.reservations.confirmCancellation': 'Confirm the cancellation of this reservation?',
+    'voyageur.reservations.cancellationDeadline': 'Cancellation deadline',
+    'voyageur.reservations.abidjanTime': '(Abidjan time)',
+    'voyageur.reservations.timeBeforeDeparture': 'Time until departure',
+    'voyageur.reservations.countdownDays': '{jours} d {duree}',
+    'voyageur.reservations.deadlinePassed': 'The departure time has passed. You can no longer cancel this reservation.',
     'voyageur.reservations.refundedAmount': 'Refunded amount',
     'voyageur.reservations.refundSuccess':
       'Your reservation was canceled successfully. Your payment of {montant} FCFA was refunded as part of the simulation.',

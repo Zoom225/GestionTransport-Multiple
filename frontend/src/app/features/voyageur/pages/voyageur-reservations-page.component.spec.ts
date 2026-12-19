@@ -263,4 +263,44 @@ describe('VoyageurReservationsPage', () => {
     expect(component.pendingCancellationId()).toBeNull();
     expect(reservationsApiMock.cancel).not.toHaveBeenCalled();
   });
+
+  it('actualise le décompte et désactive la confirmation au départ sans nouvelle requête', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.setSystemTime(new Date('2099-05-20T08:59:58Z'));
+    const pending: ReservationResponse = {
+      ...paidReservation, statut: 'EN_ATTENTE',
+      paiement: { ...paidReservation.paiement!, statut: 'EN_ATTENTE', datePaiement: null }
+    };
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([pending]));
+    const fixture = TestBed.createComponent(VoyageurReservationsPage);
+    try {
+      fixture.detectChanges();
+      const card = Array.from(fixture.nativeElement.querySelectorAll('mat-card') as NodeListOf<HTMLElement>)
+        .find((element) => element.querySelector('mat-card-title')?.textContent?.includes('#21'))!;
+      const bouton = (libelle: string) => Array.from(card.querySelectorAll('button'))
+        .find((element) => element.textContent?.trim() === libelle)!;
+      expect(card.textContent).toContain('20/05/2099 09:00:00');
+      expect(card.textContent).toContain('heure d’Abidjan');
+      expect(card.textContent).toContain('00:00:02');
+
+      bouton('Annuler').click();
+      fixture.detectChanges();
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(card.textContent).toContain('00:00:01');
+      expect(bouton('Confirmer').disabled).toBe(false);
+
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      expect(card.textContent).toContain('Vous ne pouvez plus annuler cette réservation.');
+      expect(bouton('Annuler').disabled).toBe(true);
+      expect(bouton('Confirmer').disabled).toBe(true);
+      fixture.componentInstance.cancel(pending);
+      expect(reservationsApiMock.cancel).not.toHaveBeenCalled();
+      expect(reservationsApiMock.getByVoyageur).toHaveBeenCalledTimes(1);
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
+    }
+  });
 });

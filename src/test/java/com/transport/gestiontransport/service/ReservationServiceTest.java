@@ -20,8 +20,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Optional;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import static com.transport.gestiontransport.config.TransportLocalisation.ZONE;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -49,6 +55,7 @@ class ReservationServiceTest {
 
     @Mock private com.transport.gestiontransport.service.impl.AdminAuthorizationService adminAuthorizationService;
     @Mock private com.transport.gestiontransport.service.impl.VoyageurEligibilityService eligibilityService;
+    @Mock private Clock clock;
 
     @InjectMocks
     private ReservationServiceImpl reservationService;
@@ -125,6 +132,34 @@ class ReservationServiceTest {
             verify(voyageurService).addRestrictionPourEvenement(eq(passager.getId()), eq("annulation-client:90"), anyString());
         }
 
+        @ParameterizedTest(name = "sanction active={0}, départ dans {1} s")
+        @CsvSource({"false,1,false", "true,86401,false", "true,86400,true", "true,1,true", "true,0,false"})
+        void sanctionFacultativeRespecteLesBornes(boolean active, long secondes, boolean sanction) {
+            var instant = Instant.parse("2030-01-15T12:00:00Z");
+            when(clock.instant()).thenReturn(instant);
+            Reservation reservation = reservationPayee();
+            trajetPublic.setDateDebut(LocalDateTime.ofInstant(instant.plusSeconds(secondes), ZONE));
+            if (active) {
+                activer("annulationTardiveActive", true);
+                activer("seuilAnnulationHeures", 24);
+            }
+
+            if (secondes == 0) {
+                assertThatThrownBy(() -> reservationService.cancelForUser(90L, passager.getId()))
+                        .isInstanceOf(BusinessException.class).hasMessageContaining("dès le départ");
+                assertThat(reservation.getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
+            } else {
+                reservationService.cancelForUser(90L, passager.getId());
+                assertThat(reservation.getStatut()).isEqualTo(StatutReservation.ANNULEE);
+                assertThat(reservation.getPaiement().getStatut()).isEqualTo(StatutPaiement.REMBOURSE);
+            }
+            if (sanction) {
+                verify(voyageurService).addRestrictionPourEvenement(eq(passager.getId()), eq("annulation-client:90"), anyString());
+            } else {
+                verifyNoInteractions(voyageurService);
+            }
+        }
+
         @Test void chauffeurAnnulantUnClientNeSanctionnePasCeClient() {
             reservationPayee();
             trajetPublic.setDateDebut(java.time.LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(1));
@@ -161,6 +196,8 @@ class ReservationServiceTest {
 
     @BeforeEach
     void setUp() {
+        lenient().when(clock.instant()).thenAnswer(invocation -> Instant.now());
+        lenient().when(clock.getZone()).thenReturn(ZONE);
         agenceB = Agence.builder()
                 .nom("Agence Paris")
                 .build();

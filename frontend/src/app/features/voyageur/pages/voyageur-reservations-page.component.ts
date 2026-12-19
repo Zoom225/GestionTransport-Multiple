@@ -1,10 +1,10 @@
-import { ViewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, NgZone, signal, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TrajetLocalisationEditorComponent } from '../../../shared/components/trajet-localisation-editor.component';
 import { RendezVousComponent } from '../../../shared/components/rendez-vous.component';
 import { instantIvoirien } from '../../../core/i18n/transport-localisation';
 import { CommonModule } from '@angular/common';
 import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
-import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -14,7 +14,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, timer } from 'rxjs';
 import { TrajetsApiService } from '../../../core/api/trajets-api.service';
 import { PaiementsApiService } from '../../../core/api/paiements-api.service';
 import { ReservationsApiService } from '../../../core/api/reservations-api.service';
@@ -354,6 +354,22 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                   reservation.paiement?.montant ?? 0 | currency: 'XOF' : 'FCFA' : '1.0-0'
                 }}</span>
               </div>
+              @if (reservation.statut === 'EN_ATTENTE' || reservation.statut === 'CONFIRMEE') {
+                <div class="ds-data-row">
+                  <span class="ds-data-key">{{ language.t('voyageur.reservations.cancellationDeadline') }}</span>
+                  <span class="ds-data-value text-right">{{
+                    reservation.trajetDateTime | ivoireDate: 'dd/MM/yyyy HH:mm:ss'
+                  }} {{ language.t('voyageur.reservations.abidjanTime') }}</span>
+                </div>
+                @if (peutAnnulerReservation(reservation)) {
+                  <div class="ds-data-row">
+                    <span class="ds-data-key">{{ language.t('voyageur.reservations.timeBeforeDeparture') }}</span>
+                    <span class="ds-data-value tabular-nums">{{ tempsAvantDepart(reservation) }}</span>
+                  </div>
+                } @else {
+                  <p role="status" class="text-sm">{{ language.t('voyageur.reservations.deadlinePassed') }}</p>
+                }
+              }
             </mat-card-content>
             <mat-card-actions class="flex flex-wrap gap-2">
               <button
@@ -413,6 +429,7 @@ export class VoyageurReservationsPage {
   private readonly reservationsApi = inject(ReservationsApiService);
   private readonly paiementsApi = inject(PaiementsApiService);
   private readonly voyageurSession = inject(VoyageurSessionService);
+  private readonly maintenant = signal(Date.now());
   readonly language = inject(LanguageService);
 
   readonly loading = signal(false);
@@ -452,6 +469,11 @@ export class VoyageurReservationsPage {
   readonly participation = this.voyageurSession.participation;
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    inject(NgZone).runOutsideAngular(() => {
+      timer(1000 - (Date.now() % 1000), 1000).pipe(takeUntilDestroyed(destroyRef))
+        .subscribe(() => this.maintenant.set(Date.now()));
+    });
     this.loadReservations();
     this.loadOrganisedTrajets();
   }
@@ -617,11 +639,11 @@ export class VoyageurReservationsPage {
     this.errorMessage.set('');
   }
 
-  peutAnnulerTrajet(trajet: TrajetResponse | null): boolean {
+  peutAnnulerTrajet(trajet: TrajetResponse | null, maintenant = this.maintenant()): boolean {
     const id = this.voyageurId();
     return !!trajet && !!id && (trajet.organisateurId === id || trajet.chauffeurId === id)
       && trajet.statut !== 'ANNULE'
-      && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
+      && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > maintenant;
   }
 
   cancelDeleteManagedTrajet(): void {
@@ -631,7 +653,7 @@ export class VoyageurReservationsPage {
   deleteManagedTrajet(): void {
     const selectedTrajet = this.selectedManagedTrajet();
     const requesterId = this.voyageurId();
-    if (!selectedTrajet || !requesterId || this.actionId() !== null || !this.peutAnnulerTrajet(selectedTrajet)) {
+    if (!selectedTrajet || !requesterId || this.actionId() !== null || !this.peutAnnulerTrajet(selectedTrajet, Date.now())) {
       return;
     }
     // Sécurité : on ne supprime qu'un trajet PRIVÉ
@@ -765,7 +787,7 @@ export class VoyageurReservationsPage {
 
   pay(reservation: ReservationResponse): void {
     const voyageurId = this.voyageurId();
-    if (!voyageurId || this.actionId() !== null || !this.peutPayerReservation(reservation)) {
+    if (!voyageurId || this.actionId() !== null || !this.peutPayerReservation(reservation, Date.now())) {
       return;
     }
 
@@ -792,27 +814,35 @@ export class VoyageurReservationsPage {
     });
   }
 
-  peutAnnulerReservation(reservation: ReservationResponse): boolean {
+  peutAnnulerReservation(reservation: ReservationResponse, maintenant = this.maintenant()): boolean {
     return (reservation.statut === 'EN_ATTENTE' || reservation.statut === 'CONFIRMEE')
-      && instantIvoirien(reservation.trajetDateTime).getTime() > Date.now();
+      && instantIvoirien(reservation.trajetDateTime).getTime() > maintenant;
   }
 
-  peutPayerReservation(reservation: ReservationResponse): boolean {
+  tempsAvantDepart(reservation: ReservationResponse): string {
+    const secondes = Math.ceil((instantIvoirien(reservation.trajetDateTime).getTime() - this.maintenant()) / 1000);
+    const jours = Math.floor(secondes / 86400);
+    const duree = [Math.floor(secondes / 3600) % 24, Math.floor(secondes / 60) % 60, secondes % 60]
+      .map((valeur) => String(valeur).padStart(2, '0')).join(':');
+    return jours > 0 ? this.language.t('voyageur.reservations.countdownDays', { jours, duree }) : duree;
+  }
+
+  peutPayerReservation(reservation: ReservationResponse, maintenant = this.maintenant()): boolean {
     return reservation.statut === 'EN_ATTENTE'
       && reservation.paiement?.statut === 'EN_ATTENTE'
       && this.participation()?.peutRejoindreTrajet !== false
-      && this.peutAnnulerReservation(reservation);
+      && this.peutAnnulerReservation(reservation, maintenant);
   }
 
   requestCancellation(reservation: ReservationResponse): void {
-    if (this.actionId() === null && this.peutAnnulerReservation(reservation)) {
+    if (this.actionId() === null && this.peutAnnulerReservation(reservation, Date.now())) {
       this.pendingCancellationId.set(reservation.id);
     }
   }
 
   cancel(reservation: ReservationResponse): void {
     if (this.pendingCancellationId() !== reservation.id
-        || this.actionId() !== null || !this.peutAnnulerReservation(reservation)) {
+        || this.actionId() !== null || !this.peutAnnulerReservation(reservation, Date.now())) {
       return;
     }
     this.pendingCancellationId.set(null);

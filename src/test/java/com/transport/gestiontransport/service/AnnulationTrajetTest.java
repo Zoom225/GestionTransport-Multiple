@@ -15,36 +15,44 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
+import static com.transport.gestiontransport.config.TransportLocalisation.ZONE;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AnnulationTrajetTest {
+    private static final Instant INSTANT = Instant.parse("2030-01-15T12:00:00Z");
+    private static final LocalDateTime MAINTENANT = LocalDateTime.ofInstant(INSTANT, ZONE);
     @Mock TrajetRepository trajets;
     @Mock ReservationRepository reservations;
     @Mock PaiementRepository paiements;
     @Mock VoyageurService voyageurs;
     @Mock EntityManager em;
+    @Mock Clock clock;
     @InjectMocks ReservationServiceImpl service;
     Voyageur organisateur, chauffeur, client;
     Trajet trajet;
 
     @BeforeEach void preparer() {
+        lenient().when(clock.instant()).thenReturn(INSTANT);
+        lenient().when(clock.getZone()).thenReturn(ZONE);
         organisateur = Voyageur.builder().solde(new BigDecimal("10000.00")).build(); organisateur.setId(1L);
         chauffeur = Voyageur.builder().solde(new BigDecimal("0.00")).build(); chauffeur.setId(2L);
         client = Voyageur.builder().solde(new BigDecimal("0.00")).build(); client.setId(3L);
         trajet = Trajet.builder().organisateur(organisateur).chauffeur(chauffeur)
-                .dateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(2)).statut(StatutTrajet.PLANIFIE)
-                .nbPassagersActuels(0).sanctionIncompletImputeeLe(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1)).build();
+                .dateDebut(MAINTENANT.plusHours(2)).statut(StatutTrajet.PLANIFIE)
+                .nbPassagersActuels(0).sanctionIncompletImputeeLe(MAINTENANT.minusHours(1)).build();
         trajet.setId(10L);
         when(trajets.findById(10L)).thenReturn(Optional.of(trajet));
     }
     Reservation reservation(long id, StatutReservation statut, StatutPaiement statutPaiement) {
         Reservation r = Reservation.builder().trajet(trajet).voyageur(client).statut(statut)
                 .paiement(Paiement.builder().montant(new BigDecimal("2500.00")).statut(statutPaiement).build()).build();
-        r.setId(id); when(reservations.findById(id)).thenReturn(Optional.of(r));
+        r.setId(id);
         return r;
     }
 
@@ -64,7 +72,7 @@ class AnnulationTrajetTest {
     }
     @ParameterizedTest @ValueSource(longs={0,-1})
     void refuseAuDepartOuApresMemeSansReservation(long secondes) {
-        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusSeconds(secondes));
+        trajet.setDateDebut(MAINTENANT.plusSeconds(secondes));
         assertThatThrownBy(() -> service.cancelTrajet(10L, 2L)).isInstanceOf(BusinessException.class).hasMessageContaining("départ");
         verify(trajets, never()).save(any());
     }
@@ -84,6 +92,7 @@ class AnnulationTrajetTest {
     }
     @Test void clientPeutAnnulerSaReservationAvantDepart() {
         Reservation r = reservation(20L, StatutReservation.EN_ATTENTE, StatutPaiement.EN_ATTENTE);
+        when(reservations.findById(20L)).thenReturn(Optional.of(r));
         service.cancelForUser(20L, 3L);
         assertThat(r.getStatut()).isEqualTo(StatutReservation.ANNULEE);
     }

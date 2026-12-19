@@ -10,13 +10,19 @@ import com.transport.gestiontransport.service.ReservationService;
 import com.transport.gestiontransport.service.PaiementService;
 import com.transport.gestiontransport.service.TrajetService;
 import java.util.List;
+import java.time.Clock;
+import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -25,7 +31,12 @@ import java.time.LocalTime;
 import java.util.UUID;
 import java.util.concurrent.*;
 
+import static com.transport.gestiontransport.config.TransportLocalisation.ZONE;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Opt-in: only an explicitly named isolated PostgreSQL validation database is allowed. */
 @SpringBootTest
@@ -63,6 +74,13 @@ class PostgresBaselineTest {
     @Autowired PlatformTransactionManager transactionManager;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired AdministrateurRepository administrateurs;
+    @MockitoBean Clock clock;
+
+    @BeforeEach
+    void horlogeReelleParDefaut() {
+        when(clock.getZone()).thenReturn(ZONE);
+        when(clock.instant()).thenAnswer(invocation -> Instant.now());
+    }
 
     @org.junit.jupiter.api.BeforeAll
     void appliquerLesInvariantsSurLaBasePostgresIsolee() throws java.io.IOException {
@@ -434,6 +452,42 @@ class PostgresBaselineTest {
         assertThat(paiementService.getByReservationId(demande.getId()).getStatut())
                 .isEqualTo(StatutPaiement.PAYE);
         assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isEqualTo(1);
+    }
+
+    @ParameterizedTest(name = "{0} → HTTP {2}")
+    @CsvSource({
+            "24 heures avant,86400,204",
+            "1 heure avant,3600,204",
+            "1 minute avant,60,204",
+            "1 seconde avant,1,204",
+            "au départ,0,400",
+            "1 seconde après,-1,400",
+            "après la fin,-5401,400"
+    })
+    void delaiAnnulationAbidjan(String cas, long secondesAvantDepart, int statutHttp) throws Exception {
+        Trajet trajet = trajetVide();
+        Reservation demande = demande(trajet);
+        paiementService.pay(demande.getId(), demande.getVoyageur().getId());
+        var paiementAvant = paiementService.getByReservationId(demande.getId());
+        var trajetPersistant = trajets.findById(trajet.getId()).orElseThrow();
+        Instant instant = trajetPersistant.getDateDebut().atZone(ZONE).toInstant().minusSeconds(secondesAvantDepart);
+        when(clock.instant()).thenReturn(instant);
+
+        mvc.perform(patch("/api/reservations/{id}/cancel", demande.getId())
+                        .with(user(demande.getVoyageur().getMatricule()).roles("VOYAGEUR")))
+                .andExpect(status().is(statutHttp));
+
+        boolean annulee = statutHttp == 204;
+        var paiementApres = paiementService.getByReservationId(demande.getId());
+        assertThat(reservations.findById(demande.getId()).orElseThrow().getStatut())
+                .as(cas).isEqualTo(annulee ? StatutReservation.ANNULEE : StatutReservation.CONFIRMEE);
+        assertThat(paiementApres.getStatut()).isEqualTo(annulee ? StatutPaiement.REMBOURSE : StatutPaiement.PAYE);
+        assertThat(paiementApres.getId()).isEqualTo(paiementAvant.getId());
+        assertThat(paiementApres.getMontant()).isEqualByComparingTo("2500");
+        assertThat(paiementApres.getDatePaiement()).isEqualTo(paiementAvant.getDatePaiement());
+        assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels())
+                .isEqualTo(annulee ? 0 : 1);
+        assertThat(restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(demande.getVoyageur().getId())).isEmpty();
     }
 
     @Test
