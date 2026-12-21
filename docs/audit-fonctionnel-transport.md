@@ -36,7 +36,9 @@ LEFT JOIN paiements p ON p.reservation_id = r.id
 GROUP BY GROUPING SETS ((v.agence_id), ());
 ~~~
 
-Sur la base examinée, les neuf réservations appartiennent toutes à l’agence 1. L’API et PostgreSQL donnent 9 réservations, 0 en attente et 12 500 FCFA de recettes pour les deux administrateurs. Cette égalité ne suffit pas à démontrer l’isolation. Sur une copie, ajouter une réservation payée dans une seconde agence et vérifier que seuls son administrateur et le global voient les recettes augmenter.
+Sur la base examinée, les neuf réservations appartiennent toutes à l’agence 1. L’API et PostgreSQL donnent 9 réservations, 0 en attente et 12 500 FCFA de recettes pour les deux administrateurs. Cette égalité ne suffit pas à démontrer l’isolation.
+
+Sur une copie PostgreSQL 15 isolée, le véhicule 4 portant une réservation payée a été rattaché à l’agence 2. Une instance Spring Boot dédiée a relu cette copie par JDBC. Après authentification, le global voit toujours 9 réservations et 12 500 FCFA. L’administrateur de l’agence 1 voit 8 réservations et 10 000 FCFA. La différence correspond exactement au paiement de 2 500 FCFA transféré hors de son périmètre. La copie a été supprimée en fin de test.
 
 ## Parcours vérifiés par les tests du dépôt
 
@@ -61,7 +63,7 @@ Pour la soutenance, suivre le [guide des méthodes et points d’arrêt](demo/zo
 
 1. **Uniformiser les refus VIP.** Dans ZonesVipService, le contrôle requireGlobalAdmin de AdminAuthorizationService lève BusinessException. Ajouter des tests HTTP GET et PUT pour les trois rôles. Attendre 403 pour l’administrateur local et le voyageur, sans modification des droits. Conserver 400 pour une demande invalide.
 2. **Compléter les comptes.** La création d’un voyageur demande un mot de passe initial de 12 caractères minimum dans AdminVoyageursPage. Aucune route dédiée à l’activation sur invitation, à la récupération de mot de passe ou à la gestion des comptes administrateurs n’apparaît dans le contrat examiné. Distinguer une invitation de compte d’une invitation à un trajet privé. Tester l’expiration et l’usage unique des invitations ainsi que le refus de connexion après désactivation.
-3. **Renforcer la démonstration multi-agences.** Couvrir deux agences avec des recettes différentes et vérifier dans le navigateur qu’un retrait VIP bloque la prochaine réservation. Préserver les données de travail en utilisant une copie.
+3. **Renforcer la démonstration multi-agences.** Automatiser le scénario à deux agences avec des recettes différentes et vérifier dans le navigateur qu’un retrait VIP bloque la prochaine réservation. Préserver les données de travail en utilisant une copie.
 4. **Décider des extensions.** Aucun centre de notifications, export ou rapport mensuel dédié n’a été identifié dans les routes examinées. Ces extensions ne bloquent pas les parcours de réservation actuels.
 
 Le contrôle porte sur l’application locale et les validations du dépôt. Le déploiement public, la délivrance réelle de courriels et la disponibilité en production restent hors du périmètre vérifié.
