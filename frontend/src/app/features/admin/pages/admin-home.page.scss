@@ -270,3 +270,20 @@ mat-card-subtitle {
   .dashboard-actions { width: 100%; }
   .dashboard-actions a { flex: 1 1 7rem; }
 }
+
+.admin-kpi {
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 20px #132f4809;
+  &.green { background: linear-gradient(125deg,#e2f8ee,#fff); }
+  &.blue { background: linear-gradient(125deg,#e6f1ff,#fff); }
+  &.slate { background: linear-gradient(125deg,#fff1dc,#fff); }
+  &.amber { background: linear-gradient(125deg,#0e203a,#064b47); }
+  &.blue .kpi-icon { background:#cee4ff; color:#194d88; }
+  &.slate .kpi-icon { background:#ffe0ab; color:#834100; }
+}
+.activity-track {
+  background:#e9f1ef;
+  height:.65rem;
+  > span { background:linear-gradient(90deg,#006a54,#23b584); }
+}
+.resource-grid strong { font-variant-numeric:tabular-nums; }

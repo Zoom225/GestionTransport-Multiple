@@ -19,3 +19,11 @@ Les chemins ci-dessous partent de `frontend/src/app`.
 | Actions et chiffres du réseau | `features/admin/pages/admin-home.page.ts` et `admin-home.page.scss` regroupent les actions et adaptent le montant à la largeur de sa carte. |
 
 Les contrôles des rôles et des agences restent assurés par les mécanismes existants.
+
+## Identité visuelle
+
+- Dans `shared/components/car-hero-carousel.component.ts`, le tracé est décoratif. Le nom de la photo suit la diapositive active via `slides[current()].label`. Le tracé ne représente pas une géolocalisation.
+- Dans `features/home/pages/landing.page.ts`, chaque carte illustrée appelle `rechercher` avec la destination choisie. Le zoom respecte la préférence de réduction des animations.
+- Dans `shared/components/trajet-card.component.ts`, les repères distinguent départ et arrivée. Le tarif et les places sont regroupés.
+- Dans `features/voyageur/pages/voyageur-reservations-page.component.ts`, la classe `booking-ticket` applique le style de billet défini dans `frontend/src/styles.scss`. Les règles de réservation restent inchangées.
+- Dans `features/admin/pages/admin-home.page.scss`, les indicateurs ont chacun une couleur et un libellé. Le graphique conserve les données réelles par agence.

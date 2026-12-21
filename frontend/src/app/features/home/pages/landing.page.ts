@@ -77,8 +77,7 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
           @for (destination of destinations; track destination.code) {
             <button type="button" class="destination-card" (click)="rechercher({arrivee: destination.code, typeDeplacement: 'INTERURBAIN'})">
               <img [src]="'images/hero/' + destination.image + '.webp'" [alt]="destination.subject" width="640" height="426" loading="lazy" decoding="async" />
-              <span><strong>{{ destination.name }}</strong><small>{{ destination.subject }}</small></span>
-              <span aria-hidden="true">↗</span>
+              <span><span aria-hidden="true">↗</span><strong>{{ destination.name }}</strong><small>{{ destination.subject }}</small></span>
             </button>
           }
         </div>
@@ -154,12 +153,18 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
       }
       .destination-section, .agency-section { padding-top: var(--ui-space-section); }
       .destination-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1.25rem; }
-      .destination-card { text-align: left; padding: 0; overflow: hidden; border: 1px solid var(--ui-border); background: white; border-radius: var(--ui-radius); cursor: pointer; color: var(--ui-navy); }
-      .destination-card img { width: 100%; aspect-ratio: 1.65; object-fit: cover; height: auto; }
-      .destination-card > span { display: block; padding: 1rem; }
+      .destination-card { text-align: left; padding: 0; overflow: hidden; background: var(--ui-navy); border-radius: var(--ui-radius); cursor: pointer;
+        position:relative; isolation:isolate; display:grid; align-items:end; min-height:15rem; border:0; }
+      .destination-card img { width:100%; object-fit:cover; position:absolute; inset:0; height:100%; transition:transform .45s ease; z-index:-1; }
+      .destination-card > span { display:block; padding:4rem 1.25rem 1.4rem; color:white; background:linear-gradient(transparent,#071b32ed 55%); }
+      .destination-section > h2 { margin-bottom:1.25rem; }
+      .destination-card > span > span { float:right; border:1px solid #ffffff99; border-radius:50%; padding:.45rem .7rem; }
+      @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+        .destination-card:hover img { transform:scale(1.055); }
+      }
       .destination-card strong, .destination-card small { display: block; }
-      .destination-card strong { font-size: 1.15rem; }
-      .destination-card small { margin-top: .5rem; color: var(--ui-text-secondary); }
+      .destination-card strong { font-size: 1.4rem; letter-spacing:-.03em; }
+      .destination-card small { margin-top: .5rem; color: #e1fff3; }
       .agency-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 1rem; }
       .agency-grid article { border-top: 2px solid var(--ui-primary); padding: 1rem; background: var(--ui-surface-subtle); border-radius: 0 0 12px 12px; }
       .agency-grid h3 { font-size: 1rem; }

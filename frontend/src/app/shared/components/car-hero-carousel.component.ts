@@ -31,7 +31,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 .carousel-photo img { object-fit: cover; object-position: 64% 55%; }
 .hero-shade {
   background:
-    linear-gradient(90deg, var(--color-primary), rgb(16 36 58 / 96%) 20%, rgb(16 36 58 / 71%) 43%, rgb(16 36 58 / 7%) 74%),
+    linear-gradient(90deg, var(--color-primary), rgb(6 38 51 / 94%) 20%, rgb(6 48 52 / 75%) 43%, rgb(16 36 58 / 7%) 74%),
     linear-gradient(0deg, rgb(16 36 58 / 96%), transparent 38%);
 }
 .hero-progress-track {
@@ -61,6 +61,18 @@ import { LanguageService } from '../../core/i18n/language.service';
   padding-block: clamp(3rem, 9vw, 7.5rem) 2.5rem;
 }
 .hero-copy { max-width: 805px; }
+.route-art { display:none; }
+@media (min-width: 1050px) {
+  .route-art {
+    display:block; position:absolute; width:min(27vw,400px); right:7%; top:26%;
+    pointer-events:none; filter:drop-shadow(0 3px 8px #081c36a8);
+  }
+  .route-art span {
+    position:absolute; right:17%; top:3%; background:#fff; color:#10243a;
+    padding:.65rem 1rem; border-radius:2rem; font-size:.88rem; font-weight:750;
+  }
+  .photo-credit > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+}
 .hero-eyebrow {
   display: flex;
   align-items: center;
@@ -81,7 +93,7 @@ h1 {
   margin: 0;
   text-wrap: initial;
 }
-h1 em { display: block; font-style: normal; color: var(--color-surface); }
+h1 em { display: block; font-style: normal; color: #ffcb83; }
 .hero-lead {
   font-size: clamp(1rem, 1.45vw, 1.19rem);
   max-width: 40ch;
@@ -103,7 +115,7 @@ h1 em { display: block; font-style: normal; color: var(--color-surface); }
   text-decoration: none;
   transition: background var(--ui-motion), box-shadow var(--ui-motion), transform var(--ui-motion);
 }
-.hero-primary { color: var(--color-surface); background: var(--ui-primary); box-shadow: var(--ui-shadow-action); }
+.hero-actions .hero-primary { color: #10243a; background: #ffad43; border-color: transparent; box-shadow: var(--ui-shadow-action); }
 .hero-actions .hero-secondary { color: var(--color-surface); border-color: rgb(245 247 250 / 58%); background: rgb(16 36 58 / 36%); }
 .hero-trust {
   margin: 1.55rem 0 0;
@@ -113,7 +125,7 @@ h1 em { display: block; font-style: normal; color: var(--color-surface); }
   color: var(--color-surface);
 }
 .hero-trust span { display: inline-flex; gap: .35rem; align-items: center; }
-.hero-trust b { color: var(--ui-hero-accent); }
+.hero-trust b { display:grid; place-items:center; width:1.2rem; height:1.2rem; border-radius:50%; color:#91f5ca; background:#064c41; }
 .hero-footer {
   display: flex;
   align-items: center;
@@ -148,7 +160,7 @@ h1 em { display: block; font-style: normal; color: var(--color-surface); }
 .car-hero :focus-visible { outline-color: var(--ui-hero-accent); outline-offset: 3px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) {
-  .hero-primary:hover { background: var(--ui-primary-strong); }
+  .hero-actions .hero-primary:hover { background: #ffcc81; }
   .hero-secondary:hover, .carousel-controls button:hover:not(:disabled) { background: var(--ui-primary-strong); border-color: var(--color-surface); }
   .hero-actions a:hover { transform: translateY(-2px); }
 }
@@ -224,6 +236,16 @@ h1 em { display: block; font-style: normal; color: var(--color-surface); }
             <span><b aria-hidden="true">✓</b> {{ language.t('transport.price') }}</span>
           </div>
         </div>
+      </div>
+      <div class="route-art" aria-hidden="true">
+        <svg viewBox="0 0 360 205" fill="none">
+          <path d="M22 182C25 95 226 183 166 109S267 20 326 58" stroke="white" stroke-width="2.5" stroke-dasharray="6 8" stroke-linecap="round"/>
+          <circle cx="22" cy="182" r="13" fill="#ffffff44"/>
+          <circle cx="22" cy="182" r="7" fill="#00875a" stroke="white" stroke-width="3"/>
+          <path d="M326 58C302 32 307 14 326 14S350 32 326 58" fill="#ffa52e" stroke="white" stroke-width="3"/>
+          <circle cx="326" cy="31" r="6" fill="#10243a"/>
+        </svg>
+        <span>{{ slides[current()].label }}</span>
       </div>
       <div class="hero-footer">
         <p class="photo-credit">

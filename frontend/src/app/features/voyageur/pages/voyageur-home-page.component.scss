@@ -30,7 +30,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgb(16 36 58 / 95%) 10%, rgb(16 36 58 / 69%) 50%, rgb(16 36 58 / 13%) 75%, rgb(16 36 58 / 85%));
+  background: linear-gradient(180deg, rgb(2 52 47 / 97%) 10%, rgb(3 54 51 / 77%) 50%, rgb(16 36 58 / 13%) 75%, rgb(16 36 58 / 85%));
 }
 .traveller-story-photo {
   position: absolute;
@@ -228,3 +228,6 @@
     object-position: 50% 60%;
   }
 }
+
+.traveller-login-panel { background:linear-gradient(150deg,#f3fbf7,white 45%); }
+.gestiontransport-login-icon { box-shadow:0 0 0 7px #e5f7ef; }

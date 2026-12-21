@@ -296,7 +296,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 
       <div class="grid gap-4 lg:grid-cols-2">
         @for (reservation of reservations(); track reservation.id) {
-          <mat-card class="card-soft">
+          <mat-card class="card-soft booking-ticket">
             <mat-card-header>
               <mat-card-title>
                 {{ language.t('voyageur.reservations.reservationTitle') }} #{{
