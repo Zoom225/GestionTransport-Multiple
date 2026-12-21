@@ -4,7 +4,7 @@
 }
 .admin-shell {
   width: min(1220px, calc(100% - 3rem));
-  padding: 2.5rem 0 4rem;
+  padding: 1.5rem 0 4rem;
   margin: auto;
   gap: 1.5rem;
 }
@@ -28,7 +28,7 @@ h1 {
   font-weight: 750;
   letter-spacing: -0.055em;
   line-height: 1.12;
-  max-width: 16ch;
+  text-wrap: balance;
   margin: 0;
   color: var(--color-primary);
 }
@@ -36,7 +36,7 @@ h1 {
   max-width: 50ch;
   font-size: 0.95rem;
   color: var(--color-text-muted);
-  margin: 1.25rem 0;
+  margin: .75rem 0;
 }
 .scope-badge {
   display: inline-flex;
@@ -137,7 +137,9 @@ h1 {
 .admin-kpi.amber > span:last-child {
   color: #c4d0e5;
 }
+.admin-kpi.amber { container-type: inline-size; }
 .admin-kpi.amber strong {
+  font-size: clamp(1rem, 14cqi, 2rem);
   color: var(--ui-surface);
 }
 .admin-kpi.amber .kpi-icon {
@@ -255,4 +257,16 @@ mat-card-subtitle {
   .resource-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+  a { min-height: 48px; border-radius: 12px; }
+}
+@media (max-width: 700px) {
+  .dashboard-actions { width: 100%; }
+  .dashboard-actions a { flex: 1 1 7rem; }
 }

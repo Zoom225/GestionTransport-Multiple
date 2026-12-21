@@ -36,12 +36,14 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
           >
         </div>
 
-        <a class="admin-create" routerLink="/admin/trajets/new"
-          ><span aria-hidden="true">＋</span>{{ language.t('nav.create') }}</a
-        >
+        <div class="dashboard-actions">
+          <a mat-stroked-button routerLink="/admin/comptes">{{ language.t('nav.comptes') }}</a>
+          <a class="admin-create" routerLink="/admin/trajets/new"
+            ><span aria-hidden="true">＋</span>{{ language.t('nav.create') }}</a
+          >
+        </div>
       </div>
 
-      <a mat-stroked-button routerLink="/admin/comptes">{{ language.t('nav.comptes') }}</a>
       @if (loading()) {
         <div class="loading-panel">
           <mat-spinner

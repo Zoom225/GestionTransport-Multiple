@@ -30,7 +30,7 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
           #menuButton
           type="button"
           class="menu-toggle"
-          (click)="menuOuvert.set(!menuOuvert())"
+          (click)="adminMenuOpen.set(false); menuOuvert.set(!menuOuvert())"
           [attr.aria-expanded]="menuOuvert()"
           aria-controls="navigation"
         >
@@ -62,7 +62,7 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
           @if (!voyageurSession.isAuthenticated() && !adminSession.isAuthenticated()) {
             <a routerLink="/" fragment="destinations" class="nav-link">Destinations</a>
             <a routerLink="/admin/login" class="nav-link">{{ language.t('premium.adminAccess') }}</a>
-            <a routerLink="/voyageur" class="nav-btn-outline">{{ navText().voyageur }}</a>
+            <a routerLink="/voyageur" class="nav-btn-outline"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#user" /></svg>{{ navText().voyageur }}</a>
           }
 
           @if (voyageurSession.isAuthenticated()) {
@@ -117,41 +117,6 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
               class="nav-link"
               >{{ language.t(adminSession.isGlobalAdmin() ? 'premium.global' : 'premium.local') }}</a
             >
-            <a
-              routerLink="/admin/voyageurs"
-              routerLinkActive="nav-active"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-              >{{ navText().voyageurs }}</a
-            >
-            <a
-              routerLink="/admin/trajets"
-              routerLinkActive="nav-active"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-              >{{ navText().trajets }}</a
-            >
-            <a
-              routerLink="/admin/agences"
-              routerLinkActive="nav-active"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-              >{{ navText().agences }}</a
-            >
-            <a
-              routerLink="/admin/vehicules"
-              routerLinkActive="nav-active"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-              >{{ navText().vehicules }}</a
-            >
-            <a
-              routerLink="/admin/indisponibilites"
-              routerLinkActive="nav-active"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-              >{{ navText().indisponibilites }}</a
-            >
             <div class="nav-divider"></div>
             <button class="nav-btn-logout" type="button" (click)="logoutAdmin()">
               {{ navText().logout }}
@@ -163,32 +128,19 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
       </div>
     </header>
 
-    @if (showJourneyBanner) {
-      <section class="journey-banner" [class.journey-banner-compact]="adminSession.isAuthenticated() || router.url.startsWith('/admin/login') || router.url === '/voyageur'" [attr.aria-label]="language.t('design.bannerLabel')">
-        <div class="journey-banner-copy">
-          <p class="journey-eyebrow">GestionTransport-Multiple</p>
-          <p class="journey-banner-title">{{ adminSession.isAuthenticated() ? language.t(adminSession.isGlobalAdmin() ? 'premium.global' : 'premium.local') : language.t('design.bannerTitle') }}</p>
-          <p>{{ language.t(adminSession.isAuthenticated() ? 'design.adminSubtitle' : 'design.bannerSubtitle') }}</p>
-          <a [routerLink]="adminSession.isAuthenticated() ? '/admin/trajets' : voyageurSession.isAuthenticated() ? '/voyageur/trajets' : '/'"
-             [fragment]="!adminSession.isAuthenticated() && !voyageurSession.isAuthenticated() ? 'trajets' : undefined"
-             class="journey-action">{{ language.t(adminSession.isAuthenticated() ? 'nav.trajets' : 'transport.search') }} <span aria-hidden="true">→</span></a>
-        </div>
-        <img src="images/hero/abidjan-plateau.webp" width="640" height="360" alt="" aria-hidden="true" loading="lazy" decoding="async" />
-      </section>
-    }
     <main id="main-content" tabindex="-1" class="app-main-shell" [class.admin-workspace]="adminSession.isAuthenticated() && router.url.startsWith('/admin')" [class.traveller-workspace]="router.url.startsWith('/voyageur')">
       @if (adminSession.isAuthenticated() && router.url.startsWith('/admin') && !router.url.startsWith('/admin/login')) {
         <aside class="admin-navigation" [attr.aria-label]="language.t('premium.adminAccess')">
           <strong>{{ language.t(adminSession.isGlobalAdmin() ? 'premium.global' : 'premium.local') }}</strong>
-          <button #adminMenuButton class="admin-menu-toggle" type="button" (click)="adminMenuOpen.set(!adminMenuOpen())" [attr.aria-expanded]="adminMenuOpen()" aria-controls="admin-navigation-links">{{ language.t('design.adminMenu') }}</button>
+          <button #adminMenuButton class="admin-menu-toggle" type="button" (click)="menuOuvert.set(false); adminMenuOpen.set(!adminMenuOpen())" [attr.aria-expanded]="adminMenuOpen()" aria-controls="admin-navigation-links">{{ language.t('design.adminMenu') }}</button>
           <nav id="admin-navigation-links" [class.open]="adminMenuOpen()" (click)="adminMenuOpen.set(false)" (keydown.escape)="adminMenuOpen.set(false); adminMenuButton.offsetParent ? adminMenuButton.focus() : null">
-            <a routerLink="/admin" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page">{{ navText().dashboard }}</a>
-            <a routerLink="/admin/agences" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ navText().agences }}</a>
-            <a routerLink="/admin/vehicules" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ navText().vehicules }}</a>
-            <a routerLink="/admin/comptes" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ language.t('nav.comptes') }}</a>
-            <a routerLink="/admin/voyageurs" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ language.t('premium.peopleRestrictions') }}</a>
-            <a routerLink="/admin/trajets" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ language.t('premium.tripsBookings') }}</a>
-            <a routerLink="/admin/indisponibilites" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ navText().indisponibilites }}</a>
+            <a routerLink="/admin" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#dashboard" /></svg>{{ navText().dashboard }}</a>
+            <a routerLink="/admin/agences" routerLinkActive="selected" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#agency" /></svg>{{ navText().agences }}</a>
+            <a routerLink="/admin/vehicules" routerLinkActive="selected" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#car" /></svg>{{ navText().vehicules }}</a>
+            <a routerLink="/admin/comptes" routerLinkActive="selected" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#lock" /></svg>{{ language.t('nav.comptes') }}</a>
+            <a routerLink="/admin/voyageurs" routerLinkActive="selected" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#user" /></svg>{{ language.t('premium.peopleRestrictions') }}</a>
+            <a routerLink="/admin/trajets" routerLinkActive="selected" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#route" /></svg>{{ language.t('premium.tripsBookings') }}</a>
+            <a routerLink="/admin/indisponibilites" routerLinkActive="selected" ariaCurrentWhenActive="page"><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#calendar" /></svg>{{ navText().indisponibilites }}</a>
           </nav>
         </aside>
       }
@@ -212,10 +164,6 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
 })
 export class App {
   readonly adminMenuOpen = signal(false);
-  get showJourneyBanner(): boolean {
-    const path = this.router.url.split(/[?#]/)[0];
-    return !['/', '/admin', '/admin/login', '/voyageur', '/voyageur/profile'].includes(path);
-  }
   readonly menuOuvert = signal(false);
   readonly adminSession = inject(AdminSessionService);
   readonly voyageurSession = inject(VoyageurSessionService);
