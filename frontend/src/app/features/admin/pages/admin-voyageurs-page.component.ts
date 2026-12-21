@@ -285,6 +285,31 @@ import { LanguageService } from '../../../core/i18n/language.service';
               <button mat-button type="button" (click)="voirRestrictions(voyageur.id)">
                 {{ language.t('ui.restrictionHistory') }}
               </button>
+              @if (adminSession.isGlobalAdmin() && voyageur.typeVoyageur === 'GLOBAL') {
+                <button class="adm-action-edit" (click)="ouvrirZones(voyageur.id, panneau)">Zones VIP</button>
+                <dialog #panneau aria-label="Zones VIP" (cancel)="envoiVip() ? $event.preventDefault() : fermerZones()">
+                  <h2>Zones VIP · {{ voyageur.matricule }}</h2>
+                  @if (erreurVip()) { <p role="alert">{{ erreurVip() }}</p> }
+                  @if (pretVip()) {
+                    <mat-checkbox [formControl]="profilVip">Limiter aux agences sélectionnées</mat-checkbox>
+                    @if (profilVip.value) {
+                      <mat-form-field style="display:block;margin-top:1rem">
+                        <mat-label>Agences autorisées</mat-label>
+                        <mat-select multiple [formControl]="zonesVip">
+                          @for (agence of agences(); track agence.id) {
+                            <mat-option [value]="agence.id">{{ agence.nom }}</mat-option>
+                          }
+                        </mat-select>
+                      </mat-form-field>
+                      @if (!zonesVip.value.length) { <p>Aucune zone autorisée.</p> }
+                    } @else {
+                      <p>Le profil GLOBAL donne accès à toutes les agences.</p>
+                    }
+                    <button mat-flat-button [disabled]="envoiVip()" (click)="sauverZones(voyageur.id, panneau)">Enregistrer</button>
+                  } @else if (!erreurVip()) { <p>Chargement…</p> }
+                  <button mat-button [disabled]="envoiVip()" (click)="fermerZones(); panneau.close()">Fermer</button>
+                </dialog>
+              }
               <button class="adm-action-edit" (click)="edit(voyageur)">
                 {{ language.t('admin.voyageurs.edit') }}
               </button>
@@ -686,9 +711,52 @@ export class AdminVoyageursPage {
         ),
     });
   }
+  readonly profilVip = new FormControl(false, { nonNullable: true });
+  readonly zonesVip = new FormControl<number[]>([], { nonNullable: true });
+  readonly erreurVip = signal('');
+  readonly pretVip = signal(false);
+  readonly envoiVip = signal(false);
+  private demandeVip = 0;
+
+  fermerZones(): void {
+    this.demandeVip++;
+  }
+
+  ouvrirZones(id: number, panneau: HTMLDialogElement): void {
+    const demande = ++this.demandeVip;
+    this.pretVip.set(false);
+    this.erreurVip.set('');
+    panneau.showModal();
+    this.voyageursApi.consulterZonesVip(id).subscribe({
+      next: (acces) => {
+        if (demande !== this.demandeVip) return;
+        this.profilVip.setValue(acces.vip);
+        this.zonesVip.setValue(acces.agenceIds);
+        this.pretVip.set(true);
+      },
+      error: () => {
+        if (demande === this.demandeVip) this.erreurVip.set('Chargement des zones impossible.');
+      },
+    });
+  }
+
+  sauverZones(id: number, panneau: HTMLDialogElement): void {
+    this.envoiVip.set(true);
+    this.voyageursApi.attribuerZonesVip(id, {
+      vip: this.profilVip.value,
+      agenceIds: this.profilVip.value ? this.zonesVip.value : [],
+    }).subscribe({
+      next: () => { this.envoiVip.set(false); panneau.close(); },
+      error: () => {
+        this.envoiVip.set(false);
+        this.erreurVip.set('Enregistrement impossible. Vérifiez vos droits et les agences.');
+      },
+    });
+  }
+
   private readonly voyageursApi = inject(VoyageursApiService);
   private readonly agencesApi = inject(AgencesApiService);
-  private readonly adminSession = inject(AdminSessionService);
+  readonly adminSession = inject(AdminSessionService);
   readonly language = inject(LanguageService);
 
   readonly loading = signal(false);

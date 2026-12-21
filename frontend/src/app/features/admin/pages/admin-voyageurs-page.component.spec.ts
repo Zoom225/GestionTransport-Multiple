@@ -23,6 +23,8 @@ describe('AdminVoyageursPage', () => {
   ];
 
   let voyageursApiMock: {
+    consulterZonesVip: ReturnType<typeof vi.fn>;
+    attribuerZonesVip: ReturnType<typeof vi.fn>;
 	getAll: ReturnType<typeof vi.fn>;
 	create: ReturnType<typeof vi.fn>;
 	update: ReturnType<typeof vi.fn>;
@@ -39,6 +41,8 @@ describe('AdminVoyageursPage', () => {
 
   beforeEach(async () => {
 	voyageursApiMock = {
+      consulterZonesVip: vi.fn().mockReturnValue(of({ vip: true, agenceIds: [1] })),
+      attribuerZonesVip: vi.fn().mockReturnValue(of({ vip: true, agenceIds: [] })),
 	  getAll: vi.fn().mockReturnValue(of(voyageurs)),
 	  create: vi.fn().mockReturnValue(of(voyageurs[0])),
 	  update: vi.fn().mockReturnValue(of(voyageurs[1])),
@@ -152,5 +156,18 @@ describe('AdminVoyageursPage', () => {
     expect(voyageursApiMock.getRestrictions).toHaveBeenCalledWith(1);
     expect(fixture.componentInstance.historiqueRestrictions()).toEqual(historique);
     expect(fixture.componentInstance.historiqueVoyageurId()).toBe(1);
+  });
+  it('conserve le statut VIP quand la dernière zone est retirée', () => {
+    adminSessionMock.isGlobalAdmin.mockReturnValue(true);
+    const component = TestBed.createComponent(AdminVoyageursPage).componentInstance;
+    const panneau = document.createElement('dialog');
+    panneau.showModal = vi.fn();
+    panneau.close = vi.fn();
+    component.ouvrirZones(7, panneau);
+    expect(component.zonesVip.value).toEqual([1]);
+    component.zonesVip.setValue([]);
+    component.sauverZones(7, panneau);
+    expect(voyageursApiMock.attribuerZonesVip).toHaveBeenCalledWith(7, { vip: true, agenceIds: [] });
+    expect(panneau.close).toHaveBeenCalled();
   });
 });

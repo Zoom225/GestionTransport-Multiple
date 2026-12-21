@@ -130,11 +130,13 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TrajetDto> getPublicAvailableTrajets() {
         return searchPublicTrajets(null, null, null);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TrajetDto> searchPublicTrajets(DestinationIvoirienne depart, DestinationIvoirienne arrivee, LocalDate date) {
         verifierVillesDistinctes(depart, arrivee);
         var authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
@@ -146,6 +148,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .filter(t -> depart == null || t.getVilleDepart() == depart)
                 .filter(t -> arrivee == null || t.getVilleArrivee() == arrivee)
                 .filter(t -> date == null || t.getDateDebut().toLocalDate().equals(date))
+                .filter(t -> voyageur == null || voyageur.peutAccederZoneVip(t.getVehicule()))
                 .filter(t -> voyageur == null || voyageur.getTypeVoyageur() != TypeVoyageur.AGENCE
                         || (voyageur.getAgence() != null && voyageur.getAgence().getId().equals(t.getVehicule().getAgence().getId())))
                 .map(trajetMapper::toTrajetDto).toList();
@@ -156,11 +159,17 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TrajetDto> findByOrganisateur(Long organisateurId) {
         java.util.Map<Long, Trajet> mesTrajets = new java.util.LinkedHashMap<>();
         trajetRepository.findOrganisesPar(organisateurId).forEach(t -> mesTrajets.put(t.getId(), t));
         trajetRepository.findByChauffeurId(organisateurId).forEach(t -> mesTrajets.putIfAbsent(t.getId(), t));
         return mesTrajets.values().stream()
+                .filter(t -> {
+                    Voyageur auteur = t.getOrganisateur();
+                    if (auteur == null || !organisateurId.equals(auteur.getId())) auteur = t.getChauffeur();
+                    return auteur != null && auteur.peutAccederZoneVip(t.getVehicule());
+                })
                 .map(trajetMapper::toTrajetDto)
                 .collect(Collectors.toList());
     }
@@ -180,12 +189,14 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TrajetDto getTrajetDtoById(Long id) {
         checkReadAccess(id);
         return trajetMapper.toTrajetDto(getTrajetEntityById(id));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public void checkReadAccess(Long trajetId) {
         Trajet trajet = getTrajetEntityById(trajetId);
         if (adminAuthorizationService.isAdmin()) {
@@ -193,6 +204,7 @@ public class TrajetServiceImpl implements TrajetService {
             return;
         }
         Voyageur voyageur = voyageurCourantService.currentVoyageur();
+        voyageur.verifierZoneVip(trajet.getVehicule());
         if (trajet.estResponsable(voyageur.getId()) || trajet.getChauffeur().getId().equals(voyageur.getId())) return;
         if (trajet.getTypeTrajet() == TypeTrajet.PRIVE
                 && !reservationRepository.existsByTrajetIdAndVoyageurId(trajetId, voyageur.getId())) {
@@ -409,6 +421,7 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     private void validateAgenceAccessForOrganizer(Voyageur organisateur, Vehicule vehicule) {
+        organisateur.verifierZoneVip(vehicule);
         if (organisateur.getTypeVoyageur() == TypeVoyageur.AGENCE) {
             // Regle metier : un voyageur AGENCE ne peut creer un trajet que sur sa propre agence.
             if (organisateur.getAgence() == null || !organisateur.getAgence().getId().equals(vehicule.getAgence().getId())) {

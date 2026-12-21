@@ -324,6 +324,7 @@ JWT, BCrypt, Spring Security, CORS, guards Angular, autorisations inter-agences,
 transactions et verrouillages pessimistes sont conservés.
 Swagger : `http://localhost:8080/swagger-ui/index.html` ; OpenAPI : `http://localhost:8080/v3/api-docs`.
 
+- [Démonstration des zones VIP et des dettes](docs/demo/zones-vip-et-dettes.md) — Pour une base ivoirienne antérieure, appliquer la [migration VIP](scripts/migrations/zones-vip.sql) sur une copie sauvegardée avant le démarrage.
 - [Guide de démonstration](docs/demo/guide-demonstration-tfe.md)
 - [Modèle de données](docs/covoiturage/modele-donnees.md)
 - [Diagrammes et cas d’utilisation](docs/validation/diagrammes-transport.md)

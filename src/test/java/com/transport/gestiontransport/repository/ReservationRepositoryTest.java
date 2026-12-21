@@ -73,6 +73,30 @@ class ReservationRepositoryTest {
         assertThat(reservationRepository.statistiques(true, null).recettes()).isZero();
     }
 
+    @Test
+    void vipAutoriseUniquementLesZonesAttribuees() {
+        var zone = agenceRepository.save(agence());
+        var vehicule = Vehicule.builder().agence(zone).build();
+        var client = voyageurRepository.save(voyageur("G9001"));
+        var admin = org.mockito.Mockito.mock(com.transport.gestiontransport.service.impl.AdminAuthorizationService.class);
+        var service = new com.transport.gestiontransport.service.impl.ZonesVipService(
+                admin, voyageurRepository, agenceRepository);
+        assertThat(client.peutAccederZoneVip(vehicule)).isTrue();
+        service.attribuer(client.getId(), new com.transport.gestiontransport.service.impl.ZonesVipService.Acces(
+                true, java.util.Set.of(zone.getId())));
+        voyageurRepository.flush();
+        assertThat(service.consulter(client.getId()).agenceIds()).containsExactly(zone.getId());
+        client.verifierZoneVip(vehicule);
+        var autre = agence();
+        autre.setId(-1L);
+        assertThat(client.peutAccederZoneVip(Vehicule.builder().agence(autre).build())).isFalse();
+        service.attribuer(client.getId(), new com.transport.gestiontransport.service.impl.ZonesVipService.Acces(
+                true, java.util.Set.of()));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.verifierZoneVip(vehicule))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        org.mockito.Mockito.verify(admin, org.mockito.Mockito.times(3)).requireGlobalAdmin();
+    }
+
     private Agence agence() {
         return Agence.builder()
                 .nom("Agence Lyon")
