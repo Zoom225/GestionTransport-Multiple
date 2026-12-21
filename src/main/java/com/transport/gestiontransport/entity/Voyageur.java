@@ -58,4 +58,28 @@ public class Voyageur extends BaseEntity {
     @OneToMany(mappedBy = "voyageur", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @Builder.Default
     private Set<Restriction> restrictions = new HashSet<>();
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean vip;
+
+    @ManyToMany
+    @JoinTable(name = "voyageur_zones_vip",
+            joinColumns = @JoinColumn(name = "voyageur_id"),
+            inverseJoinColumns = @JoinColumn(name = "agence_id"))
+    @Builder.Default
+    private Set<Agence> zonesVip = new HashSet<>();
+
+    public boolean peutAccederZoneVip(Vehicule vehicule) {
+        if (!vip) return true;
+        if (vehicule == null || vehicule.getAgence() == null) return false;
+        Long zone = vehicule.getAgence().getId();
+        return zone != null && zonesVip.stream().anyMatch(a -> zone.equals(a.getId()));
+    }
+
+    public void verifierZoneVip(Vehicule vehicule) {
+        if (!peutAccederZoneVip(vehicule)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Cette zone ne figure pas dans vos autorisations VIP.");
+        }
+    }
 }

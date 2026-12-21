@@ -4,12 +4,22 @@ import { Observable } from 'rxjs';
 import { SanctionResponse, VoyageurRequest, VoyageurResponse } from '../../shared/models/voyageur.model';
 import { apiUrl } from './api-url';
 
+export interface AccesVip { vip: boolean; agenceIds: number[] }
+
 @Injectable({ providedIn: 'root' })
 export class VoyageursApiService {
   getRestrictions(id: number): Observable<import('../../shared/models/voyageur.model').RestrictionResponse[]> {
     return this.http.get<import('../../shared/models/voyageur.model').RestrictionResponse[]>(apiUrl(`/voyageurs/${id}/restrictions`));
   }
   constructor(private readonly http: HttpClient) {}
+
+  consulterZonesVip(id: number) {
+    return this.http.get<AccesVip>(apiUrl('/admin/voyageurs/' + id + '/zones-vip'));
+  }
+
+  attribuerZonesVip(id: number, acces: AccesVip) {
+    return this.http.put<AccesVip>(apiUrl('/admin/voyageurs/' + id + '/zones-vip'), acces);
+  }
 
   getAll(): Observable<VoyageurResponse[]> {
     return this.http.get<VoyageurResponse[]>(apiUrl('/voyageurs'));

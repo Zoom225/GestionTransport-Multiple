@@ -50,9 +50,9 @@ public class TransportSchemaGuard {
             try (Statement statement = connection.createStatement();
                  ResultSet result = statement.executeQuery("""
                          SELECT CASE WHEN count(*) = 0 THEN 0
-                           WHEN count(*) = 9 AND count(*) FILTER (WHERE tablename IN
+                           WHEN count(*) = 10 AND count(*) FILTER (WHERE tablename IN
                              ('administrateurs','agences','indisponibilites_service','paiements','reservations',
-                              'restrictions','trajets','vehicules','voyageurs')) = 9 THEN 0 ELSE 1 END
+                              'restrictions','trajets','vehicules','voyageurs','voyageur_zones_vip')) = 10 THEN 0 ELSE 1 END
                          FROM pg_tables WHERE schemaname='public'
                          """)) {
                 result.next();

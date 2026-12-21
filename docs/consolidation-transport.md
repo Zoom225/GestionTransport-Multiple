@@ -29,8 +29,8 @@ Pour un administrateur global, tous les trajets comptent. Pour un administrateur
 | Sites de transport | Agences, véhicules et indisponibilités | Comparer les règles de désactivation avant toute reprise de données |
 | Réservation privée | Invitations de participants par matricule | Distinguer ces invitations de l’activation d’un compte |
 | Comptes | Connexions voyageur et administrateur, profil voyageur | Création administrative par invitation, activation et récupération du mot de passe |
-| Zones | Catalogue de lieux et périmètre des agences | Définir les droits VIP sans assimiler automatiquement une zone à une agence |
-| Dettes | Sanctions et paiement par trajet | Vérifier les règles de durée et le solde avant import |
+| Zones | Catalogue de lieux et périmètre des agences | [Démontrer les droits VIP par agence](demo/zones-vip-et-dettes.md) |
+| Dettes | Sanctions et paiement par trajet | Le solde positif bloque après 168 h. Vérifier les soldes historiques avant import. |
 | Pilotage | Compteurs et recettes par périmètre | Historique temporel et taux de remplissage |
 
 Les données de match et de terrain sportif sont hors du périmètre transport. Aucun ancien schéma de base de données ne doit être appliqué directement à la base de production.

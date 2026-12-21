@@ -78,6 +78,8 @@ class TrajetServiceTest {
     void mesTrajetsIncluentLesTrajetsConduitsSansDoublon() {
         Trajet organise = new Trajet(); organise.setId(1L);
         Trajet conduit = new Trajet(); conduit.setId(2L);
+        organise.setOrganisateur(organisateur);
+        conduit.setChauffeur(organisateur);
         when(trajetRepository.findOrganisesPar(1L)).thenReturn(java.util.List.of(organise));
         when(trajetRepository.findByChauffeurId(1L)).thenReturn(java.util.List.of(organise, conduit));
         when(trajetMapper.toTrajetDto(organise)).thenReturn(trajetDto);

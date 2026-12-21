@@ -38,7 +38,7 @@ try {
     & docker exec $testContainer pg_restore --exit-on-error -U restore_test -d restore_test --no-owner --no-acl /tmp/backup.dump
     if ($LASTEXITCODE -ne 0) { throw 'La restauration de la sauvegarde a echoue.' }
     $counts = & docker exec $testContainer psql -X -U restore_test -d restore_test -At -c "SELECT (SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'), (SELECT count(*) FROM information_schema.table_constraints WHERE constraint_schema='public' AND constraint_type='FOREIGN KEY')"
-    if ($LASTEXITCODE -ne 0 -or $counts -ne '9|13') { throw 'La sauvegarde restauree ne contient pas les 9 tables et 13 cles etrangeres attendues.' }
+    if ($LASTEXITCODE -ne 0 -or $counts -ne '10|15') { throw 'La sauvegarde restauree ne contient pas les 10 tables et 15 cles etrangeres attendues.' }
     Write-Host 'Sauvegarde restauree et controlee sur une base isolee.'
     Write-Host 'Compilation Maven en cours. Aucune saisie pendant cette etape.'
     & .\mvnw.cmd -q -DskipTests package

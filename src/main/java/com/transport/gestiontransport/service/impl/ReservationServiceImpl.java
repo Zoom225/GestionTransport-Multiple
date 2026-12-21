@@ -101,8 +101,10 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private boolean peutInviter(Trajet trajet, Long auteurId) {
-        return trajet.estResponsable(auteurId)
-                || (trajet.getChauffeur() != null && trajet.getChauffeur().getId().equals(auteurId));
+        Voyageur auteur = trajet.getOrganisateur();
+        if (auteur == null || !auteur.getId().equals(auteurId)) auteur = trajet.getChauffeur();
+        return auteur != null && auteur.getId().equals(auteurId)
+                && auteur.peutAccederZoneVip(trajet.getVehicule());
     }
 
     @Override
@@ -112,6 +114,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Reservation> getByTrajetId(Long trajetId) {
         if (adminAuthorizationService.isAdmin()) {
             adminAuthorizationService.checkTrajetAccess(trajetId);
@@ -120,6 +123,7 @@ public class ReservationServiceImpl implements ReservationService {
         Voyageur voyageur = voyageurCourantService.currentVoyageur();
         Trajet trajet = trajetRepository.findById(trajetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable."));
+        voyageur.verifierZoneVip(trajet.getVehicule());
         return reservationRepository.findByTrajetId(trajetId).stream()
                 .filter(r -> trajet.getChauffeur().getId().equals(voyageur.getId())
                         || r.getVoyageur().getId().equals(voyageur.getId())).toList();
@@ -329,6 +333,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void verifierConditionsTrajet(Trajet trajet, Voyageur voyageur) {
+        voyageur.verifierZoneVip(trajet.getVehicule());
         if (trajet.getChauffeur() == null) throw new BusinessException("Le chauffeur du trajet est obligatoire.");
         if (trajet.getChauffeur().getId().equals(voyageur.getId())) {
             throw new BusinessException("Le chauffeur ne réserve aucune des quatre places clients.");
