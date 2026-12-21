@@ -19,6 +19,13 @@ export const ADMIN_ROUTES: Routes = [
 	title: () => `GestionTransport - ${inject(LanguageService).t('nav.dashboard')}`
   },
   {
+    path: 'comptes',
+    canActivate: [adminGuard],
+    data: { roles: ['GLOBAL', 'AGENCE'] },
+    loadComponent: () => import('./pages/admin-comptes.page').then(m => m.AdminComptesPage),
+    title: () => inject(LanguageService).t('nav.comptes'),
+  },
+  {
 	path: 'voyageurs',
 	canActivate: [adminGuard],
 	data: { roles: ['GLOBAL', 'AGENCE'] },
@@ -54,4 +61,3 @@ export const ADMIN_ROUTES: Routes = [
 	title: () => `GestionTransport - ${inject(LanguageService).t('nav.indisponibilites')}`
   }
 ];
-

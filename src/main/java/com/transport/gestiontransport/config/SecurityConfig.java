@@ -46,6 +46,7 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, denied) ->
                                 response.setStatus(HttpStatus.FORBIDDEN.value())))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/admin/comptes/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/voyageurs/*/zones-vip").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/admin/statistiques").hasRole("ADMIN")
                         .requestMatchers(SWAGGER_WHITELIST).permitAll()

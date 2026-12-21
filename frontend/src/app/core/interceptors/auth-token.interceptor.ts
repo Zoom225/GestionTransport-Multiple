@@ -1,3 +1,4 @@
+import { tap } from 'rxjs';
 import { HttpInterceptorFn } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { inject } from '@angular/core';
@@ -25,5 +26,12 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
         Authorization: `Bearer ${token}`
       }
     })
-  );
+  ).pipe(tap({
+    error: error => {
+      // Une réponse tardive ne doit pas déconnecter une nouvelle session.
+      if (error.status !== 401) return;
+      if (adminSession.token() === token) adminSession.clearSession();
+      if (voyageurSession.token() === token) voyageurSession.clearVoyageur();
+    },
+  }));
 };

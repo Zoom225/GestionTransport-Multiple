@@ -20,6 +20,7 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 ## Table des matières
 
+- [Gestion des comptes](#gestion-des-comptes)
 - [Statistiques et zones VIP](#statistiques-et-zones-vip)
 - [État de la localisation](#état-de-la-localisation)
 - [Configuration et connexion PostgreSQL](#configuration-et-connexion-postgresql)
@@ -35,6 +36,14 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 - [Image Docker](#image-docker)
 - [Localisation et règles métier](#localisation-et-règles-métier)
 - [Sécurité et documentation](#sécurité-et-documentation)
+
+## Gestion des comptes
+
+Dans **Administration → Comptes**, rechercher par nom, identifiant ou agence et filtrer par statut. Un administrateur global gère les voyageurs et les autres administrateurs. Un administrateur local gère les voyageurs de son agence. La désactivation révoque les sessions sans effacer l’historique. Une réactivation exige une nouvelle connexion.
+
+**Base existante** — Sauvegarder puis vérifier la restauration sur une copie. Après la migration VIP si nécessaire, exécuter la [migration des statuts](scripts/migrations/statuts-comptes.sql) dans une transaction sur la base concernée avant le démarrage. Le schéma neuf inclut ces colonnes. Les comptes existants restent actifs. Les jetons émis avant cette version nécessitent une nouvelle connexion. Les invitations et la récupération du mot de passe restent à développer.
+
+Voir le [guide des comptes](docs/demo/gestion-comptes.md) pour les méthodes, les tests et les contrôles SQL.
 
 ## Statistiques et zones VIP
 

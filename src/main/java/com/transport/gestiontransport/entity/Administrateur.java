@@ -6,13 +6,14 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "administrateurs")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Administrateur extends BaseEntity {
+public class Administrateur extends Compte {
 
     @Column(nullable = false, unique = true)
     private String matricule;

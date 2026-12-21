@@ -41,6 +41,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
         >
       </div>
 
+      <a mat-stroked-button routerLink="/admin/comptes">{{ language.t('nav.comptes') }}</a>
       @if (loading()) {
         <div class="loading-panel">
           <mat-spinner

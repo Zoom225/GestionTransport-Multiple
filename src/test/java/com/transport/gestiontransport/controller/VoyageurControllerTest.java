@@ -185,7 +185,7 @@ class VoyageurControllerTest {
         VoyageurLoginRequest loginRequest = new VoyageurLoginRequest("L12345", "Voyageur1234!");
         when(voyageurService.authenticate("L12345", "Voyageur1234!")).thenReturn(voyageurEntity);
         when(voyageurMapper.toResponse(any(Voyageur.class))).thenReturn(voyageurResponse);
-        when(jwtConfig.generateToken(any(String.class), any(String.class))).thenReturn("mocked-jwt-token");
+        when(jwtConfig.generateToken(any(String.class), any(String.class), org.mockito.ArgumentMatchers.nullable(Long.class), org.mockito.ArgumentMatchers.anyLong())).thenReturn("mocked-jwt-token");
 
         mockMvc.perform(post("/api/voyageurs/login")
                         .with(csrf())

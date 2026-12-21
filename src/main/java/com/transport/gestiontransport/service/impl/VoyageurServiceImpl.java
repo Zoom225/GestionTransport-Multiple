@@ -124,7 +124,7 @@ public class VoyageurServiceImpl implements VoyageurService {
 
         if (!StringUtils.hasText(password)
                 || !StringUtils.hasText(voyageur.getPasswordHash())
-                || !passwordEncoder.matches(password, voyageur.getPasswordHash())) {
+                || !passwordEncoder.matches(password, voyageur.getPasswordHash()) || !voyageur.actif()) {
             throw new org.springframework.security.authentication.BadCredentialsException("Identifiants invalides.");
         }
 
