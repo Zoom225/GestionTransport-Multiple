@@ -141,6 +141,7 @@ export type TranslationKey =
   | 'nav.voyageurArea'
   | 'nav.adminLogin'
   | 'nav.dashboard'
+  | 'nav.comptes'
   | 'nav.voyageurs'
   | 'nav.agences'
   | 'nav.vehicules'
@@ -707,6 +708,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'nav.voyageurArea': 'Espace voyageur',
     'nav.adminLogin': 'Connexion admin',
     'nav.dashboard': 'Dashboard',
+    'nav.comptes': 'Comptes',
     'nav.voyageurs': 'Voyageurs',
     'nav.agences': 'Agences',
     'nav.vehicules': 'Vehicules',
@@ -1315,6 +1317,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'nav.voyageurArea': 'Passenger area',
     'nav.adminLogin': 'Admin login',
     'nav.dashboard': 'Dashboard',
+    'nav.comptes': 'Accounts',
     'nav.voyageurs': 'Passengers',
     'nav.agences': 'Agencies',
     'nav.vehicules': 'Vehicles',

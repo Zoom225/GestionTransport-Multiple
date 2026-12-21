@@ -10,13 +10,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "voyageurs")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Voyageur extends BaseEntity {
+public class Voyageur extends Compte {
 
     @Column(nullable = false, unique = true)
     private String matricule;

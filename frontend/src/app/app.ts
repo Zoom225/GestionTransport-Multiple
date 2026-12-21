@@ -185,6 +185,7 @@ import { LanguageSwitcherComponent } from './shared/components/language-switcher
             <a routerLink="/admin" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}" ariaCurrentWhenActive="page">{{ navText().dashboard }}</a>
             <a routerLink="/admin/agences" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ navText().agences }}</a>
             <a routerLink="/admin/vehicules" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ navText().vehicules }}</a>
+            <a routerLink="/admin/comptes" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ language.t('nav.comptes') }}</a>
             <a routerLink="/admin/voyageurs" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ language.t('premium.peopleRestrictions') }}</a>
             <a routerLink="/admin/trajets" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ language.t('premium.tripsBookings') }}</a>
             <a routerLink="/admin/indisponibilites" routerLinkActive="selected" ariaCurrentWhenActive="page">{{ navText().indisponibilites }}</a>

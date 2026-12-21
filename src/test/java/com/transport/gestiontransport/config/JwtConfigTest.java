@@ -31,11 +31,11 @@ class JwtConfigTest {
     void rejetteUnJetonDeLAncienneCleApresRotation() {
         JwtConfig avant = new JwtConfig(TEST_KEY, 60000);
         JwtConfig apres = new JwtConfig(ROTATED_TEST_KEY, 60000);
-        String token = avant.generateToken("TEST-VOYAGEUR", "VIP");
+        String token = avant.generateToken("TEST-VOYAGEUR", "VIP", 1L, 0L);
 
         assertThat(avant.readVerifiedClaims(token)).isPresent();
         assertThat(apres.readVerifiedClaims(token)).isEmpty();
-        assertThat(apres.readVerifiedClaims(apres.generateToken("TEST-VOYAGEUR", "VIP"))).isPresent();
+        assertThat(apres.readVerifiedClaims(apres.generateToken("TEST-VOYAGEUR", "VIP", 1L, 0L))).isPresent();
     }
 
     @Test

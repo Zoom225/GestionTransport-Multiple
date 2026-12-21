@@ -38,17 +38,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    private boolean sessionValide(Claims claims, com.transport.gestiontransport.entity.Compte compte) {
+        return compte.actif()
+                && compte.getId().equals(claims.get("compteId", Long.class))
+                && Long.valueOf(compte.getVersionSession()).equals(claims.get("versionSession", Long.class));
+    }
+
     private void authenticate(Claims claims) {
         String subject = claims.getSubject();
         String role = claims.get("role", String.class);
         if (subject.contains("@")) {
             administrateurRepository.findByEmail(subject)
-                    .filter(admin -> admin.getTypeAdministrateur().name().equals(role))
+                    .filter(admin -> sessionValide(claims, admin) && admin.getTypeAdministrateur().name().equals(role))
                     .ifPresent(admin -> setAuthentication(subject, "ADMIN", role));
             return;
         }
         voyageurRepository.findByMatriculeIgnoreCase(subject)
-                .filter(voyageur -> voyageur.getTypeVoyageur().name().equals(role))
+                .filter(voyageur -> sessionValide(claims, voyageur) && voyageur.getTypeVoyageur().name().equals(role))
                 .ifPresent(voyageur -> setAuthentication(subject, "VOYAGEUR", role));
     }
 

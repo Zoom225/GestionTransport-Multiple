@@ -2,7 +2,7 @@ import { HttpRequest, HttpResponse } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { AdminSessionService } from '../auth/admin-session.service';
 import { VoyageurSessionService } from '../auth/voyageur-session.service';
 import { authTokenInterceptor } from './auth-token.interceptor';
@@ -127,6 +127,17 @@ describe('authTokenInterceptor', () => {
       }
     } finally {
       environment.apiBaseUrl = previous;
+    }
+  });
+  it('efface la session révoquée sur 401 mais la conserve sur 403', async () => {
+    const session = TestBed.inject(AdminSessionService);
+    session.setSession({ token: 'test', email: 'test@example.org', nom: 'Test',
+      prenom: 'Test', role: 'GLOBAL', agenceId: null });
+    for (const status of [403, 401]) {
+      const http = TestBed.runInInjectionContext(() =>
+        authTokenInterceptor(new HttpRequest('GET', '/api/admin/comptes'), () => throwError(() => ({ status }))));
+      await expect(firstValueFrom(http)).rejects.toMatchObject({ status });
+      expect(session.token()).toBe(status === 401 ? null : 'test');
     }
   });
 });

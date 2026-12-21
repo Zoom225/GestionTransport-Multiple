@@ -34,11 +34,13 @@ public class JwtConfig {
         this.expiration = expiration;
     }
 
-    public String generateToken(String subject, String role) {
+    public String generateToken(String subject, String role, Long compteId, long version) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(subject)
                 .claim("role", role)
+                .claim("compteId", compteId)
+                .claim("versionSession", version)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expiration)))
                 .signWith(signingKey)

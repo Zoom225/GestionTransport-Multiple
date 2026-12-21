@@ -28,13 +28,13 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new BadCredentialsException("Identifiants invalides."));
 
         // Regle metier : un administrateur doit fournir un mot de passe valide.
-        if (!passwordEncoder.matches(request.getPassword(), admin.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.getPassword(), admin.getPasswordHash()) || !admin.actif()) {
             throw new BadCredentialsException("Identifiants invalides.");
         }
 
         String token = jwtConfig.generateToken(
                 admin.getEmail(),
-                admin.getTypeAdministrateur().name()
+                admin.getTypeAdministrateur().name(), admin.getId(), admin.getVersionSession()
         );
 
         log.info("Administrateur {} connecté avec succès", admin.getEmail());
