@@ -151,7 +151,7 @@ describe('CarHeroCarouselComponent', () => {
     expect(component.prepared().size).toBe(2);
     component.onImageError(0);fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('img').getAttribute('src')).toBe('images/mobilite-transport.svg');
-    expect(fixture.nativeElement.querySelectorAll('img')[1].getAttribute('src')).toBe('images/hero/san-pedro.webp');
+    expect(fixture.nativeElement.querySelectorAll('img')[1].getAttribute('src')).toBe('images/car-electrique-1024.webp');
     expect(fixture.nativeElement.querySelector('.carousel-photo:first-child source')).toBeNull();
     TestBed.inject(LanguageService).setLocale('en');fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.carousel-next').getAttribute('aria-label')).toBe('Next illustration');

@@ -22,7 +22,7 @@ Les contrôles des rôles et des agences restent assurés par les mécanismes ex
 
 ## Identité visuelle
 
-- Dans `shared/components/car-hero-carousel.component.ts`, le tracé est décoratif. Le nom de la photo suit la diapositive active via `slides[current()].label`. Le tracé ne représente pas une géolocalisation.
+- Dans `shared/components/car-hero-carousel.component.ts`, `slides` définit les quatre visuels automobiles. `advance()` change la photo toutes les six secondes lorsque `canRotate()` autorise le défilement. Les boutons, le clavier et le balayage permettent aussi de choisir une image via `select()`. Ces illustrations ne décrivent pas la flotte enregistrée en base.
 - Dans `features/home/pages/landing.page.ts`, chaque carte illustrée appelle `rechercher` avec la destination choisie. Le zoom respecte la préférence de réduction des animations.
 - Dans `shared/components/trajet-card.component.ts`, les repères distinguent départ et arrivée. Le tarif et les places sont regroupés.
 - Dans `features/voyageur/pages/voyageur-reservations-page.component.ts`, la classe `booking-ticket` applique le style de billet défini dans `frontend/src/styles.scss`. Les règles de réservation restent inchangées.
