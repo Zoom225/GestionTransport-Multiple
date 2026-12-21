@@ -28,10 +28,10 @@ import { LanguageService } from '../../core/i18n/language.service';
 }
 .carousel-photo.active { opacity: 1; }
 .carousel-photo picture, .carousel-photo img { display: block; width: 100%; height: 100%; }
-.carousel-photo img { object-fit: cover; object-position: 64% 55%; }
+.carousel-photo img { object-fit: cover; }
 .hero-shade {
   background:
-    linear-gradient(90deg, var(--color-primary), rgb(6 38 51 / 94%) 20%, rgb(6 48 52 / 75%) 43%, rgb(16 36 58 / 7%) 74%),
+    linear-gradient(90deg, #0b1c30, #092b35 32%, rgb(9 43 53 / 90%) 40%, transparent 64%),
     linear-gradient(0deg, rgb(16 36 58 / 96%), transparent 38%);
 }
 .hero-progress-track {
@@ -60,18 +60,13 @@ import { LanguageService } from '../../core/i18n/language.service';
   align-items: center;
   padding-block: clamp(3rem, 9vw, 7.5rem) 2.5rem;
 }
-.hero-copy { max-width: 805px; }
-.route-art { display:none; }
-@media (min-width: 1050px) {
-  .route-art {
-    display:block; position:absolute; width:min(27vw,400px); right:7%; top:26%;
-    pointer-events:none; filter:drop-shadow(0 3px 8px #081c36a8);
-  }
-  .route-art span {
-    position:absolute; right:17%; top:3%; background:#fff; color:#10243a;
-    padding:.65rem 1rem; border-radius:2rem; font-size:.88rem; font-weight:750;
-  }
-  .photo-credit > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+.hero-copy { max-width:min(48vw, 710px); }
+.carousel-photos { left:32%; }
+.carousel-photo img { object-position: 90% 50%; }
+@media (prefers-reduced-motion:no-preference) {
+  .carousel-photo { transform:translateX(5%); transition:opacity .7s ease, transform .9s ease-out; }
+  .carousel-photo.active { transform:translateX(0); }
 }
 .hero-eyebrow {
   display: flex;
@@ -86,12 +81,12 @@ import { LanguageService } from '../../core/i18n/language.service';
 }
 .hero-eyebrow::before { content: ''; width: 1.7rem; height: 2px; background: var(--color-accent); }
 h1 {
-  font-size: clamp(3rem, 5.2vw, 5.5rem);
+  font-size: clamp(2.4rem, 4.65vw, 4.5rem);
   font-weight: 770;
   line-height: .99;
   letter-spacing: -.045em;
   margin: 0;
-  text-wrap: initial;
+  text-wrap: balance;
 }
 h1 em { display: block; font-style: normal; color: #ffcb83; }
 .hero-lead {
@@ -135,7 +130,7 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   padding-bottom: 4.35rem;
 }
 .photo-credit { display: grid; gap: .12rem; font-size: .72rem; margin: 0; color: var(--color-surface); }
-.photo-credit a { color: inherit; text-decoration-color: rgb(245 247 250 / 55%); }
+
 .carousel-controls, .carousel-arrows, .carousel-dots { display: flex; align-items: center; }
 .carousel-controls { flex-wrap: wrap; gap: .3rem .75rem; }
 .carousel-arrows { gap: .35rem; }
@@ -169,12 +164,18 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .hero-copy { animation: hero-enter 480ms var(--ease-ui) both; }
 }
 @keyframes hero-enter { from { opacity: .84; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@media (max-width: 720px) {
+@media (min-width: 901px) {
+  .carousel-photo.sedan img { object-position: left center; }
+}
+@media (max-width: 900px) {
   .car-hero { min-height: auto; }
-  .hero-inner { padding-block: 3rem 2rem; align-items: start; }
-  .carousel-photos { inset: 0; height: 100%; }
-  .carousel-photo img { object-position: center 57%; }
-  .hero-shade { background: linear-gradient(90deg, rgb(15 23 42 / 94%), rgb(15 23 42 / 65%)); }
+
+  .carousel-photos { inset:0 0 auto; height:clamp(13rem,56vw,22rem); }
+  .carousel-photo img { object-position:center 55%; }
+  .hero-shade { background:linear-gradient(transparent 65%,#0b2132); height:clamp(13rem,56vw,22rem); }
+  .car-hero { background:#0b2132; }
+  .hero-copy { max-width:100%; }
+  .hero-inner { padding-block:clamp(12rem,53vw,21rem) 1rem; align-items:start; }
   h1 { font-size: clamp(2.63rem, 10vw, 4.3rem); }
   .hero-eyebrow { margin-bottom: .95rem; font-size: .68rem; letter-spacing: .12em; }
   .hero-lead { margin: 1rem 0 1.2rem; max-width: 36ch; }
@@ -206,13 +207,16 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
       <div class="carousel-photos" aria-live="off">
         @for (slide of slides; track slide.name; let i = $index) {
           @if (prepared().has(i)) {
-            <div class="carousel-photo" [class.active]="current() === i" [attr.aria-hidden]="current() !== i"
+            <div class="carousel-photo" [class.sedan]="slide.name === 'route'" [class.active]="current() === i" [attr.aria-hidden]="current() !== i"
               role="group" [attr.aria-roledescription]="language.t('carousel.slide')"
               [attr.aria-label]="language.t('carousel.position', {current: i + 1, total: slides.length})">
               <picture>
-                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/hero/' + slide.image + '.webp'"
-                   sizes="100vw"
-                  width="1280" height="853" [alt]="failed().has(i) ? language.t('design.carAlt') : slide.label"
+                @if (!failed().has(i)) {
+                  <source media="(max-width: 900px)" [srcset]="'images/car-' + slide.name + '-640.webp 640w, images/car-' + slide.name + '-1024.webp 1024w'" sizes="100vw" />
+                  <source [srcset]="'images/car-' + slide.name + '-1024.webp 1024w, images/car-' + slide.name + '-' + slide.width + '.webp ' + slide.width + 'w'" sizes="68vw" />
+                }
+                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/car-' + slide.name + '-1024.webp'"
+                  width="1024" height="576" [alt]="language.t(failed().has(i) ? 'design.carAlt' : slide.alt)"
                   [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
                   decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
               </picture>
@@ -237,23 +241,9 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
           </div>
         </div>
       </div>
-      <div class="route-art" aria-hidden="true">
-        <svg viewBox="0 0 360 205" fill="none">
-          <path d="M22 182C25 95 226 183 166 109S267 20 326 58" stroke="white" stroke-width="2.5" stroke-dasharray="6 8" stroke-linecap="round"/>
-          <circle cx="22" cy="182" r="13" fill="#ffffff44"/>
-          <circle cx="22" cy="182" r="7" fill="#00875a" stroke="white" stroke-width="3"/>
-          <path d="M326 58C302 32 307 14 326 14S350 32 326 58" fill="#ffa52e" stroke="white" stroke-width="3"/>
-          <circle cx="326" cy="31" r="6" fill="#10243a"/>
-        </svg>
-        <span>{{ slides[current()].label }}</span>
-      </div>
+
       <div class="hero-footer">
-        <p class="photo-credit">
-          <span>{{ slides[current()].label }}</span>
-          @if (slides[current()].url; as url) {
-            <a [href]="url" target="_blank" rel="noopener noreferrer">{{ slides[current()].author }} · Commons · CC0 <span aria-hidden="true">↗</span></a>
-          }
-        </p>
+        <p class="photo-credit">{{ language.t('carousel.illustration') }}</p>
         <div class="carousel-controls" role="group" [attr.aria-label]="language.t('carousel.controls')">
           <div class="carousel-arrows">
             <button type="button" class="carousel-previous" (click)="select(current() - 1)" [attr.aria-label]="language.t('carousel.previous')"><span aria-hidden="true">←</span></button>
@@ -283,10 +273,10 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'plateau', image:'abidjan-plateau', label:'Plateau, Abidjan', author:'ព្រះមហាក្សត្ររាជ', url:'https://commons.wikimedia.org/wiki/File:Abidjan_Plateau.png'},
-    {name:'lagune', image:'san-pedro', label:'Port de San-Pédro', author:'Dadrik', url:'https://commons.wikimedia.org/wiki/File:Port_de_San-Pédro_en_janvier_2024_02.jpg'},
-    {name:'route', image:'bouake', label:'Bouaké', author:'Yolande N’zi', url:'https://commons.wikimedia.org/wiki/File:La_ville_de_bouaké.jpg'},
-    {name:'savane', image:'yamoussoukro', label:'Mairie de Yamoussoukro', author:'Koume marcel', url:'https://commons.wikimedia.org/wiki/File:Mairie_de_Yamoussoukro.jpg'},
+    {name:'suv', alt:'carousel.suvAlt', width:1536},
+    {name:'electrique', alt:'carousel.electricAlt', width:1536},
+    {name:'route', alt:'carousel.roadAlt', width:1920},
+    {name:'partage', alt:'carousel.sharedAlt', width:1920},
   ] as const;
   readonly current = signal(0);
   readonly paused = signal(false);
