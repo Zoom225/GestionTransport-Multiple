@@ -121,7 +121,8 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
       }
       .trip-city { display:block; position:relative; padding-inline-start:1.2rem; padding-bottom:.8rem; }
       .trip-city::before { content:''; position:absolute; inset-inline-start:0; top:.5rem; width:8px; height:8px; border:2px solid var(--ui-primary); border-radius:50% 50% 50% 0; transform:rotate(-45deg); }
-      .trip-city:first-child::after { content:''; position:absolute; inset-inline-start:3px; top:1rem; bottom:-.5rem; border-inline-start:1px solid var(--ui-border); }
+      .trip-city:last-child::before { border-color:#c66100; background:#fff1df; }
+      .trip-city:first-child::after { content:''; position:absolute; inset-inline-start:3px; top:1rem; bottom:-.5rem; border-inline-start:2px dashed #88baaf; }
       .trip-city small {display:block; font-size:.8rem; color:var(--ui-text-secondary); font-weight:400; margin-top:.3rem;}
       p {
         font-size: 0.85rem;
@@ -133,6 +134,9 @@ import { RevealOnScrollDirective } from '../directives/reveal-on-scroll.directiv
         font-weight: 650;
       }
       .trip-bottom {
+        background:linear-gradient(100deg,#e6f8ef,#f3fbf9);
+        border-radius:14px;
+        padding:.85rem;
         border-top: 1px solid var(--ui-border);
         margin-top: 1.2rem;
         padding-top: 1.25rem;

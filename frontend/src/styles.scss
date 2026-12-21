@@ -501,3 +501,32 @@ tbody tr:hover { background: var(--ui-primary-soft); }
     scroll-behavior: auto !important;
   }
 }
+
+/* Surfaces partagées des espaces connectés */
+.admin-workspace, .traveller-workspace {
+  --mat-form-field-outlined-container-shape: 14px;
+  --mat-form-field-outlined-focus-outline-color: var(--ui-primary-strong);
+  --mat-table-header-headline-color: var(--ui-navy);
+  --mat-table-row-item-outline-color: #e6eeed;
+  .mat-mdc-header-row { background:#edf6f3; }
+  .mat-mdc-row:focus-within { background:#f0faf7; }
+  .card-soft { border:1px solid #dfeae7; box-shadow:0 8px 26px #10243a0a; }
+  .status-success, .status-error, .status-info {
+    border-inline-start:4px solid currentColor;
+    border-radius:12px;
+    overflow-wrap:anywhere;
+  }
+}
+.traveller-workspace .booking-ticket {
+  border-top: 5px solid var(--ui-primary-strong);
+  .mat-mdc-card-header { background:linear-gradient(105deg,#ecfaf4,#fff); padding-bottom:1rem; }
+  .mat-mdc-card-actions {
+    margin: .5rem 1rem;
+    padding:1rem 0;
+    border-top:2px dashed #c5dcd5;
+  }
+  .ds-data-value { font-variant-numeric:tabular-nums; }
+}
+@media (hover:hover) {
+  .admin-workspace .mat-mdc-row:hover { background:#f2faf7; }
+}

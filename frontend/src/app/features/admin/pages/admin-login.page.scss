@@ -17,7 +17,8 @@
 .login-hero {
   padding: clamp(2rem, 4vw, 3.5rem);
   color: var(--ui-surface);
-  background: radial-gradient(ellipse at 100% 0, var(--ui-primary-strong), transparent 65%), var(--color-primary);
+  background: linear-gradient(155deg,#06162bf5 10%,#102844bd 57%,#063b39f5),
+    url('/images/hero/abidjan-plateau.webp') center / cover;
   position: relative;
 }
 .login-hero-content {
@@ -35,7 +36,8 @@
   line-height: 1.08;
   letter-spacing: -0.05em;
   margin: 0 0 1.5rem;
-  max-width: 9ch;
+  max-width: 15ch;
+  text-wrap: balance;
 }
 .login-hero-sub {
   color: var(--ui-border);

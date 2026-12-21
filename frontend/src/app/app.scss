@@ -189,7 +189,7 @@ app-root {
   min-width: 0;
 }
 .app-footer {
-  background: var(--color-primary);
+  background:linear-gradient(110deg,#0d1d34 20%,#083d3a);
   border-top: 3px solid var(--color-accent);
   margin-top: var(--ui-space-section);
 }
@@ -336,4 +336,20 @@ app-root {
     transform: rotate(45deg) translateY(-2px);
   }
   .admin-menu-toggle[aria-expanded=true]::after { transform: rotate(225deg); }
+}
+
+.footer-links a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  &:hover { color:#ffcb83; }
+}
+.app-logo-suffix { color:var(--ui-primary-strong); }
+.admin-workspace .admin-navigation {
+  background:linear-gradient(160deg,#10223c 40%,#063c39);
+  box-shadow:0 14px 32px #0e253318;
+}
+@media (max-width:600px) {
+  .app-nav.open { padding-bottom:.5rem; }
+  .footer-links { display:grid; gap:.3rem; }
 }
