@@ -434,6 +434,7 @@ export class AdminIndisponibilitesServicePage {
     });
   }
 
+  // Enregistre une fermeture globale ou limitée à une agence.
   save(): void {
     if (this.form.invalid || this.loading()) {
       return;

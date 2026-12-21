@@ -75,6 +75,7 @@ public class PaiementController {
             @ApiResponse(responseCode = "404", description = "Réservation ou paiement introuvable",
                     content = @Content)
     })
+    // Utilise l’identité de session pour régler la réservation demandée.
     @PostMapping("/reservation/{reservationId}/pay")
     public ResponseEntity<PaiementResponse> payCurrentVoyageur(
             @Parameter(description = "ID de la réservation à payer", required = true)

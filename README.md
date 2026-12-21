@@ -371,3 +371,10 @@ Les captures de la nouvelle validation sont publiées comme artefact CI
 `preuves-navigateur-ivoire`. Un job non exécuté ou échoué ne prouve aucune validation.
 Les anciens audits et captures sont historiques : [ancien README](docs/historique/README-belgique.md)
 et [audit du candidat corrigé #115](docs/audit-final-tfe.md).
+
+## Dossier de soutenance
+
+- [Guide de démonstration et index de 82 méthodes](docs/soutenance/Guide-demonstration.pdf)
+- [Cahier des charges, diagrammes et dictionnaire PostgreSQL](docs/soutenance/Cahier-des-charges.pdf)
+
+Les liens de code pointent vers la révision annotée `3c8c28a`. Le modèle physique décrit dix tables et quinze clés étrangères, y compris les zones VIP.

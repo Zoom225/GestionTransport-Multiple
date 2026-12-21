@@ -291,6 +291,7 @@ public class VoyageurController {
             @ApiResponse(responseCode = "404", description = "Voyageur introuvable avec ce matricule",
                     content = @Content)
     })
+    // Reçoit la demande de connexion par matricule et produit la réponse du voyageur.
     @PostMapping("/login")
     public ResponseEntity<VoyageurResponse> login(@Valid @RequestBody VoyageurLoginRequest request) { // Modified
         Voyageur voyageur = voyageurService.authenticate(request.getMatricule(), request.getPassword()); // Modified

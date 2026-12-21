@@ -50,6 +50,7 @@ public class TrajetServiceImpl implements TrajetService {
     @org.springframework.beans.factory.annotation.Autowired
     void configurerHorloge(java.time.Clock clock) { this.clock = clock; }
 
+    // Prépare la création de trajet pour le voyageur identifié.
     @Override
     @Transactional
     public TrajetDto createTrajet(CreateTrajetRequest request, String username) {
@@ -61,6 +62,7 @@ public class TrajetServiceImpl implements TrajetService {
         return creerPourChauffeur(request, chauffeur, chauffeur);
     }
 
+    // Prépare un trajet créé depuis le parcours administratif.
     @Override
     @Transactional
     public TrajetDto createTrajetForAdmin(CreateTrajetRequest request) {
@@ -71,6 +73,7 @@ public class TrajetServiceImpl implements TrajetService {
         return creerPourChauffeur(request, chauffeur, null);
     }
 
+    // Contrôle les ressources et le créneau avant d’enregistrer le trajet.
     private TrajetDto creerPourChauffeur(CreateTrajetRequest request, Voyageur chauffeur, Voyageur organisateur) {
         if (request.villeDepart() == null || request.villeArrivee() == null) {
             throw new BusinessException("La ville de départ et la destination sont obligatoires.");
@@ -135,6 +138,7 @@ public class TrajetServiceImpl implements TrajetService {
         return searchPublicTrajets(null, null, null);
     }
 
+    // Filtre les trajets publics par origine, destination et date.
     @Override
     @Transactional(readOnly = true)
     public List<TrajetDto> searchPublicTrajets(DestinationIvoirienne depart, DestinationIvoirienne arrivee, LocalDate date) {
@@ -216,6 +220,7 @@ public class TrajetServiceImpl implements TrajetService {
         }
     }
 
+    // Revalide les contraintes du trajet avant de modifier sa planification.
     @Override
     @Transactional
     public TrajetDto updateTrajet(Long trajetId, TrajetRequest request) {
@@ -279,12 +284,14 @@ public class TrajetServiceImpl implements TrajetService {
         return trajetMapper.toTrajetDto(trajetRepository.save(trajet));
     }
 
+    // Contrôle la demande d’annulation et applique ses conséquences au trajet.
     @Override
     @Transactional
     public void cancelTrajet(Long trajetId, Long requesterId) {
         reservationService.cancelTrajet(trajetId, requesterId);
     }
 
+    // Recherche les trajets privés arrivés à échéance pour traiter leur conversion.
     @Override
     @Transactional
     public void checkAndConvertExpiredPrivateTrajets() {
@@ -304,6 +311,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .forEach(t -> imputerSanctionTrajetPriveIncomplet(t.getId()));
     }
 
+    // Impute la pénalité prévue pour un trajet privé incomplet éligible.
     @Override
     @Transactional
     public void imputerSanctionTrajetPriveIncomplet(Long trajetId) {
@@ -337,6 +345,7 @@ public class TrajetServiceImpl implements TrajetService {
         trajetRepository.save(trajet);
     }
 
+    // Enregistre le règlement de la sanction de l’organisateur.
     @Override
     @Transactional
     public void payerSanction(Long trajetId, Long voyageurId) {
@@ -360,6 +369,7 @@ public class TrajetServiceImpl implements TrajetService {
         trajetRepository.save(trajet);
     }
 
+    // Rend un trajet privé accessible aux autres voyageurs selon les règles prévues.
     @Override
     @Transactional
     public void convertToPublic(Long trajetId) {
@@ -378,6 +388,7 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     //la règle des 15 minutes entre deux trajets
+    // Recherche les conflits de planning du véhicule en tenant compte de la pause.
     private boolean isSlotAvailable(Vehicule vehicule, LocalDateTime start, LocalDateTime end) {
         int breakMinutes = vehicule.getAgence().getDureeEntreTrajetMinutes();
         List<Trajet> existingTrajets = trajetRepository.findOverlappingTrajets(
@@ -410,6 +421,7 @@ public class TrajetServiceImpl implements TrajetService {
         }
     }
         //methode les horaires d'ouverture propre pour une agence
+    // Vérifie que le créneau respecte les horaires d’ouverture de l’agence.
     private void validateAgenceOpeningHours(Vehicule vehicule, LocalDateTime debut, LocalDateTime fin) {
         LocalTime openingTime = vehicule.getAgence().getHeureOuverture();
         LocalTime closingTime = vehicule.getAgence().getHeureFermeture();
@@ -420,6 +432,7 @@ public class TrajetServiceImpl implements TrajetService {
         }
     }
 
+    // Vérifie que l’organisateur peut utiliser les véhicules de cette agence.
     private void validateAgenceAccessForOrganizer(Voyageur organisateur, Vehicule vehicule) {
         organisateur.verifierZoneVip(vehicule);
         if (organisateur.getTypeVoyageur() == TypeVoyageur.AGENCE) {

@@ -414,6 +414,7 @@ export class AdminVehiculesPage {
     });
   }
 
+  // Enregistre les informations du véhicule et son rattachement à une agence.
   save(): void {
     if (this.form.invalid || this.loading() || !this.form.controls.agenceId.value) {
       return;

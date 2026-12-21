@@ -21,6 +21,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtConfig jwtConfig;
 
+    // Vérifie les identifiants administrateur et prépare la réponse de session.
     @Override
     public LoginResponse login(LoginRequest request) {
         Administrateur admin = administrateurRepository

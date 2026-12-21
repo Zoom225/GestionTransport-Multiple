@@ -35,6 +35,7 @@ public class VoyageurEligibilityService {
         return r.getDateFin().isAfter(jour) && (r.getDateDebut() == null || !r.getDateDebut().isAfter(jour));
     }
 
+    // Restitue les sanctions du voyageur avec leurs périodes d’application.
     @Transactional(readOnly = true)
     public java.util.List<Sanction> historique(Long id) {
         var historique = new java.util.ArrayList<Sanction>();
@@ -58,12 +59,14 @@ public class VoyageurEligibilityService {
         return historique;
     }
 
+    // Calcule la possibilité de participer selon les restrictions et le solde.
     @Transactional(readOnly = true)
     public Statut statut(Long id) {
         return evaluer(voyageurs.findById(id).orElseThrow(() -> new ResourceNotFoundException("Voyageur introuvable.")));
     }
 
     // Same voyageur lock as penalty creation and debt settlement. Recheck inside the transaction.
+    // Bloque la participation lorsque le voyageur ne remplit pas les conditions.
     @Transactional
     public void verifier(Long id, boolean ajoutParTiers) {
         Voyageur voyageur = voyageurs.findByIdForUpdate(id)

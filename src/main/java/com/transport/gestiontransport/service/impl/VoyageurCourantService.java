@@ -29,6 +29,7 @@ public class VoyageurCourantService {
         return currentVoyageur().getId();
     }
 
+    // Empêche un voyageur de demander une opération au nom d’un autre compte.
     public void requireCurrentVoyageur(Long voyageurId) {
         // Regle metier : un voyageur ne peut agir que sur ses propres ressources.
         if (!currentVoyageurId().equals(voyageurId)) {

@@ -74,6 +74,7 @@ export class VoyageurProfilePage {
     this.reload();
   }
 
+  // Actualise les informations du profil et les indicateurs personnels.
   reload(): void {
     const voyageurId = this.voyageurId();
     if (!voyageurId) {
@@ -105,6 +106,7 @@ export class VoyageurProfilePage {
     });
   }
 
+  // Déclenche le règlement simulé de la pénalité liée au trajet.
   payerSanction(sanction: SanctionResponse): void {
     const trajetId = sanction.trajetId;
     if (trajetId === null || sanction.payee || !sanction.montant || this.reglementEnCours() !== null) return;

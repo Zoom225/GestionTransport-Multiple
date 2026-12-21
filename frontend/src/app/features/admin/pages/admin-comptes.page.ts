@@ -117,6 +117,7 @@ export class AdminComptesPage {
     return c.statut === 'ACTIF' ? (this.en() ? 'Disable' : 'Désactiver') : (this.en() ? 'Enable' : 'Réactiver');
   }
 
+  // Applique le changement de statut du compte après confirmation.
   confirmer(c: Compte) {
     if (!c.modifiable || this.envoi() || c.statut === 'EN_ATTENTE_ACTIVATION') return;
     this.envoi.set(true);

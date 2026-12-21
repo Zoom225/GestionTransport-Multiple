@@ -141,6 +141,7 @@ export class TrajetSearchComponent {
       if (!destinations.some(v => v.code === this.form.controls[nom].value)) this.form.controls[nom].reset();
     }
   }
+  // Transmet les critères du formulaire à la page qui affiche les résultats.
   search(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.chargementVilles()) return;

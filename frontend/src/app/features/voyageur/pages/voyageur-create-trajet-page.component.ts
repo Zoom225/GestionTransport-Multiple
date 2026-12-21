@@ -437,6 +437,7 @@ export class VoyageurCreateTrajetPage {
     });
   }
 
+  // Actualise les choix du formulaire selon l’agence sélectionnée.
   onAgenceChange(agenceId: number | null): void {
     this.vehiculesRequest?.unsubscribe();
     this.vehicleError.set('');
@@ -481,6 +482,7 @@ export class VoyageurCreateTrajetPage {
     });
   }
 
+  // Prépare les données du trajet et demande sa création au serveur.
   submit(): void {
     if (this.voyageur()?.participation?.peutParticiper === false) {
       this.errorMessage.set(this.voyageur()!.participation!.message);
@@ -606,6 +608,7 @@ export class VoyageurCreateTrajetPage {
     return apiMessage;
   }
 
+  // Traite les matricules invités après la création du trajet privé.
   private handleInvites(createdTrajet: TrajetResponse): void {
     const invitees = [
       this.form.controls.passager1.getRawValue(),

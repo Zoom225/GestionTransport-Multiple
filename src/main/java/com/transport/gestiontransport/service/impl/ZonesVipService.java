@@ -24,6 +24,7 @@ public class ZonesVipService {
 
     public record Acces(@NotNull Boolean vip, @NotNull Set<@NotNull @Positive Long> agenceIds) {}
 
+    // Restitue le statut VIP et les identifiants des agences autorisées.
     @Transactional(readOnly = true)
     public Acces consulter(Long id) {
         autorisation.requireGlobalAdmin();
@@ -31,6 +32,7 @@ public class ZonesVipService {
                 .orElseThrow(() -> new ResourceNotFoundException("Voyageur introuvable.")));
     }
 
+    // Enregistre les agences supplémentaires auxquelles le voyageur VIP peut accéder.
     @Transactional
     public Acces attribuer(Long id, Acces acces) {
         autorisation.requireGlobalAdmin();

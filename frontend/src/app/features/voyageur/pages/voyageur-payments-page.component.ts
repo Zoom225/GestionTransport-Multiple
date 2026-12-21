@@ -317,6 +317,7 @@ export class VoyageurPaymentsPage {
     this.loadPayments();
   }
 
+  // Charge l’historique des paiements du voyageur.
   loadPayments(): void {
     const voyageurId = this.voyageurId();
     if (!voyageurId) {

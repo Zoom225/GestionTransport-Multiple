@@ -20,6 +20,7 @@ public class VehiculeServiceImpl implements VehiculeService {
     private final VehiculeRepository vehiculeRepository;
     private final AgenceService agenceService;
 
+    // Rattache le nouveau véhicule à son agence avant enregistrement.
     @Override
     public Vehicule create(Vehicule vehicule, Long agenceId) {
         Agence agence = agenceService.getById(agenceId);
