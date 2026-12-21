@@ -38,6 +38,8 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 ## Statistiques et zones VIP
 
+Consulter [l’audit fonctionnel](docs/audit-fonctionnel-transport.md) pour reproduire les contrôles d’accès et comparer les recettes affichées avec PostgreSQL.
+
 | Action | Qui peut la réaliser ? | API |
 | --- | --- | --- |
 | Consulter les réservations, les demandes en attente et les recettes sur le tableau de bord | Administrateur global pour le réseau ou administrateur local pour son agence | `GET /api/admin/statistiques` |
