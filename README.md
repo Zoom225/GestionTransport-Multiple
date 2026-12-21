@@ -20,6 +20,7 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 ## Table des matières
 
+- [Statistiques et zones VIP](#statistiques-et-zones-vip)
 - [État de la localisation](#état-de-la-localisation)
 - [Configuration et connexion PostgreSQL](#configuration-et-connexion-postgresql)
   - [Démarrage PostgreSQL](#démarrage-postgresql)
@@ -34,6 +35,19 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 - [Image Docker](#image-docker)
 - [Localisation et règles métier](#localisation-et-règles-métier)
 - [Sécurité et documentation](#sécurité-et-documentation)
+
+## Statistiques et zones VIP
+
+| Action | Qui peut la réaliser ? | API |
+| --- | --- | --- |
+| Consulter les réservations, les demandes en attente et les recettes sur le tableau de bord | Administrateur global pour le réseau ou administrateur local pour son agence | `GET /api/admin/statistiques` |
+| Consulter ou modifier les zones VIP dans **Administration → Voyageurs → Zones VIP** | Administrateur global | `GET` et `PUT /api/admin/voyageurs/{id}/zones-vip` |
+
+Le serveur calcule les recettes en FCFA à partir des paiements au statut `PAYE`. Un remboursement retire le montant des recettes. Les indicateurs ne nécessitent qu’une requête de statistiques, quel que soit le nombre de trajets.
+
+Pour limiter un voyageur `GLOBAL`, activer le profil VIP et choisir les agences autorisées. La zone d’un trajet correspond à l’agence de son véhicule. **Retirer toutes les agences en gardant la limitation active bloque toutes les zones.** Désactiver la limitation rétablit le périmètre GLOBAL.
+
+Les [étapes de démonstration](docs/demo/zones-vip-et-dettes.md) relient chaque action aux méthodes Java et Angular, puis aux tests de suspension et de dette. Le [guide de consolidation](docs/consolidation-transport.md) détaille les indicateurs du tableau de bord.
 
 ## État de la localisation
 
@@ -64,8 +78,8 @@ Ces références correspondent à l’instance locale de soutenance.
 | ORM | Hibernate |
 | Persistance | Spring Data JPA |
 | Hibernate `ddl-auto` | `validate` |
-| Nombre de tables | 9 |
-| Nombre de clés étrangères | 13 |
+| Nombre de tables | 10 |
+| Nombre de clés étrangères | 15 |
 | Nombre de séquences | 9 |
 | Nombre de voyageurs | 4 |
 | Nombre d’administrateurs | 2 |
@@ -90,6 +104,8 @@ docker compose ps
 Sur un volume neuf, suivre la première préparation de la base décrite dans le
 [guide PostgreSQL et Hibernate](docs/configuration-postgresql-hibernate.md).
 
+Pour une base ivoirienne créée avant les zones VIP, sauvegarder la base et vérifier la restauration sur une copie. Appliquer ensuite la [migration VIP](scripts/migrations/zones-vip.sql) à la base concernée avant le démarrage. Elle ajoute la colonne `voyageurs.vip` et la table `voyageur_zones_vip`. Les comptes existants conservent leurs droits par défaut. Le [schéma neuf](scripts/schema-cote-ivoire.sql) inclut déjà ces changements.
+
 ### Démarrage du backend
 
 Depuis la racine, utiliser le Maven Wrapper fourni avec le projet.
@@ -98,9 +114,16 @@ Depuis la racine, utiliser le Maven Wrapper fourni avec le projet.
 .\mvnw.cmd spring-boot:run
 ```
 
-Dans IntelliJ, ouvrir `pom.xml` avec le SDK 21 et lancer
-`GestionTransportApplication.java` depuis la flèche verte. Garder la racine du projet
-comme répertoire de travail pour charger `.env`.
+Dans IntelliJ, ouvrir la racine du dépôt comme projet Maven avec le SDK 21. Choisir **une seule** configuration puis cliquer sur **Run**.
+
+| Configuration | Usage |
+| --- | --- |
+| [TransportMultiple](.run/GestionTransport-Multiple.run.xml) | Démarrage habituel avec les paramètres du projet |
+| [Swagger local (8080)](.run/Swagger-local.run.xml) | Démonstration sur `127.0.0.1` avec les traitements planifiés désactivés |
+
+Les deux configurations utilisent la racine du dépôt pour charger `.env`. Pour tester les expirations automatiques, utiliser **TransportMultiple** avec la planification active. Arrêter la première instance avant de changer de configuration.
+
+Attendre le message `Started GestionTransportApplication`, puis ouvrir [Swagger UI](http://localhost:8080/swagger-ui/index.html). Si la page reste inaccessible, vérifier [la santé du serveur](http://localhost:8080/actuator/health) et [le document OpenAPI](http://localhost:8080/v3/api-docs). Si le serveur ne répond pas, consulter la console IntelliJ et vérifier PostgreSQL, la migration VIP et la disponibilité du port 8080.
 
 ### Démarrage du frontend
 

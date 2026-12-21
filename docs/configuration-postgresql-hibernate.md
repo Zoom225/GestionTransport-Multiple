@@ -79,7 +79,9 @@ développement applique les évolutions de mappings sur sa base dédiée.
 [Initialisation Spring Boot](https://docs.spring.io/spring-boot/3.5/how-to/data-initialization.html),
 [priorité des paramètres](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html).
 
-## Schéma observé sur la nouvelle base isolée
+## Schéma observé avant la migration VIP
+
+Les mesures ci-dessous précèdent la [migration VIP](../scripts/migrations/zones-vip.sql). Le schéma SQL actuel comporte 10 tables, 15 clés étrangères et 9 séquences. Voir le [guide de démarrage](../README.md#démarrage-postgresql).
 
 | Élément | Génération Hibernate update | Schéma SQL de démonstration |
 | --- | --- | --- |

@@ -1,0 +1,24 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Swagger local (8080)" type="MavenRunConfiguration" factoryName="Maven">
+    <MavenSettings>
+      <option name="myRunnerParameters">
+        <MavenRunnerParameters>
+          <option name="isPomExecution" value="true" />
+          <option name="workingDirPath" value="$PROJECT_DIR$" />
+          <option name="pomFileName" value="" />
+          <option name="goals">
+            <list>
+              <option value="spring-boot:run" />
+              <option value="-Dspring-boot.run.arguments=--server.address=127.0.0.1" />
+              <option value="-Dspring-boot.run.jvmArguments=-Dapp.scheduling.enabled=false" />
+            </list>
+          </option>
+          <option name="profiles">
+            <set />
+          </option>
+        </MavenRunnerParameters>
+      </option>
+    </MavenSettings>
+    <method v="2" />
+  </configuration>
+</component>
