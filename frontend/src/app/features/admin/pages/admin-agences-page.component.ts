@@ -271,6 +271,7 @@ export class AdminAgencesPage {
     });
   }
 
+  // Enregistre les paramètres de l’agence depuis le formulaire.
   save(): void {
     if (this.form.invalid || this.loading() || this.adminSession.isAgenceAdmin()) {
       if (this.adminSession.isAgenceAdmin()) {

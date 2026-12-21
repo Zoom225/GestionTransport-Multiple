@@ -32,6 +32,7 @@ public class VoyageurServiceImpl implements VoyageurService {
     @org.springframework.beans.factory.annotation.Autowired
     void configurerHorloge(java.time.Clock clock) { this.clock = clock; }
 
+    // Enregistre le profil du voyageur avec ses informations de rattachement.
     @Override
     public Voyageur create(Voyageur voyageur) {
         voyageur.setMatricule(normalizeMatricule(voyageur.getMatricule()));
@@ -116,6 +117,7 @@ public class VoyageurServiceImpl implements VoyageurService {
         restrictionRepository.save(restriction);
     }
 
+    // Vérifie le matricule, le mot de passe et les conditions d’accès au compte.
     @Override
     public Voyageur authenticate(String matricule, String password) {
         String normalizedMatricule = normalizeMatricule(matricule);
@@ -131,6 +133,7 @@ public class VoyageurServiceImpl implements VoyageurService {
         return voyageur;
     }
 
+    // Associe une restriction à son événement pour éviter une double sanction.
     @Override
     @org.springframework.transaction.annotation.Transactional
     public void addRestrictionPourEvenement(Long voyageurId, String source, String motif) {

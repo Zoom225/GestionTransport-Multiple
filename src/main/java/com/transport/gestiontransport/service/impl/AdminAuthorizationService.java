@@ -40,6 +40,7 @@ public class AdminAuthorizationService {
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
+    // Réserve les opérations transversales aux administrateurs globaux.
     public void requireGlobalAdmin() {
         // Regle metier : certaines actions sont reservees a l'admin GLOBAL.
         if (currentAdmin().getTypeAdministrateur() != TypeAdministrateur.GLOBAL) {
@@ -47,6 +48,7 @@ public class AdminAuthorizationService {
         }
     }
 
+    // Refuse l’accès à une agence extérieure au périmètre de l’administrateur.
     public void checkAgenceAccess(Long agenceId) {
         Administrateur admin = currentAdmin();
         if (admin.getTypeAdministrateur() == TypeAdministrateur.GLOBAL) {
@@ -88,6 +90,7 @@ public class AdminAuthorizationService {
                 .toList();
     }
 
+    // Limite la liste des trajets au périmètre administratif autorisé.
     public List<Trajet> filterTrajets(List<Trajet> trajets) {
         Administrateur admin = currentAdmin();
         if (admin.getTypeAdministrateur() == TypeAdministrateur.GLOBAL) {

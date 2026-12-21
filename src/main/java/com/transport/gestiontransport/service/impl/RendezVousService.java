@@ -18,6 +18,7 @@ public class RendezVousService {
     private final VoyageurCourantService voyageurs;
     private final AdminAuthorizationService administrateurs;
 
+    // Restitue les informations de rendez-vous selon les droits de consultation.
     @Transactional(readOnly = true)
     public com.transport.gestiontransport.dto.response.RendezVousDto consulter(Long trajetId) {
         try {

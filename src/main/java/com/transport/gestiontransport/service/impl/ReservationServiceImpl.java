@@ -56,6 +56,7 @@ public class ReservationServiceImpl implements ReservationService {
         }
     }
 
+    // Contrôle la participation et prépare la réservation avec son paiement en attente.
     @Override
     @Transactional
     public Reservation create(Long trajetId, Long voyageurId, Long requesterId) {
@@ -82,6 +83,7 @@ public class ReservationServiceImpl implements ReservationService {
         return reservation;
     }
 
+    // Traite les invitations de voyageurs identifiés par leur matricule.
     @Override
     @Transactional
     public List<Reservation> createForInvites(Long trajetId, Long requesterId, List<String> matricules) {
@@ -145,6 +147,7 @@ public class ReservationServiceImpl implements ReservationService {
      * Une demande EN_ATTENTE ne garantit pas la place tant que le paiement n'est pas validé.
      * Seul le titulaire de la réservation peut procéder au règlement dans le délai imparti.
      */
+    // Vérifie que la réservation peut encore être réglée par ce voyageur.
     @Override
     @Transactional
     public Reservation preparePaiement(Long reservationId, Long voyageurId) {
@@ -178,6 +181,7 @@ public class ReservationServiceImpl implements ReservationService {
      * 3. Si les 4 places clients sont confirmées, le trajet passe automatiquement au statut COMPLET.
      * 4. Toute tentative ultérieure de confirmation sur ce trajet sera rejetée.
      */
+    // Confirme la place et met à jour le nombre de passagers du trajet.
     @Override
     @Transactional
     public void confirm(Long reservationId) {
@@ -195,6 +199,7 @@ public class ReservationServiceImpl implements ReservationService {
         reservationRepository.save(reservation);
     }
 
+    // Applique l’annulation de la réservation et ses effets sur la place.
     @Override
     @Transactional
     public void cancel(Long reservationId) {
@@ -218,6 +223,7 @@ public class ReservationServiceImpl implements ReservationService {
         reservationRepository.save(reservation);
     }
 
+    // Vérifie les droits du demandeur avant de traiter son annulation.
     @Override
     @Transactional
     public void cancelForUser(Long reservationId, Long voyageurId) {
@@ -276,6 +282,7 @@ public class ReservationServiceImpl implements ReservationService {
         }
     }
 
+    // Enregistre l’absence et le motif déclarés par l’administration.
     @Override
     @Transactional
     public Reservation declarerAbsence(Long reservationId, String motif) {
@@ -306,6 +313,7 @@ public class ReservationServiceImpl implements ReservationService {
         return reservation;
     }
 
+    // Repère les demandes restées impayées au-delà du délai prévu.
     @Override
     @Transactional
     public void expirePendingReservations() {

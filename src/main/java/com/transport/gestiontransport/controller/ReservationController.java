@@ -62,6 +62,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Trajet ou voyageur introuvable",
                     content = @Content)
     })
+    // Reçoit la demande de place et transmet au service les identifiants concernés.
     @PostMapping
     public ResponseEntity<ReservationResponse> create(@Valid @RequestBody ReservationRequest request) {
         Voyageur currentVoyageur = currentVoyageurService.currentVoyageur();
@@ -87,6 +88,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "400", description = "Règle métier non respectée ou matricule introuvable",
                     content = @Content)
     })
+    // Transmet les matricules invités pour un trajet privé.
     @PostMapping("/private-invites")
     public ResponseEntity<List<ReservationResponse>> createPrivateInvites(
             @Valid @RequestBody ReservationInviteRequest request) {

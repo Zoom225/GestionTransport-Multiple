@@ -152,6 +152,7 @@ export class AdminLoginPage {
     }),
   });
 
+  // Lance la connexion de l’administrateur et traite les erreurs de saisie.
   submit(): void {
     if (this.form.invalid || this.loading()) {
       return;

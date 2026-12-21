@@ -470,6 +470,7 @@ export class AdminTrajetsPage {
     );
   }
 
+  // Transmet la déclaration d’absence associée à une réservation.
   declarerAbsence(reservation: ReservationResponse): void {
     if (this.motifAbsence.invalid || this.absenceEnCours()) return;
     this.absenceEnCours.set(true);
@@ -552,6 +553,7 @@ export class AdminTrajetsPage {
     });
   }
 
+  // Affiche les voyageurs inscrits au trajet choisi.
   showReservations(trajet: TrajetResponse): void {
     if (this.selectedTrajetId() === trajet.id) {
       this.selectedTrajetId.set(null);
@@ -572,6 +574,7 @@ export class AdminTrajetsPage {
     });
   }
 
+  // Demande le passage du trajet privé au catalogue public.
   convertToPublic(trajetId: number): void {
     this.message.set('');
     this.errorMessage.set('');

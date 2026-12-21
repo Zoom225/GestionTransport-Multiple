@@ -39,6 +39,7 @@ public class PaiementServiceImpl implements PaiementService {
      * @param voyageurId identifiant du voyageur payeur (doit être le titulaire)
      * @return le paiement validé au statut PAYE
      */
+    // Valide le règlement simulé et déclenche la confirmation de la réservation.
     @Override
     @Transactional
     public Paiement pay(Long reservationId, Long voyageurId) {
@@ -86,6 +87,7 @@ public class PaiementServiceImpl implements PaiementService {
         }
     }
 
+    // Contrôle les paiements non réglés avant le départ.
     @Override
     @Transactional
     public void checkUnpaidBeforeTrajet() {

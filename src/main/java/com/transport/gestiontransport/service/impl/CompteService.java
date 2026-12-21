@@ -35,6 +35,7 @@ public class CompteService {
         return resultats;
     }
 
+    // Modifie l’accès au compte voyageur indépendamment des sanctions de trajet.
     @Transactional
     public CompteResponse changerVoyageur(Long id, StatutCompte statut) {
         var acteur = autorisation.currentAdmin();
@@ -48,6 +49,7 @@ public class CompteService {
         return decrire(cible);
     }
 
+    // Contrôle et applique la modification du statut d’un compte administrateur.
     @Transactional
     public CompteResponse changerAdministrateur(Long id, StatutCompte statut) {
         var acteur = autorisation.currentAdmin();

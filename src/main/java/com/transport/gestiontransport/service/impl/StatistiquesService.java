@@ -13,6 +13,7 @@ public class StatistiquesService {
     private final AdminAuthorizationService autorisation;
     private final ReservationRepository reservations;
 
+    // Regroupe les indicateurs consultables dans le périmètre administratif.
     @Transactional(readOnly = true)
     public StatistiquesResponse consulter() {
         var admin = autorisation.currentAdmin();

@@ -478,6 +478,7 @@ export class VoyageurReservationsPage {
     this.loadOrganisedTrajets();
   }
 
+  // Récupère les réservations du compte connecté pour afficher leurs statuts.
   loadReservations(cancelledReservationId?: number): void {
     const voyageurId = this.voyageurId();
     if (!voyageurId) {
@@ -714,6 +715,7 @@ export class VoyageurReservationsPage {
     );
   }
 
+  // Demande l’ajout d’un voyageur au trajet géré par l’organisateur.
   addPassager(): void {
     const trajetId = this.managedTrajetId();
     if (
@@ -785,6 +787,7 @@ export class VoyageurReservationsPage {
     });
   }
 
+  // Demande au serveur de régler la réservation et actualise l’affichage.
   pay(reservation: ReservationResponse): void {
     const voyageurId = this.voyageurId();
     if (!voyageurId || this.actionId() !== null || !this.peutPayerReservation(reservation, Date.now())) {
@@ -827,6 +830,7 @@ export class VoyageurReservationsPage {
     return jours > 0 ? this.language.t('voyageur.reservations.countdownDays', { jours, duree }) : duree;
   }
 
+  // Détermine si le bouton de règlement doit être accessible.
   peutPayerReservation(reservation: ReservationResponse, maintenant = this.maintenant()): boolean {
     return reservation.statut === 'EN_ATTENTE'
       && reservation.paiement?.statut === 'EN_ATTENTE'
@@ -840,6 +844,7 @@ export class VoyageurReservationsPage {
     }
   }
 
+  // Transmet la demande d’annulation de la réservation sélectionnée.
   cancel(reservation: ReservationResponse): void {
     if (this.pendingCancellationId() !== reservation.id
         || this.actionId() !== null || !this.peutAnnulerReservation(reservation, Date.now())) {

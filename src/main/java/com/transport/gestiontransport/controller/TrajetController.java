@@ -61,6 +61,7 @@ public class TrajetController {
                     "Le chauffeur est identifié depuis la session ; un administrateur doit sélectionner un chauffeur autorisé.",
             security = @SecurityRequirement(name = "Bearer Auth")
     )
+    // Reçoit les données validées du trajet et oriente la création selon le rôle.
     @PostMapping
     public ResponseEntity<TrajetDto> createTrajet(@Valid @RequestBody CreateTrajetRequest request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

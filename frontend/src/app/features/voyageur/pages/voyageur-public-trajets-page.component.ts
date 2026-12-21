@@ -297,6 +297,7 @@ export class VoyageurPublicTrajetsPage {
     });
   }
 
+  // Demande une place sur le trajet sélectionné pour le voyageur connecté.
   joinTrajet(trajet: TrajetResponse): void {
     const voyageurId = this.voyageurSession.voyageurId();
     if (!voyageurId) {
@@ -350,6 +351,7 @@ export class VoyageurPublicTrajetsPage {
       && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
 
+  // Détermine si l’écran peut proposer de rejoindre ce trajet.
   canJoin(trajet: TrajetResponse): boolean {
     if (this.participation()?.peutRejoindreTrajet === false) return false;
     if (this.isOrganizer(trajet)) {
@@ -411,6 +413,7 @@ export class VoyageurPublicTrajetsPage {
     this.editingTrajetId.set(null);
   }
 
+  // Envoie les modifications du trajet au serveur pour validation.
   saveEdit(trajet: TrajetResponse): void {
     const voyageurId = this.voyageurSession.voyageurId();
     if (!voyageurId || this.editForm.invalid) {

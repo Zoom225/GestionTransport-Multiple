@@ -350,10 +350,12 @@ export class CarHeroCarouselComponent implements AfterViewInit {
     }
   }
 
+  // Commande la pause ou la reprise du carrousel.
   toggleRotation(): void {
     if (!this.reducedMotion()) this.paused.update(paused => !paused);
   }
 
+  // Affiche le visuel choisi et annonce sa position aux lecteurs d’écran.
   select(index: number): void {
     this.pause();
     this.advance(index);
@@ -371,10 +373,12 @@ export class CarHeroCarouselComponent implements AfterViewInit {
     if (index === this.current()) this.prepare((index + 1) % this.slides.length);
   }
 
+  // Remplace une photo indisponible par une illustration locale.
   onImageError(index: number): void {
     this.failed.update(values => new Set([...values,index]));
   }
 
+  // Passe à la diapositive suivante et revient au début après la dernière voiture.
   private advance(index: number): void {
     const next = (index + this.slides.length) % this.slides.length;
     this.prepare(next); this.current.set(next);

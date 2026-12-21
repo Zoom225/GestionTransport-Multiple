@@ -371,6 +371,7 @@ export class LandingPage {
     this.rechercher({});
     this.agencesApi.getAll().subscribe({next: agences => this.agences.set(agences), error: () => this.agences.set([])});
   }
+  // Applique les critères de départ, d’arrivée et de date au catalogue public.
   rechercher(filtres: RechercheTrajet): void {
     const mode = filtres.typeDeplacement;
     if (mode === 'DISTRICT_ABIDJAN' || mode === 'INTERURBAIN') {
@@ -392,6 +393,7 @@ export class LandingPage {
       },
     });
   }
+  // Oriente le visiteur vers le parcours de réservation du trajet choisi.
   reserver(): void {
     this.router.navigateByUrl(this.session.isAuthenticated() ? '/voyageur/trajets' : '/voyageur');
   }

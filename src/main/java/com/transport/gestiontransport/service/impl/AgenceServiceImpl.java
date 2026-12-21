@@ -15,6 +15,7 @@ public class AgenceServiceImpl implements AgenceService {
 
     private final AgenceRepository agenceRepository;
 
+    // Enregistre une agence et ses paramètres de fonctionnement.
     @Override
     public Agence create(Agence agence) {
         return agenceRepository.save(agence);

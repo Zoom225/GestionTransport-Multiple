@@ -229,6 +229,7 @@ export class VoyageurHomePage {
     }
   }
 
+  // Envoie les identifiants du voyageur et traite le résultat de la connexion.
   submit(): void {
     if (this.form.invalid || this.loading() || this.foundVoyageur()) {
       return;

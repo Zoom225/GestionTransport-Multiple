@@ -42,6 +42,7 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Erreur de validation : champ manquant ou format invalide.",
                     content = @Content)
     })
+    // Reçoit les identifiants administrateur et délègue la connexion au service.
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));

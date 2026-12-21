@@ -696,6 +696,7 @@ export class AdminVoyageursPage {
     import('../../../shared/models/voyageur.model').RestrictionResponse[]
   >([]);
 
+  // Affiche les restrictions du voyageur pour expliquer un blocage.
   voirRestrictions(id: number): void {
     this.historiqueVoyageurId.set(null);
     this.voyageursApi.getRestrictions(id).subscribe({
@@ -740,6 +741,7 @@ export class AdminVoyageursPage {
     });
   }
 
+  // Enregistre les agences autorisées pour le profil VIP sélectionné.
   sauverZones(id: number, panneau: HTMLDialogElement): void {
     this.envoiVip.set(true);
     this.voyageursApi.attribuerZonesVip(id, {

@@ -187,6 +187,7 @@ export class AdminHomePage {
     this.loadDashboard();
   }
 
+  // Charge les indicateurs du tableau de bord selon le périmètre autorisé.
   loadDashboard(): void {
     this.loading.set(true);
     this.errorMessage.set('');

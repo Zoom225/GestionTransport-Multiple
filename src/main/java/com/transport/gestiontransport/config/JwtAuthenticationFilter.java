@@ -26,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final AdministrateurRepository administrateurRepository;
     private final VoyageurRepository voyageurRepository;
 
+    // Examine le jeton de la requête avant de transmettre le contrôle à Spring Security.
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
