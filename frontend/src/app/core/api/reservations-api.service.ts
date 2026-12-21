@@ -15,6 +15,12 @@ export class ReservationsApiService {
   }
   constructor(private readonly http: HttpClient) {}
 
+  statistiques() {
+    return this.http.get<{ total: number; enAttente: number; recettes: number }>(
+      apiUrl('/admin/statistiques'),
+    );
+  }
+
   create(payload: ReservationRequest): Observable<ReservationResponse> {
     return this.http.post<ReservationResponse>(apiUrl('/reservations'), payload);
   }
@@ -39,4 +45,3 @@ export class ReservationsApiService {
     return this.http.patch<void>(apiUrl(`/reservations/${id}/cancel`), {});
   }
 }
-

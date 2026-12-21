@@ -1,6 +1,7 @@
 package com.transport.gestiontransport.repository;
 
 import java.math.BigDecimal;
+import com.transport.gestiontransport.entity.enums.StatutPaiement;
 
 import com.transport.gestiontransport.entity.*;
 import com.transport.gestiontransport.entity.enums.StatutTrajet;
@@ -25,6 +26,9 @@ class ReservationRepositoryTest {
     private ReservationRepository reservationRepository;
 
     @Autowired
+    private PaiementRepository paiementRepository;
+
+    @Autowired
     private TrajetRepository trajetRepository;
 
     @Autowired
@@ -45,13 +49,28 @@ class ReservationRepositoryTest {
         Voyageur passager = voyageurRepository.save(voyageur("G1002"));
         Trajet trajet = trajetRepository.save(trajet(vehicule, organisateur));
 
-        reservationRepository.save(Reservation.builder()
+        var reservation = reservationRepository.save(Reservation.builder()
                 .trajet(trajet)
                 .voyageur(passager)
                 .statut(StatutReservation.EN_ATTENTE)
                 .build());
 
         assertThat(reservationRepository.existsByTrajetIdAndVoyageurId(trajet.getId(), passager.getId())).isTrue();
+        var stats = reservationRepository.statistiques(false, agence.getId());
+        assertThat(stats.total()).isOne();
+        assertThat(stats.enAttente()).isOne();
+        assertThat(stats.recettes()).isZero();
+        assertThat(reservationRepository.statistiques(true, null).total()).isOne();
+        assertThat(reservationRepository.statistiques(false, -1L).total()).isZero();
+        assertThat(reservationRepository.statistiques(false, null).total()).isZero();
+        var paiement = paiementRepository.save(Paiement.builder()
+                .reservation(reservation).montant(new BigDecimal("1500"))
+                .statut(StatutPaiement.PAYE).build());
+        assertThat(reservationRepository.statistiques(false, agence.getId()).recettes())
+                .isEqualByComparingTo("1500");
+        assertThat(reservationRepository.statistiques(false, -1L).recettes()).isZero();
+        paiement.setStatut(StatutPaiement.REMBOURSE);
+        assertThat(reservationRepository.statistiques(true, null).recettes()).isZero();
     }
 
     private Agence agence() {

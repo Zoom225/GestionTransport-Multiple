@@ -14,7 +14,6 @@ import { AdminSessionService } from '../../../core/auth/admin-session.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { TrajetResponse } from '../../../shared/models/trajet.model';
 import { VoyageurResponse } from '../../../shared/models/voyageur.model';
-import { ReservationResponse } from '../../../shared/models/reservation.model';
 import { AgenceResponse, VehiculeResponse } from '../../../shared/models/agence-vehicule.model';
 import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
 
@@ -74,8 +73,8 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               <use href="images/ui-icons.svg#calendar" /></svg
           ></span>
           <p>{{ language.t('admin.home.reservations') }}</p>
-          <strong>{{ reservations().length }}</strong>
-          <span>{{ pendingReservationsCount() }} {{ language.t('admin.home.waiting') }}</span>
+          <strong>{{ statistiques().total }}</strong>
+          <span>{{ statistiques().enAttente }} {{ language.t('admin.home.waiting') }}</span>
         </div>
         <div class="admin-kpi slate">
           <span class="kpi-icon"
@@ -90,7 +89,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             ><svg class="ui-icon" aria-hidden="true"><use href="images/ui-icons.svg#payment" /></svg
           ></span>
           <p>{{ language.t('admin.home.revenue') }}</p>
-          <strong>{{ revenue() | currency: 'XOF' : 'FCFA' : '1.0-0' }}</strong>
+          <strong>{{ statistiques().recettes | currency: 'XOF' : 'FCFA' : '1.0-0' }}</strong>
           <span>{{ language.t('admin.home.validPayments') }}</span>
         </div>
       </div>
@@ -143,7 +142,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               </div>
               <div>
                 <span>{{ language.t('admin.home.pendingReservations') }}</span>
-                <strong>{{ pendingReservationsCount() }}</strong>
+                <strong>{{ statistiques().enAttente }}</strong>
               </div>
             </div>
           </mat-card-content>
@@ -166,20 +165,12 @@ export class AdminHomePage {
   readonly errorMessage = signal('');
   readonly trajets = signal<TrajetResponse[]>([]);
   readonly voyageurs = signal<VoyageurResponse[]>([]);
-  readonly reservations = signal<ReservationResponse[]>([]);
+  readonly statistiques = signal({ total: 0, enAttente: 0, recettes: 0 });
   readonly agences = signal<AgenceResponse[]>([]);
   readonly vehicules = signal<VehiculeResponse[]>([]);
 
-  readonly revenue = computed(() =>
-    this.reservations()
-      .filter((reservation) => reservation.paiement?.statut === 'PAYE')
-      .reduce((sum, reservation) => sum + (reservation.paiement?.montant ?? 0), 0),
-  );
   readonly completeTrajetsCount = computed(
     () => this.trajets().filter((trajet) => trajet.statut === 'COMPLET').length,
-  );
-  readonly pendingReservationsCount = computed(
-    () => this.reservations().filter((reservation) => reservation.statut === 'EN_ATTENTE').length,
   );
   readonly occupancyByAgence = computed(() => {
     const map = new Map<string, number>();
@@ -198,12 +189,13 @@ export class AdminHomePage {
     this.errorMessage.set('');
 
     forkJoin({
+      statistiques: this.reservationsApi.statistiques(),
       trajets: this.trajetsApi.getAll(),
       voyageurs: this.voyageursApi.getAll(),
       agences: this.agencesApi.getAll(),
       vehicules: this.vehiculesApi.getAll(),
     }).subscribe({
-      next: ({ trajets, voyageurs, agences, vehicules }) => {
+      next: ({ statistiques, trajets, voyageurs, agences, vehicules }) => {
         const filteredAgences = this.filterAgences(agences);
         const filteredVehicules = this.filterVehicules(vehicules);
         const filteredVoyageurs = this.filterVoyageurs(voyageurs);
@@ -214,30 +206,8 @@ export class AdminHomePage {
         this.voyageurs.set(filteredVoyageurs);
         this.trajets.set(filteredTrajets);
 
-        if (!filteredTrajets.length) {
-          this.reservations.set([]);
-          this.loading.set(false);
-          return;
-        }
-
-        forkJoin(
-          filteredTrajets.map((trajet) => this.reservationsApi.getByTrajet(trajet.id)),
-        ).subscribe({
-          next: (allReservations) => {
-            this.reservations.set(allReservations.flat());
-            this.loading.set(false);
-          },
-          error: (error) => {
-            this.loading.set(false);
-            this.errorMessage.set(
-              extractApiErrorMessage(
-                error,
-                this.language.t('admin.home.reservationsLoadError'),
-                (key) => this.language.t(key),
-              ),
-            );
-          },
-        });
+        this.statistiques.set(statistiques);
+        this.loading.set(false);
       },
       error: (error) => {
         this.loading.set(false);
