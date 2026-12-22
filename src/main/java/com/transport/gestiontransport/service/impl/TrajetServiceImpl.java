@@ -104,7 +104,7 @@ public class TrajetServiceImpl implements TrajetService {
         TypeTrajet type;
         try { type = TypeTrajet.valueOf(request.trajetType()); }
         catch (IllegalArgumentException | NullPointerException ex) { throw new BusinessException("Type de trajet invalide."); }
-        validateAgenceAccessForOrganizer(chauffeur, vehicule);
+        ReglesParticipation.verifierAgenceOrganisateur(chauffeur, vehicule);
         LocalDateTime fin = planning.verifierCreneau(vehicule, debut, null);
         if (trajetRepository.existsChauffeurOverlap(chauffeur.getId(), debut, fin, 0L)) {
             throw new BusinessException("Le chauffeur effectue déjà un trajet à cet horaire.");
@@ -147,9 +147,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .filter(t -> depart == null || t.getVilleDepart() == depart)
                 .filter(t -> arrivee == null || t.getVilleArrivee() == arrivee)
                 .filter(t -> date == null || t.getDateDebut().toLocalDate().equals(date))
-                .filter(t -> voyageur == null || voyageur.peutAccederZoneVip(t.getVehicule()))
-                .filter(t -> voyageur == null || voyageur.getTypeVoyageur() != TypeVoyageur.AGENCE
-                        || (voyageur.getAgence() != null && voyageur.getAgence().getId().equals(t.getVehicule().getAgence().getId())))
+                .filter(t -> ReglesParticipation.visibleAuCatalogue(voyageur, t.getVehicule()))
                 .map(trajetMapper::toTrajetDto).toList();
     }
 
@@ -241,8 +239,8 @@ public class TrajetServiceImpl implements TrajetService {
         Vehicule vehicule = vehiculeService.getById(request.getVehiculeId());
         entityManager.lock(vehicule, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(vehicule);
-        validateAgenceAccessForOrganizer(organisateur, vehicule);
-        validateAgenceAccessForOrganizer(trajet.getChauffeur(), vehicule);
+        ReglesParticipation.verifierAgenceOrganisateur(organisateur, vehicule);
+        ReglesParticipation.verifierAgenceOrganisateur(trajet.getChauffeur(), vehicule);
         LocalDateTime dateDebut = request.getDate().atTime(request.getHeureDebut());
         if (Boolean.FALSE.equals(vehicule.getDisponible())) throw new BusinessException("Ce véhicule est indisponible.");
         LocalDateTime dateFin = planning.verifierCreneau(vehicule, dateDebut, trajetId);
@@ -371,17 +369,5 @@ public class TrajetServiceImpl implements TrajetService {
         trajet.setTypeTrajet(TypeTrajet.PUBLIC);
         trajet.setDateConversionPublic(maintenant);
         trajetRepository.save(trajet);
-    }
-
-
-    // Vérifie que l’organisateur peut utiliser les véhicules de cette agence.
-    private void validateAgenceAccessForOrganizer(Voyageur organisateur, Vehicule vehicule) {
-        organisateur.verifierZoneVip(vehicule);
-        if (organisateur.getTypeVoyageur() == TypeVoyageur.AGENCE) {
-            // Regle metier : un voyageur AGENCE ne peut creer un trajet que sur sa propre agence.
-            if (organisateur.getAgence() == null || !organisateur.getAgence().getId().equals(vehicule.getAgence().getId())) {
-                throw new BusinessException("Un voyageur AGENCE ne peut créer un trajet que sur sa propre agence.");
-            }
-        }
     }
 }

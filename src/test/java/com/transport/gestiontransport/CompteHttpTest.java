@@ -66,6 +66,13 @@ class CompteHttpTest {
                 .andExpect(status().is(code));
     }
 
+    @Test void seuleLaConnexionAdminEstPubliqueDansAuth() throws Exception {
+        mvc.perform(get("/api/auth/login")).andExpect(status().isUnauthorized());
+        mvc.perform(get(API)).andExpect(status().isUnauthorized());
+        mvc.perform(get(API).header("Authorization", connexion(client.getMatricule(), 200)))
+                .andExpect(status().isForbidden());
+    }
+
     @Test void voyageurReactivationNeRestaurePasLeJeton() throws Exception {
         var ancien = connexion(client.getMatricule(), 200);
         var cible = "/voyageurs/" + client.getId();

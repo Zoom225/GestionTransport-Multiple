@@ -1,0 +1,190 @@
+<!-- En-tête trajets -->
+<div class="adm-trajet-header">
+  <div class="adm-trajet-header-inner">
+    <div class="adm-trajet-title-block">
+      <span class="adm-trajet-icon" aria-hidden="true"
+        ><svg class="ui-icon"><use href="images/ui-icons.svg#car" /></svg
+      ></span>
+      <div>
+        <h1 class="adm-trajet-title">{{ language.t('admin.trajets.title') }}</h1>
+        <p class="adm-trajet-sub">{{ language.t('admin.trajets.subtitle') }}</p>
+      </div>
+    </div>
+    <a routerLink="/admin" class="adm-trajet-back-btn">{{ language.t('common.back') }}</a>
+  </div>
+</div>
+
+<section class="page-shell">
+  <a mat-flat-button routerLink="/admin/trajets/new">Créer un trajet avec chauffeur</a>
+  <mat-form-field appearance="outline" class="w-full max-w-md"><mat-label>Type de déplacement</mat-label>
+    <mat-select [value]="filtreMode()" (selectionChange)="filtreMode.set($event.value)">
+      <mat-option value="">Tous les trajets, y compris historiques</mat-option>
+      <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
+      <mat-option value="INTERURBAIN">Interurbain</mat-option>
+    </mat-select>
+  </mat-form-field>
+  @if (loading()) {
+    <mat-spinner
+      [attr.aria-label]="language.t('transport.searching')"
+      diameter="32"
+    ></mat-spinner>
+  }
+  @if (message()) {
+    <p role="status" aria-live="polite" class="status-success">{{ message() }}</p>
+  }
+  @if (errorMessage()) {
+    <p role="alert" class="status-error">{{ errorMessage() }}</p>
+  }
+
+  <div class="grid gap-5 lg:grid-cols-2">
+    @for (trajet of filteredTrajets(); track trajet.id) {
+      <mat-card class="adm-trajet-card">
+        <mat-card-header class="adm-trajet-card-header">
+          <div class="adm-trajet-card-title-row">
+            <div>
+              <mat-card-title class="adm-trajet-card-title">{{
+                trajet.vehiculeNom
+              }}</mat-card-title>
+              <mat-card-subtitle class="adm-trajet-card-sub">
+                {{ trajet.agenceNom }}</mat-card-subtitle
+              >
+            </div>
+            <span class="ds-badge" [class]="typeBadgeClass(trajet.typeTrajet)">{{
+              statuts.typeLabel(trajet.typeTrajet)
+            }}</span>
+          </div>
+          <div class="adm-trajet-date-row">
+            <span> {{ trajet.date }}</span>
+            <span> {{ trajet.heureDebut }} – {{ trajet.heureFin }}</span>
+          </div>
+        </mat-card-header>
+
+        <mat-card-content class="adm-trajet-content">
+          <p><strong>{{ trajet.villeDepartLibelle ?? trajet.villeDepart }} → {{ trajet.villeArriveeLibelle ?? trajet.villeArrivee }}</strong></p>
+          <p>{{ trajet.geographie?.zoneDepart }} → {{ trajet.geographie?.zoneArrivee }}</p>
+          <app-rendez-vous [trajetId]="trajet.id" [villeDepart]="trajet.villeDepart ?? ''"
+            [villeArrivee]="trajet.villeArrivee ?? ''" [libelleDepart]="trajet.villeDepartLibelle ?? ''"
+            [libelleArrivee]="trajet.villeArriveeLibelle ?? ''" />
+          <div class="adm-trajet-info-grid">
+            <div class="adm-info-item">
+              <span class="adm-info-label">{{ language.t('admin.trajets.organizer') }}</span>
+              <span class="adm-info-value">{{ trajet.organisateurNom }}</span>
+            </div>
+            <div class="adm-info-item">
+              <span class="adm-info-label">{{ language.t('admin.trajets.status') }}</span>
+              <span class="ds-badge" [class]="statusBadgeClass(trajet.statut)">{{
+                trajetStatusLabel(trajet.statut)
+              }}</span>
+            </div>
+            <div class="adm-info-item adm-passagers-item">
+              <span class="adm-info-label">{{ language.t('admin.trajets.passagers') }}</span>
+              <div class="adm-passagers-bar">
+                <div
+                  class="adm-passagers-fill"
+                  [style.width.%]="(trajet.nbPassagersActuels / 4) * 100"
+                >
+                  <span>{{ trajet.nbPassagersActuels }}/4</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          @if (selectedTrajetId() === trajet.id) {
+            <div class="adm-reservations-panel">
+              <p class="adm-reservations-title">
+                {{ language.t('admin.trajets.reservations') }}
+              </p>
+              @for (reservation of selectedReservations(); track reservation.id) {
+                <div class="adm-reservation-item flex-wrap">
+                  <span class="font-medium">{{ reservation.voyageurNom }}</span>
+                  @if (reservation.absenceDeclareeLe) {
+                    <p>
+                      {{ language.t('ui.absenceReported') }}
+                      {{ reservation.absenceDeclareeLe | ivoireDate: 'dd/MM/yyyy HH:mm' }} :
+                      {{ reservation.motifAbsence }}
+                    </p>
+                  } @else if (peutDeclarerAbsence(reservation, trajet)) {
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="absenceSelectionnee.set(reservation.id)"
+                    >
+                      {{ language.t('ui.reportAbsence') }}
+                    </button>
+                    @if (absenceSelectionnee() === reservation.id) {
+                      <form
+                        class="grid gap-2 min-w-0 w-full"
+                        (submit)="$event.preventDefault(); declarerAbsence(reservation)"
+                      >
+                        <label [for]="'absence-' + reservation.id">{{
+                          language.t('ui.absenceReason')
+                        }}</label>
+                        <textarea
+                          class="w-full min-w-0 border rounded p-2"
+                          [id]="'absence-' + reservation.id"
+                          [formControl]="motifAbsence"
+                          maxlength="500"
+                          rows="3"
+                        ></textarea>
+                        <button
+                          mat-flat-button
+                          type="submit"
+                          [disabled]="motifAbsence.invalid || absenceEnCours()"
+                        >
+                          {{ language.t('ui.saveReport') }}
+                        </button>
+                      </form>
+                    }
+                  }
+                  <div class="flex gap-2">
+                    <span
+                      class="ds-badge"
+                      [class]="statuts.reservationBadgeClass(reservation.statut)"
+                      >{{ statuts.reservationStatusLabel(reservation.statut) }}</span
+                    >
+                    <span
+                      class="ds-badge"
+                      [class]="statuts.paymentBadgeClass(reservation.paiement?.statut, 'admin')"
+                      >{{ statuts.paymentStatusLabel(reservation.paiement?.statut) }}</span
+                    >
+                  </div>
+                </div>
+              } @empty {
+                <p class="text-sm text-slate-500 text-center py-2">
+                  {{ language.t('admin.trajets.noReservations') }}
+                </p>
+              }
+            </div>
+          }
+        </mat-card-content>
+
+        <mat-card-actions class="adm-trajet-actions">
+          <button
+            class="adm-trajet-btn-details"
+            type="button"
+            (click)="showReservations(trajet)"
+          >
+            {{
+              selectedTrajetId() === trajet.id
+                ? language.t('admin.trajets.hideDetails')
+                : language.t('admin.trajets.showDetails')
+            }}
+          </button>
+          <button
+            class="adm-trajet-btn-convert"
+            type="button"
+            (click)="convertToPublic(trajet.id)"
+            [disabled]="trajet.typeTrajet !== 'PRIVE'"
+          >
+            {{ language.t('admin.trajets.convert') }}
+          </button>
+        </mat-card-actions>
+      </mat-card>
+    } @empty {
+      <div class="adm-trajet-empty lg:col-span-2">
+        <span></span>
+        <p>{{ language.t('admin.trajets.empty') }}</p>
+      </div>
+    }
+  </div>
+</section>

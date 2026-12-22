@@ -1,0 +1,120 @@
+<!-- En-tête fermetures -->
+<div class="adm-fer-header">
+  <div class="adm-fer-header-inner">
+    <div class="adm-fer-title-block">
+      <span class="adm-fer-icon" aria-hidden="true"
+        ><svg class="ui-icon"><use href="images/ui-icons.svg#lock" /></svg
+      ></span>
+      <div>
+        <h1 class="adm-fer-title">{{ language.t('admin.indisponibilites.title') }}</h1>
+        <p class="adm-fer-sub">{{ language.t('admin.indisponibilites.subtitle') }}</p>
+      </div>
+    </div>
+    <a routerLink="/admin" class="adm-fer-back-btn">{{ language.t('common.back') }}</a>
+  </div>
+</div>
+
+<section class="page-shell">
+  <!-- Formulaire -->
+  <div class="adm-fer-form-card">
+    <div class="adm-fer-form-header">
+      <span></span>
+      <h2 class="adm-fer-form-title">{{ language.t('common.create') }}</h2>
+    </div>
+    <form [formGroup]="form" class="grid gap-4 pt-4 md:grid-cols-2" (ngSubmit)="save()">
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.indisponibilites.date') }}</mat-label>
+        <input matInput type="date" formControlName="date" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.indisponibilites.reason') }}</mat-label>
+        <input matInput formControlName="raison" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.indisponibilites.agence') }}</mat-label>
+        <mat-select formControlName="agenceId">
+          <mat-option [value]="null">{{
+            language.t('admin.indisponibilites.noneGlobal')
+          }}</mat-option>
+          @for (agence of agences(); track agence.id) {
+            <mat-option [value]="agence.id">{{ agence.nom }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <div class="flex items-center">
+        <mat-checkbox formControlName="global" (change)="onGlobalChange($event.checked)">
+          {{ language.t('admin.indisponibilites.global') }}
+        </mat-checkbox>
+      </div>
+
+      @if (message()) {
+        <div class="status-success md:col-span-2">{{ message() }}</div>
+      }
+      @if (errorMessage()) {
+        <div class="status-error md:col-span-2">{{ errorMessage() }}</div>
+      }
+
+      <div class="flex flex-wrap items-center gap-3 md:col-span-2">
+        <button
+          class="adm-fer-btn-primary"
+          type="submit"
+          [disabled]="loading() || form.invalid"
+        >
+          {{ language.t('admin.indisponibilites.add') }}
+        </button>
+        <button class="adm-fer-btn-secondary" type="button" (click)="resetForm()">
+          {{ language.t('admin.indisponibilites.reset') }}
+        </button>
+        @if (loading()) {
+          <mat-spinner
+            [attr.aria-label]="language.t('transport.searching')"
+            diameter="24"
+          ></mat-spinner>
+        }
+      </div>
+    </form>
+  </div>
+
+  <!-- Liste des jours -->
+  <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+    @for (jour of filteredJours(); track jour.id) {
+      <div class="adm-fer-card" [class.adm-fer-card-global]="jour.global">
+        <div class="adm-fer-card-top">
+          <div class="adm-fer-date">{{ jour.date }}</div>
+          <span
+            class="adm-fer-badge"
+            [class.adm-fer-badge-global]="jour.global"
+            [class.adm-fer-badge-agence]="!jour.global"
+          >
+            {{
+              jour.global
+                ? language.t('admin.indisponibilites.global')
+                : language.t('admin.voyageurs.agence')
+            }}
+          </span>
+        </div>
+        @if (!jour.global) {
+          <div class="adm-fer-agence">{{ jour.agenceNom }}</div>
+        }
+        <div class="adm-fer-raison">
+          {{ jour.raison || language.t('admin.indisponibilites.reasonEmpty') }}
+        </div>
+        <div class="adm-fer-card-actions">
+          <button class="adm-fer-action-delete" type="button" (click)="remove(jour.id)">
+            {{ language.t('common.delete') }}
+          </button>
+        </div>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <div class="adm-fer-empty md:col-span-2 lg:col-span-3">
+          <span></span>
+          <p>{{ language.t('admin.indisponibilites.empty') }}</p>
+        </div>
+      }
+    }
+  </div>
+</section>
