@@ -27,7 +27,7 @@ import { LanguageService } from '../../core/i18n/language.service';
   transition: opacity 650ms cubic-bezier(.22, .61, .36, 1);
 }
 .carousel-photo.active { opacity: 1; }
-.carousel-photo picture, .carousel-photo img { display: block; width: 100%; height: 100%; }
+.carousel-photo img { display: block; width: 100%; height: 100%; }
 .carousel-photo img { object-fit: cover; }
 .hero-shade {
   background:
@@ -63,7 +63,21 @@ import { LanguageService } from '../../core/i18n/language.service';
 
 .hero-copy { max-width:min(48vw, 710px); }
 .carousel-photos { left:32%; }
-.carousel-photo img { object-position: 90% 50%; }
+.carousel-photo img { object-position:center; }
+.city {
+  position:absolute; top:10%; right:7%; display:flex; align-items:center; gap:.6rem;
+  padding:.55rem 1rem; border:1px solid #ffffff80; border-radius:2rem;
+  background:#082334dc; color:white; font-size:.9rem; font-weight:700;
+}
+.city::before { content:''; width:.6rem; height:.6rem; border-radius:50%; background:#ffad43; }
+.vehicle {
+  position:absolute; right:3%; bottom:17%; width:min(72%, 56rem); aspect-ratio:760/310;
+  background:url('/images/voiture-ivoire.svg') center / contain no-repeat;
+}
+.carousel-photo::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(transparent 46%,#07213180 65%,#0d2435e8 80%,#081e2f);
+}
 @media (prefers-reduced-motion:no-preference) {
   .carousel-photo { transform:translateX(5%); transition:opacity .7s ease, transform .9s ease-out; }
   .carousel-photo.active { transform:translateX(0); }
@@ -164,14 +178,13 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .hero-copy { animation: hero-enter 480ms var(--ease-ui) both; }
 }
 @keyframes hero-enter { from { opacity: .84; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@media (min-width: 901px) {
-  .carousel-photo.sedan img { object-position: left center; }
-}
+
 @media (max-width: 900px) {
   .car-hero { min-height: auto; }
 
   .carousel-photos { inset:0 0 auto; height:clamp(13rem,56vw,22rem); }
-  .carousel-photo img { object-position:center 55%; }
+  .city { top:6%; right:4%; padding:.35rem .7rem; font-size:.74rem; }
+  .vehicle { width:min(80%, 29rem); bottom:4%; right:8%; }
   .hero-shade { background:linear-gradient(transparent 65%,#0b2132); height:clamp(13rem,56vw,22rem); }
   .car-hero { background:#0b2132; }
   .hero-copy { max-width:100%; }
@@ -207,19 +220,17 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
       <div class="carousel-photos" aria-live="off">
         @for (slide of slides; track slide.name; let i = $index) {
           @if (prepared().has(i)) {
-            <div class="carousel-photo" [class.sedan]="slide.name === 'route'" [class.active]="current() === i" [attr.aria-hidden]="current() !== i"
+            <div class="carousel-photo" [class.active]="current() === i" [attr.aria-hidden]="current() !== i"
               role="group" [attr.aria-roledescription]="language.t('carousel.slide')"
               [attr.aria-label]="language.t('carousel.position', {current: i + 1, total: slides.length})">
-              <picture>
-                @if (!failed().has(i)) {
-                  <source media="(max-width: 900px)" [srcset]="'images/car-' + slide.name + '-640.webp 640w, images/car-' + slide.name + '-1024.webp 1024w'" sizes="100vw" />
-                  <source [srcset]="'images/car-' + slide.name + '-1024.webp 1024w, images/car-' + slide.name + '-' + slide.width + '.webp ' + slide.width + 'w'" sizes="68vw" />
-                }
-                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/car-' + slide.name + '-1024.webp'"
-                  width="1024" height="576" [alt]="language.t(failed().has(i) ? 'design.carAlt' : slide.alt)"
-                  [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
-                  decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
-              </picture>
+              <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/hero/' + slide.name + '.webp'"
+                width="1280" height="853" [alt]="failed().has(i) ? language.t('design.carAlt') : slide.city"
+                [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
+                decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
+              @if (!failed().has(i)) {
+                <span class="city" aria-hidden="true">{{ slide.city }}</span>
+                <span class="vehicle" aria-hidden="true" [style.filter]="slide.finish"></span>
+              }
             </div>
           }
         }
@@ -273,10 +284,10 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'suv', alt:'carousel.suvAlt', width:1536},
-    {name:'electrique', alt:'carousel.electricAlt', width:1536},
-    {name:'route', alt:'carousel.roadAlt', width:1920},
-    {name:'partage', alt:'carousel.sharedAlt', width:1920},
+    {name:'abidjan-plateau', city:'Abidjan · Plateau', finish:'none'},
+    {name:'san-pedro', city:'San-Pédro', finish:'saturate(3)'},
+    {name:'bouake', city:'Bouaké', finish:'sepia(.7) saturate(1.7)'},
+    {name:'yamoussoukro', city:'Yamoussoukro', finish:'brightness(.83) saturate(2)'},
   ] as const;
   readonly current = signal(0);
   readonly paused = signal(false);

@@ -94,3 +94,7 @@ Prompts ImageGen utilisés :
 
 1. Use case: photorealistic-natural. Asset: wide automotive website banner photo. Fictional unbranded premium graphite silver SUV, believable proportions and clean bodywork, full vehicle clearly framed in right half, front three-quarter view on a quiet European paved road by fir trees and distant rocky slopes. Left third deep blue evergreen shadows and uncluttered road for overlay. Cool early morning, polished automotive editorial, physically plausible reflections. Landscape 16:9 framing, leave room around car for a mobile crop. No logos, no badge, blank plates, no text, no people, no watermark.
 2. Use case: photorealistic-natural. Asset: wide automotive website banner photo. Fictional unbranded contemporary electric crossover in ice blue silver on a believable quiet European coastal paved road, full vehicle centered-right in front three-quarter view. Dark navy shadows left, low cliffs and pale blue sea in background, soft overcast cyan light, realistic wheels and reflections, professional automotive editorial. Landscape 16:9 with room for responsive crop. No logos, badge, text, people, or watermark.
+
+## Carrousel automobile ivoirien
+
+Le carrousel associe les photographies CC0 du Plateau, de San-Pédro, de Bouaké et de Yamoussoukro indiquées ci-dessus à une illustration vectorielle originale du projet, `voiture-ivoire.svg`. Les couleurs varient selon la ville. Le véhicule illustré ne représente pas la flotte réelle.

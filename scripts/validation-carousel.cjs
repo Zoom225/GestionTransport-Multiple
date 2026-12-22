@@ -40,11 +40,11 @@ module.exports = async function validateCarousel(page, report, output) {
   await page.locator('.carousel-next').click();
   assert.equal(await page.locator('.carousel-photo').first().evaluate(element=>getComputedStyle(element).transitionDuration),'0s');
   report.carousel.push('Mouvement réduit : pas de rotation ni de fondu, navigation manuelle disponible');
-  await page.route('**/images/car-*.webp',route=>route.abort());
+  await page.route('**/images/hero/*.webp',route=>route.abort());
   await page.reload({waitUntil:'networkidle'});
   await page.waitForFunction(()=>document.querySelector('.carousel-photo.active img')?.getAttribute('src')==='images/mobilite-transport.svg');
   report.carousel.push('Erreur illustration : secours SVG local');
-  await page.unroute('**/images/car-*.webp');
+  await page.unroute('**/images/hero/*.webp');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.reload({waitUntil:'networkidle'});
   await page.locator('.carousel-dots button').first().click();
