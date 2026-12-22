@@ -94,3 +94,12 @@ Prompts ImageGen utilisés :
 
 1. Use case: photorealistic-natural. Asset: wide automotive website banner photo. Fictional unbranded premium graphite silver SUV, believable proportions and clean bodywork, full vehicle clearly framed in right half, front three-quarter view on a quiet European paved road by fir trees and distant rocky slopes. Left third deep blue evergreen shadows and uncluttered road for overlay. Cool early morning, polished automotive editorial, physically plausible reflections. Landscape 16:9 framing, leave room around car for a mobile crop. No logos, no badge, blank plates, no text, no people, no watermark.
 2. Use case: photorealistic-natural. Asset: wide automotive website banner photo. Fictional unbranded contemporary electric crossover in ice blue silver on a believable quiet European coastal paved road, full vehicle centered-right in front three-quarter view. Dark navy shadows left, low cliffs and pale blue sea in background, soft overcast cyan light, realistic wheels and reflections, professional automotive editorial. Landscape 16:9 with room for responsive crop. No logos, badge, text, people, or watermark.
+
+## Carrousel automobile ivoirien
+
+Les arrière-plans ivoiriens sont les photographies CC0 indiquées plus haut. Les photos de modèles ci-dessous sont présentées séparément, avec un cadrage CSS. Il ne s’agit pas des véhicules réels des agences.
+
+- [clio.jpg](https://commons.wikimedia.org/wiki/File:Renault_Clio_V_1X7A1979.jpg) — Alexander-93 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [308.jpg](https://commons.wikimedia.org/wiki/File:Peugeot_308_%28front%29.jpg) — Rutger van der Maar · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- [c3.jpg](https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_C3_%283rd_generation%29.jpg) — MichalPL · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [yaris.jpg](https://commons.wikimedia.org/wiki/File:Toyota_Yaris_2020_%28XP210%2C_Japan%29_front_view.jpg) — Andra Febrian · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

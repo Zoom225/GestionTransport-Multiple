@@ -27,7 +27,7 @@ import { LanguageService } from '../../core/i18n/language.service';
   transition: opacity 650ms cubic-bezier(.22, .61, .36, 1);
 }
 .carousel-photo.active { opacity: 1; }
-.carousel-photo picture, .carousel-photo img { display: block; width: 100%; height: 100%; }
+.carousel-photo img { display: block; width: 100%; height: 100%; }
 .carousel-photo img { object-fit: cover; }
 .hero-shade {
   background:
@@ -63,7 +63,39 @@ import { LanguageService } from '../../core/i18n/language.service';
 
 .hero-copy { max-width:min(48vw, 710px); }
 .carousel-photos { left:32%; }
-.carousel-photo img { object-position: 90% 50%; }
+.carousel-photo img { object-position:center; }
+.city {
+  position:absolute; top:10%; right:7%; display:flex; align-items:center; gap:.6rem;
+  padding:.55rem 1rem; border:1px solid #ffffff80; border-radius:2rem;
+  background:#082334dc; color:white; font-size:.9rem; font-weight:700;
+}
+.city::before { content:''; width:.6rem; height:.6rem; border-radius:50%; background:#ffad43; }
+.vehicle {
+  position:absolute; right:6%; bottom:21%; width:min(62%, 33rem);
+  border-radius:1.6rem; border:3px solid #ffffffdd; overflow:hidden;
+  box-shadow:0 15px 40px #001c3380; background:#0b2132;
+  display:flex; flex-direction:column;
+}
+.vehicle .model-photo {
+  aspect-ratio:1.81; background-position:center 73%; background-size:cover;
+}
+.vehicle strong {
+  display:flex; align-items:center; gap:.65rem; padding:.75rem 1rem;
+  color:white; background:#0b2637; font-size:1.12rem;
+}
+.vehicle .doors {
+  margin-left:auto; background:#ffbe61; color:#102337; padding:.25rem .65rem;
+  font-size:.8rem; border-radius:1rem; white-space:nowrap; letter-spacing:0;
+}
+.vehicle strong::before {
+  content:''; width:1.6rem; height:.95rem; border-radius:3px;
+  background:linear-gradient(90deg,#ff953e 33%,white 33% 66%,#00ad79 66%);
+}
+.photo-credit a { color:white; text-decoration:underline; text-underline-offset:3px; }
+.carousel-photo::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(transparent 46%,#07213180 65%,#0d2435e8 80%,#081e2f);
+}
 @media (prefers-reduced-motion:no-preference) {
   .carousel-photo { transform:translateX(5%); transition:opacity .7s ease, transform .9s ease-out; }
   .carousel-photo.active { transform:translateX(0); }
@@ -164,15 +196,17 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .hero-copy { animation: hero-enter 480ms var(--ease-ui) both; }
 }
 @keyframes hero-enter { from { opacity: .84; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-@media (min-width: 901px) {
-  .carousel-photo.sedan img { object-position: left center; }
-}
+
 @media (max-width: 900px) {
   .car-hero { min-height: auto; }
 
   .carousel-photos { inset:0 0 auto; height:clamp(13rem,56vw,22rem); }
-  .carousel-photo img { object-position:center 55%; }
-  .hero-shade { background:linear-gradient(transparent 65%,#0b2132); height:clamp(13rem,56vw,22rem); }
+
+  .vehicle { width:min(61%, 22rem); bottom:8%; right:4%; border-radius:1rem; border-width:2px; }
+  .vehicle strong { font-size:.81rem; padding:.4rem .5rem; gap:.3rem; }
+  .vehicle .doors { font-size:.68rem; padding:.2rem .38rem; }
+  .city { top:5%; left:4%; right:auto; padding:.35rem .7rem; font-size:.74rem; }
+  .hero-shade { background:linear-gradient(transparent 88%,#0b2132); height:clamp(13rem,56vw,22rem); }
   .car-hero { background:#0b2132; }
   .hero-copy { max-width:100%; }
   .hero-inner { padding-block:clamp(12rem,53vw,21rem) 1rem; align-items:start; }
@@ -183,6 +217,9 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .hero-actions a { flex: 1 0 min(100%, 14rem); }
   .hero-trust { margin-top: 1rem; text-shadow: 0 1px 4px var(--color-primary); }
   .hero-footer { padding-bottom: 2.65rem; }
+}
+@media (max-width: 420px) {
+  .vehicle strong::before { display:none; }
 }
 @media (max-width: 365px) {
   .carousel-controls { justify-content: space-between; width: 100%; gap: .15rem; }
@@ -207,19 +244,20 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
       <div class="carousel-photos" aria-live="off">
         @for (slide of slides; track slide.name; let i = $index) {
           @if (prepared().has(i)) {
-            <div class="carousel-photo" [class.sedan]="slide.name === 'route'" [class.active]="current() === i" [attr.aria-hidden]="current() !== i"
+            <div class="carousel-photo" [class.active]="current() === i" [attr.aria-hidden]="current() !== i"
               role="group" [attr.aria-roledescription]="language.t('carousel.slide')"
               [attr.aria-label]="language.t('carousel.position', {current: i + 1, total: slides.length})">
-              <picture>
-                @if (!failed().has(i)) {
-                  <source media="(max-width: 900px)" [srcset]="'images/car-' + slide.name + '-640.webp 640w, images/car-' + slide.name + '-1024.webp 1024w'" sizes="100vw" />
-                  <source [srcset]="'images/car-' + slide.name + '-1024.webp 1024w, images/car-' + slide.name + '-' + slide.width + '.webp ' + slide.width + 'w'" sizes="68vw" />
-                }
-                <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/car-' + slide.name + '-1024.webp'"
-                  width="1024" height="576" [alt]="language.t(failed().has(i) ? 'design.carAlt' : slide.alt)"
-                  [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
-                  decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
-              </picture>
+              <img [src]="failed().has(i) ? 'images/mobilite-transport.svg' : 'images/hero/' + slide.name + '.webp'"
+                width="1280" height="853" [alt]="failed().has(i) ? language.t('design.carAlt') : slide.city"
+                [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
+                decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
+              @if (!failed().has(i)) {
+                <span class="city" aria-hidden="true">{{ slide.city }}</span>
+                <span class="vehicle">
+                  <span class="model-photo" [style.background-image]="'url(images/hero/' + slide.photo + '.jpg)'"></span>
+                  <strong>{{ slide.model }} <span class="doors">{{ language.t('carousel.doors') }}</span></strong>
+                </span>
+              }
             </div>
           }
         }
@@ -243,7 +281,11 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
       </div>
 
       <div class="hero-footer">
-        <p class="photo-credit">{{ language.t('carousel.illustration') }}</p>
+        <p class="photo-credit">
+          {{ language.t('carousel.illustration') }}
+          <span><a [href]="slides[current()].source" target="_blank" rel="noopener">{{ slides[current()].author }}</a>
+          · <a [href]="slides[current()].license" target="_blank" rel="noopener">{{ slides[current()].terms }}</a></span>
+        </p>
         <div class="carousel-controls" role="group" [attr.aria-label]="language.t('carousel.controls')">
           <div class="carousel-arrows">
             <button type="button" class="carousel-previous" (click)="select(current() - 1)" [attr.aria-label]="language.t('carousel.previous')"><span aria-hidden="true">←</span></button>
@@ -273,10 +315,18 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'suv', alt:'carousel.suvAlt', width:1536},
-    {name:'electrique', alt:'carousel.electricAlt', width:1536},
-    {name:'route', alt:'carousel.roadAlt', width:1920},
-    {name:'partage', alt:'carousel.sharedAlt', width:1920},
+    {name:'abidjan-plateau', city:'Abidjan · Plateau', photo:'clio', model:'Renault Clio',
+      author:'Alexander-93', source:'https://commons.wikimedia.org/wiki/File:Renault_Clio_V_1X7A1979.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
+    {name:'san-pedro', city:'San-Pédro', photo:'308', model:'Peugeot 308',
+      author:'Rutger van der Maar', source:'https://commons.wikimedia.org/wiki/File:Peugeot_308_%28front%29.jpg',
+      terms:'CC BY 2.0', license:'https://creativecommons.org/licenses/by/2.0/'},
+    {name:'bouake', city:'Bouaké', photo:'c3', model:'Citroën C3',
+      author:'MichalPL', source:'https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_C3_%283rd_generation%29.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
+    {name:'yamoussoukro', city:'Yamoussoukro', photo:'yaris', model:'Toyota Yaris',
+      author:'Andra Febrian', source:'https://commons.wikimedia.org/wiki/File:Toyota_Yaris_2020_%28XP210%2C_Japan%29_front_view.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
   ] as const;
   readonly current = signal(0);
   readonly paused = signal(false);

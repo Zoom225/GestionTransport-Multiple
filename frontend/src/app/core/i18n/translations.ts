@@ -20,6 +20,7 @@ export type TranslationKey =
   | 'carousel.generated'
   | 'carousel.suvAlt'
   | 'carousel.electricAlt'
+  | 'carousel.doors'
   | 'carousel.illustration'
   | 'carousel.roadAlt'
   | 'carousel.familyAlt'
@@ -580,6 +581,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'carousel.generated': 'Visuel généré',
     'carousel.suvAlt': 'SUV gris sur une route forestière',
     'carousel.electricAlt': 'Voiture électrique bleue au bord de la mer',
+    'carousel.doors': '5 portes',
     'carousel.illustration': 'Photos d’illustration · hors flotte réelle',
     'carousel.roadAlt': 'Berline argentée sur une route de campagne',
     'carousel.familyAlt': 'Illustration originale de mobilité dans la savane ivoirienne',
@@ -1169,6 +1171,7 @@ export const TRANSLATIONS: Record<Locale, Partial<Record<TranslationKey, string>
     'carousel.generated': 'Generated visual',
     'carousel.suvAlt': 'Grey SUV on a forest road',
     'carousel.electricAlt': 'Blue electric car on a coastal road',
+    'carousel.doors': '5 doors',
     'carousel.illustration': 'Illustrative images · not the actual fleet',
     'carousel.roadAlt': 'Silver sedan on a country road',
     'carousel.familyAlt': 'Original illustration of mobility in the Ivorian savannah',

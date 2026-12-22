@@ -31,7 +31,12 @@ describe('CarHeroCarouselComponent', () => {
 
   it('présente quatre visuels et tourne toutes les six secondes, avec retour au début', () => {
     const component=create();
-    expect(component.slides).toHaveLength(4);
+    expect(component.slides.map(slide => slide.model)).toEqual([
+      'Renault Clio', 'Peugeot 308', 'Citroën C3', 'Toyota Yaris',
+    ]);
+    expect(component.slides.map(slide => slide.name)).toEqual([
+      'abidjan-plateau', 'san-pedro', 'bouake', 'yamoussoukro',
+    ]);
     expect(component.current()).toBe(0);
     advance(5999); expect(component.current()).toBe(0);
     advance(1); expect(component.current()).toBe(1);
@@ -151,7 +156,7 @@ describe('CarHeroCarouselComponent', () => {
     expect(component.prepared().size).toBe(2);
     component.onImageError(0);fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('img').getAttribute('src')).toBe('images/mobilite-transport.svg');
-    expect(fixture.nativeElement.querySelectorAll('img')[1].getAttribute('src')).toBe('images/car-electrique-1024.webp');
+    expect(fixture.nativeElement.querySelectorAll('img')[1].getAttribute('src')).toBe('images/hero/san-pedro.webp');
     expect(fixture.nativeElement.querySelector('.carousel-photo:first-child source')).toBeNull();
     TestBed.inject(LanguageService).setLocale('en');fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.carousel-next').getAttribute('aria-label')).toBe('Next illustration');
