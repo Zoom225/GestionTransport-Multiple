@@ -9,6 +9,7 @@ import com.transport.gestiontransport.mapper.TrajetMapper;
 import com.transport.gestiontransport.dto.request.CreateTrajetRequest;
 import com.transport.gestiontransport.dto.response.TrajetDto;
 import com.transport.gestiontransport.repository.*;
+import com.transport.gestiontransport.service.PlanningVehicule;
 import com.transport.gestiontransport.service.TrajetService;
 import com.transport.gestiontransport.service.VoyageurService;
 import com.transport.gestiontransport.service.VehiculeService;
@@ -20,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import com.transport.gestiontransport.service.ReservationService;
@@ -40,7 +40,7 @@ public class TrajetServiceImpl implements TrajetService {
     private final AdminAuthorizationService adminAuthorizationService;
     private final VoyageurCourantService voyageurCourantService;
     private final ReservationRepository reservationRepository;
-    private final IndisponibiliteServiceRepository indisponibiliteServiceRepository;
+    private final PlanningVehicule planning;
     private final VehiculeService vehiculeService;
     private final VoyageurService voyageurService;
     private final TrajetMapper trajetMapper;
@@ -105,12 +105,7 @@ public class TrajetServiceImpl implements TrajetService {
         try { type = TypeTrajet.valueOf(request.trajetType()); }
         catch (IllegalArgumentException | NullPointerException ex) { throw new BusinessException("Type de trajet invalide."); }
         validateAgenceAccessForOrganizer(chauffeur, vehicule);
-        LocalDateTime fin = debut.plusMinutes(vehicule.getAgence().getDureeTrajetMinutes());
-        validateAgenceNotClosed(vehicule, debut.toLocalDate());
-        validateAgenceOpeningHours(vehicule, debut, fin);
-        if (!isSlotAvailable(vehicule, debut, fin)) {
-            throw new BusinessException("Ce créneau est déjà réservé sur le vehicule : " + vehicule.getId());
-        }
+        LocalDateTime fin = planning.verifierCreneau(vehicule, debut, null);
         if (trajetRepository.existsChauffeurOverlap(chauffeur.getId(), debut, fin, 0L)) {
             throw new BusinessException("Le chauffeur effectue déjà un trajet à cet horaire.");
         }
@@ -250,16 +245,7 @@ public class TrajetServiceImpl implements TrajetService {
         validateAgenceAccessForOrganizer(trajet.getChauffeur(), vehicule);
         LocalDateTime dateDebut = request.getDate().atTime(request.getHeureDebut());
         if (Boolean.FALSE.equals(vehicule.getDisponible())) throw new BusinessException("Ce véhicule est indisponible.");
-        LocalDateTime dateFin = dateDebut.plusMinutes(vehicule.getAgence().getDureeTrajetMinutes());
-
-        validateAgenceNotClosed(vehicule, dateDebut.toLocalDate());
-        validateAgenceOpeningHours(vehicule, dateDebut, dateFin);
-
-        // Regle metier : la modification ne doit pas creer de chevauchement de creneau.
-        if (!isSlotAvailableExcluding(vehicule, dateDebut, dateFin, trajetId)) {
-            throw new BusinessException("Ce créneau est déjà réservé sur le vehicule : " + vehicule.getId());
-        }
-
+        LocalDateTime dateFin = planning.verifierCreneau(vehicule, dateDebut, trajetId);
         if (!dateDebut.isAfter(LocalDateTime.now(clock))
                 || trajetRepository.existsChauffeurOverlap(trajet.getChauffeur().getId(), dateDebut, dateFin, trajetId)) {
             throw new BusinessException("Horaire passé ou incompatible pour ce chauffeur.");
@@ -387,50 +373,6 @@ public class TrajetServiceImpl implements TrajetService {
         trajetRepository.save(trajet);
     }
 
-    //la règle des 15 minutes entre deux trajets
-    // Recherche les conflits de planning du véhicule en tenant compte de la pause.
-    private boolean isSlotAvailable(Vehicule vehicule, LocalDateTime start, LocalDateTime end) {
-        int breakMinutes = vehicule.getAgence().getDureeEntreTrajetMinutes();
-        List<Trajet> existingTrajets = trajetRepository.findOverlappingTrajets(
-                vehicule.getId(),
-                start.minusMinutes(breakMinutes),
-                end.plusMinutes(breakMinutes),
-                StatutTrajet.ANNULE
-        );
-        return existingTrajets.isEmpty();
-    }
-
-    private boolean isSlotAvailableExcluding(Vehicule vehicule, LocalDateTime start, LocalDateTime end, Long excludedTrajetId) {
-        int breakMinutes = vehicule.getAgence().getDureeEntreTrajetMinutes();
-        List<Trajet> existingTrajets = trajetRepository.findOverlappingTrajets(
-                vehicule.getId(),
-                start.minusMinutes(breakMinutes),
-                end.plusMinutes(breakMinutes),
-                StatutTrajet.ANNULE
-        );
-        return existingTrajets.stream().allMatch(m -> m.getId().equals(excludedTrajetId));
-    }
-
-    //methode fermeture globaux de agence
-    private void validateAgenceNotClosed(Vehicule vehicule, LocalDate date) {
-        boolean closedGlobally = indisponibiliteServiceRepository.existsByDateAndGlobalTrue(date);
-        boolean closedForAgence = indisponibiliteServiceRepository.existsByDateAndAgenceId(date, vehicule.getAgence().getId());
-        // Regle metier : aucun trajet ne peut etre cree sur une agence ferme .jour fermeture globaux.
-        if (closedGlobally || closedForAgence) {
-            throw new BusinessException("Le agence est fermé à la date : " + date);
-        }
-    }
-        //methode les horaires d'ouverture propre pour une agence
-    // Vérifie que le créneau respecte les horaires d’ouverture de l’agence.
-    private void validateAgenceOpeningHours(Vehicule vehicule, LocalDateTime debut, LocalDateTime fin) {
-        LocalTime openingTime = vehicule.getAgence().getHeureOuverture();
-        LocalTime closingTime = vehicule.getAgence().getHeureFermeture();
-        // Regle metier : le trajet doit respecter les horaires d'ouverture de cette agence.
-        if (!debut.toLocalDate().equals(fin.toLocalDate())
-                || debut.toLocalTime().isBefore(openingTime) || fin.toLocalTime().isAfter(closingTime)) {
-            throw new BusinessException("Le trajet est en dehors des heures d'ouverture de cette agence (" + openingTime + " - " + closingTime + ").");
-        }
-    }
 
     // Vérifie que l’organisateur peut utiliser les véhicules de cette agence.
     private void validateAgenceAccessForOrganizer(Voyageur organisateur, Vehicule vehicule) {

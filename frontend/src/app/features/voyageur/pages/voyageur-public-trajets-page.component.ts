@@ -365,36 +365,6 @@ export class VoyageurPublicTrajetsPage {
     return this.isOrganizer(trajet) && this.startsInMoreThan24Hours(trajet);
   }
 
-  statusBadgeClass(statut: TrajetResponse['statut']): string {
-    if (statut === 'PLANIFIE') {
-      return 'ds-badge-success';
-    }
-    if (statut === 'COMPLET') {
-      return 'ds-badge-warning';
-    }
-    return 'ds-badge-danger';
-  }
-
-  typeBadgeClass(type: TrajetResponse['typeTrajet']): string {
-    return type === 'PRIVE' ? 'ds-badge-info' : 'ds-badge-neutral';
-  }
-
-  typeLabel(type: TrajetResponse['typeTrajet']): string {
-    return type === 'PRIVE'
-      ? this.language.t('voyageur.create.private')
-      : this.language.t('voyageur.create.public');
-  }
-
-  trajetStatusLabel(statut: TrajetResponse['statut']): string {
-    if (statut === 'PLANIFIE') {
-      return this.language.t('common.trajetPlanned');
-    }
-    if (statut === 'COMPLET') {
-      return this.language.t('common.trajetFull');
-    }
-    return this.language.t('common.trajetCanceled');
-  }
-
   startEdit(trajet: TrajetResponse): void {
     if (!this.canModify(trajet)) {
       this.errorMessage.set(this.language.t('voyageur.public.modifyTooLate'));

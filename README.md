@@ -18,6 +18,8 @@ Paiements et remboursements simulés ; aucun service commercial réel n’est an
 Java 21 · Spring Boot 3.5.16 · Angular 21 · PostgreSQL 15.
 Architecture Controller → Service → Repository → PostgreSQL, DTO et mappers conservés.
 
+[Parcours du code, responsabilités et tests ciblés](docs/architecture-application.md)
+
 ## Table des matières
 
 - [Gestion des comptes](#gestion-des-comptes)

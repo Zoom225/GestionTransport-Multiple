@@ -1,3 +1,4 @@
+import { StatutsTransport } from '../../../shared/utils/statuts-transport.service';
 import { Component, computed, DestroyRef, inject, NgZone, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TrajetLocalisationEditorComponent } from '../../../shared/components/trajet-localisation-editor.component';
@@ -111,7 +112,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
               @for (trajet of managedTrajets(); track trajet.id) {
                 <mat-option [value]="trajet.id">
                   #{{ trajet.id }} – {{ trajet.date }} {{ trajet.heureDebut }} [{{
-                    trajetTypeLabel(trajet.typeTrajet)
+                    statuts.typeLabel(trajet.typeTrajet)
                   }}]
                 </mat-option>
               }
@@ -160,7 +161,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                   class="ml-2 ds-badge"
                   [class]="typeBadgeClass(selectedManagedTrajet()!.typeTrajet)"
                 >
-                  {{ trajetTypeLabel(selectedManagedTrajet()!.typeTrajet) }}
+                  {{ statuts.typeLabel(selectedManagedTrajet()!.typeTrajet) }}
                 </span>
               </p>
               <form
@@ -256,13 +257,13 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                     <div>
                       <p class="font-medium text-slate-800">{{ res.voyageurNom }}</p>
                       <p class="mt-1 flex flex-wrap gap-1 text-xs">
-                        <span class="ds-badge" [class]="reservationBadgeClass(res.statut)"
+                        <span class="ds-badge" [class]="statuts.reservationBadgeClass(res.statut)"
                           >{{ language.t('voyageur.reservations.reservationLabel') }}:
-                          {{ reservationStatusLabel(res.statut) }}</span
+                          {{ statuts.reservationStatusLabel(res.statut) }}</span
                         >
-                        <span class="ds-badge" [class]="paymentBadgeClass(res.paiement?.statut)"
+                        <span class="ds-badge" [class]="statuts.paymentBadgeClass(res.paiement?.statut, 'voyageur')"
                           >{{ language.t('voyageur.reservations.paymentLabel') }}:
-                          {{ paymentStatusLabel(res.paiement?.statut) }}</span
+                          {{ statuts.paymentStatusLabel(res.paiement?.statut) }}</span
                         >
                       </p>
                     </div>
@@ -328,8 +329,8 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 <span class="ds-data-key">{{
                   language.t('voyageur.reservations.reservation')
                 }}</span><span class="ds-data-value"
-                  ><span class="ds-badge" [class]="reservationBadgeClass(reservation.statut)">{{
-                    reservationStatusLabel(reservation.statut)
+                  ><span class="ds-badge" [class]="statuts.reservationBadgeClass(reservation.statut)">{{
+                    statuts.reservationStatusLabel(reservation.statut)
                   }}</span></span
                 >
               </div>
@@ -339,8 +340,8 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
                 }}</span><span class="ds-data-value"
                   ><span
                     class="ds-badge"
-                    [class]="paymentBadgeClass(reservation.paiement?.statut)"
-                    >{{ paymentStatusLabel(reservation.paiement?.statut) }}</span
+                    [class]="statuts.paymentBadgeClass(reservation.paiement?.statut, 'voyageur')"
+                    >{{ statuts.paymentStatusLabel(reservation.paiement?.statut) }}</span
                   ></span
                 >
               </div>
@@ -431,6 +432,7 @@ export class VoyageurReservationsPage {
   private readonly voyageurSession = inject(VoyageurSessionService);
   private readonly maintenant = signal(Date.now());
   readonly language = inject(LanguageService);
+  readonly statuts = inject(StatutsTransport);
 
   readonly loading = signal(false);
   readonly actionId = signal<number | null>(null);
@@ -878,64 +880,5 @@ export class VoyageurReservationsPage {
 
   typeBadgeClass(type: TrajetResponse['typeTrajet']): string {
     return type === 'PRIVE' ? 'ds-badge-info' : 'ds-badge-success';
-  }
-
-  trajetTypeLabel(type: TrajetResponse['typeTrajet']): string {
-    return type === 'PRIVE'
-      ? this.language.t('voyageur.create.private')
-      : this.language.t('voyageur.create.public');
-  }
-
-  reservationBadgeClass(statut: ReservationResponse['statut']): string {
-    if (statut === 'CONFIRMEE') {
-      return 'ds-badge-success';
-    }
-    if (statut === 'EN_ATTENTE') {
-      return 'ds-badge-warning';
-    }
-    return 'ds-badge-danger';
-  }
-
-  reservationStatusLabel(statut: ReservationResponse['statut']): string {
-    if (statut === 'EXPIREE') return this.language.t('ui.expired');
-    if (statut === 'CONFIRMEE') {
-      return this.language.t('common.reservationConfirmed');
-    }
-    if (statut === 'EN_ATTENTE') {
-      return this.language.t('common.reservationPending');
-    }
-    return this.language.t('common.reservationCanceled');
-  }
-
-  paymentBadgeClass(statut: string | undefined): string {
-    if (statut === 'PAYE') {
-      return 'ds-badge-success';
-    }
-    if (statut === 'EN_ATTENTE') {
-      return 'ds-badge-warning';
-    }
-    if (statut === 'REMBOURSE') {
-      return 'ds-badge-info';
-    }
-    if (statut === 'ANNULE') {
-      return 'ds-badge-danger';
-    }
-    return 'ds-badge-neutral';
-  }
-
-  paymentStatusLabel(statut: string | undefined): string {
-    if (statut === 'PAYE') {
-      return this.language.t('common.paymentPaid');
-    }
-    if (statut === 'EN_ATTENTE') {
-      return this.language.t('common.paymentPending');
-    }
-    if (statut === 'REMBOURSE') {
-      return this.language.t('common.paymentRefunded');
-    }
-    if (statut === 'ANNULE') {
-      return this.language.t('common.paymentCanceled');
-    }
-    return this.language.t('common.none');
   }
 }
