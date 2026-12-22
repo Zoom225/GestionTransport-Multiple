@@ -71,9 +71,23 @@ import { LanguageService } from '../../core/i18n/language.service';
 }
 .city::before { content:''; width:.6rem; height:.6rem; border-radius:50%; background:#ffad43; }
 .vehicle {
-  position:absolute; right:3%; bottom:17%; width:min(72%, 56rem); aspect-ratio:760/310;
-  background:url('/images/voiture-ivoire.svg') center / contain no-repeat;
+  position:absolute; right:6%; bottom:21%; width:min(62%, 33rem);
+  border-radius:1.6rem; border:3px solid #ffffffdd; overflow:hidden;
+  box-shadow:0 15px 40px #001c3380; background:#0b2132;
+  display:flex; flex-direction:column;
 }
+.vehicle .model-photo {
+  aspect-ratio:1.81; background-position:center 73%; background-size:cover;
+}
+.vehicle strong {
+  display:flex; align-items:center; gap:.65rem; padding:.75rem 1rem;
+  color:white; background:#0b2637; font-size:1.12rem;
+}
+.vehicle strong::before {
+  content:''; width:1.6rem; height:.95rem; border-radius:3px;
+  background:linear-gradient(90deg,#ff953e 33%,white 33% 66%,#00ad79 66%);
+}
+.photo-credit a { color:white; text-decoration:underline; text-underline-offset:3px; }
 .carousel-photo::before {
   content:''; position:absolute; inset:0;
   background:linear-gradient(transparent 46%,#07213180 65%,#0d2435e8 80%,#081e2f);
@@ -183,9 +197,11 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .car-hero { min-height: auto; }
 
   .carousel-photos { inset:0 0 auto; height:clamp(13rem,56vw,22rem); }
-  .city { top:6%; right:4%; padding:.35rem .7rem; font-size:.74rem; }
-  .vehicle { width:min(80%, 29rem); bottom:4%; right:8%; }
-  .hero-shade { background:linear-gradient(transparent 65%,#0b2132); height:clamp(13rem,56vw,22rem); }
+
+  .vehicle { width:min(61%, 22rem); bottom:8%; right:4%; border-radius:1rem; border-width:2px; }
+  .vehicle strong { font-size:.88rem; padding:.4rem .65rem; }
+  .city { top:5%; left:4%; right:auto; padding:.35rem .7rem; font-size:.74rem; }
+  .hero-shade { background:linear-gradient(transparent 88%,#0b2132); height:clamp(13rem,56vw,22rem); }
   .car-hero { background:#0b2132; }
   .hero-copy { max-width:100%; }
   .hero-inner { padding-block:clamp(12rem,53vw,21rem) 1rem; align-items:start; }
@@ -229,7 +245,10 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
                 decoding="async" (load)="onImageLoad(i)" (error)="onImageError(i)" />
               @if (!failed().has(i)) {
                 <span class="city" aria-hidden="true">{{ slide.city }}</span>
-                <span class="vehicle" aria-hidden="true" [style.filter]="slide.finish"></span>
+                <span class="vehicle">
+                  <span class="model-photo" [style.background-image]="'url(images/hero/' + slide.photo + '.jpg)'"></span>
+                  <strong>{{ slide.model }}</strong>
+                </span>
               }
             </div>
           }
@@ -254,7 +273,11 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
       </div>
 
       <div class="hero-footer">
-        <p class="photo-credit">{{ language.t('carousel.illustration') }}</p>
+        <p class="photo-credit">
+          {{ language.t('carousel.illustration') }}
+          <span><a [href]="slides[current()].source" target="_blank" rel="noopener">{{ slides[current()].author }}</a>
+          · <a [href]="slides[current()].license" target="_blank" rel="noopener">{{ slides[current()].terms }}</a></span>
+        </p>
         <div class="carousel-controls" role="group" [attr.aria-label]="language.t('carousel.controls')">
           <div class="carousel-arrows">
             <button type="button" class="carousel-previous" (click)="select(current() - 1)" [attr.aria-label]="language.t('carousel.previous')"><span aria-hidden="true">←</span></button>
@@ -284,10 +307,18 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'abidjan-plateau', city:'Abidjan · Plateau', finish:'none'},
-    {name:'san-pedro', city:'San-Pédro', finish:'saturate(3)'},
-    {name:'bouake', city:'Bouaké', finish:'sepia(.7) saturate(1.7)'},
-    {name:'yamoussoukro', city:'Yamoussoukro', finish:'brightness(.83) saturate(2)'},
+    {name:'abidjan-plateau', city:'Abidjan · Plateau', photo:'clio', model:'Renault Clio',
+      author:'Alexander-93', source:'https://commons.wikimedia.org/wiki/File:Renault_Clio_V_1X7A1979.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
+    {name:'san-pedro', city:'San-Pédro', photo:'308', model:'Peugeot 308',
+      author:'Rutger van der Maar', source:'https://commons.wikimedia.org/wiki/File:Peugeot_308_%28front%29.jpg',
+      terms:'CC BY 2.0', license:'https://creativecommons.org/licenses/by/2.0/'},
+    {name:'bouake', city:'Bouaké', photo:'c3', model:'Citroën C3',
+      author:'MichalPL', source:'https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_C3_%283rd_generation%29.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
+    {name:'yamoussoukro', city:'Yamoussoukro', photo:'yaris', model:'Toyota Yaris',
+      author:'Andra Febrian', source:'https://commons.wikimedia.org/wiki/File:Toyota_Yaris_2020_%28XP210%2C_Japan%29_front_view.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
   ] as const;
   readonly current = signal(0);
   readonly paused = signal(false);

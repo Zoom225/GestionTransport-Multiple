@@ -31,6 +31,9 @@ describe('CarHeroCarouselComponent', () => {
 
   it('présente quatre visuels et tourne toutes les six secondes, avec retour au début', () => {
     const component=create();
+    expect(component.slides.map(slide => slide.model)).toEqual([
+      'Renault Clio', 'Peugeot 308', 'Citroën C3', 'Toyota Yaris',
+    ]);
     expect(component.slides.map(slide => slide.name)).toEqual([
       'abidjan-plateau', 'san-pedro', 'bouake', 'yamoussoukro',
     ]);

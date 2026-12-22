@@ -97,4 +97,9 @@ Prompts ImageGen utilisés :
 
 ## Carrousel automobile ivoirien
 
-Le carrousel associe les photographies CC0 du Plateau, de San-Pédro, de Bouaké et de Yamoussoukro indiquées ci-dessus à une illustration vectorielle originale du projet, `voiture-ivoire.svg`. Les couleurs varient selon la ville. Le véhicule illustré ne représente pas la flotte réelle.
+Les arrière-plans ivoiriens sont les photographies CC0 indiquées plus haut. Les photos de modèles ci-dessous sont présentées séparément, avec un cadrage CSS. Il ne s’agit pas des véhicules réels des agences.
+
+- [clio.jpg](https://commons.wikimedia.org/wiki/File:Renault_Clio_V_1X7A1979.jpg) — Alexander-93 · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [308.jpg](https://commons.wikimedia.org/wiki/File:Peugeot_308_%28front%29.jpg) — Rutger van der Maar · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- [c3.jpg](https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_C3_%283rd_generation%29.jpg) — MichalPL · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [yaris.jpg](https://commons.wikimedia.org/wiki/File:Toyota_Yaris_2020_%28XP210%2C_Japan%29_front_view.jpg) — Andra Febrian · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
