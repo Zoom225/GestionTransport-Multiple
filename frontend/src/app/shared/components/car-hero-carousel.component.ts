@@ -83,6 +83,10 @@ import { LanguageService } from '../../core/i18n/language.service';
   display:flex; align-items:center; gap:.65rem; padding:.75rem 1rem;
   color:white; background:#0b2637; font-size:1.12rem;
 }
+.vehicle .doors {
+  margin-left:auto; background:#ffbe61; color:#102337; padding:.25rem .65rem;
+  font-size:.8rem; border-radius:1rem; white-space:nowrap; letter-spacing:0;
+}
 .vehicle strong::before {
   content:''; width:1.6rem; height:.95rem; border-radius:3px;
   background:linear-gradient(90deg,#ff953e 33%,white 33% 66%,#00ad79 66%);
@@ -199,7 +203,8 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .carousel-photos { inset:0 0 auto; height:clamp(13rem,56vw,22rem); }
 
   .vehicle { width:min(61%, 22rem); bottom:8%; right:4%; border-radius:1rem; border-width:2px; }
-  .vehicle strong { font-size:.88rem; padding:.4rem .65rem; }
+  .vehicle strong { font-size:.81rem; padding:.4rem .5rem; gap:.3rem; }
+  .vehicle .doors { font-size:.68rem; padding:.2rem .38rem; }
   .city { top:5%; left:4%; right:auto; padding:.35rem .7rem; font-size:.74rem; }
   .hero-shade { background:linear-gradient(transparent 88%,#0b2132); height:clamp(13rem,56vw,22rem); }
   .car-hero { background:#0b2132; }
@@ -212,6 +217,9 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   .hero-actions a { flex: 1 0 min(100%, 14rem); }
   .hero-trust { margin-top: 1rem; text-shadow: 0 1px 4px var(--color-primary); }
   .hero-footer { padding-bottom: 2.65rem; }
+}
+@media (max-width: 420px) {
+  .vehicle strong::before { display:none; }
 }
 @media (max-width: 365px) {
   .carousel-controls { justify-content: space-between; width: 100%; gap: .15rem; }
@@ -247,7 +255,7 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
                 <span class="city" aria-hidden="true">{{ slide.city }}</span>
                 <span class="vehicle">
                   <span class="model-photo" [style.background-image]="'url(images/hero/' + slide.photo + '.jpg)'"></span>
-                  <strong>{{ slide.model }}</strong>
+                  <strong>{{ slide.model }} <span class="doors">{{ language.t('carousel.doors') }}</span></strong>
                 </span>
               }
             </div>
