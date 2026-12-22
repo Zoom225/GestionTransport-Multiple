@@ -103,3 +103,12 @@ Les arrière-plans ivoiriens sont les photographies CC0 indiquées plus haut. Le
 - [308.jpg](https://commons.wikimedia.org/wiki/File:Peugeot_308_%28front%29.jpg) — Rutger van der Maar · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
 - [c3.jpg](https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_C3_%283rd_generation%29.jpg) — MichalPL · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - [yaris.jpg](https://commons.wikimedia.org/wiki/File:Toyota_Yaris_2020_%28XP210%2C_Japan%29_front_view.jpg) — Andra Febrian · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+## Sélection SUV du carrousel
+
+Photos de modèles illustratifs sous [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), affichées avec un cadrage CSS. Les agences et les véhicules en base sont indépendants de cette sélection.
+
+- [rav4.jpg](https://commons.wikimedia.org/wiki/File:2022_MY_Toyota_RAV4_Hybrid_facelift_XA50.jpg) — Volardiculous
+- [tucson.jpg](https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_%28NX4%29_2.0D_GLS%2B_2022_%281%29.jpg) — Ethan Llamas
+- [sportage.jpg](https://commons.wikimedia.org/wiki/File:Kia_Sportage_%28NQ5%29_1X7A0319.jpg) — Alexander Migl
+- [qashqai.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Qashqai_%28J12%29_IMG_6316.jpg) — Alexander Migl

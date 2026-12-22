@@ -30,9 +30,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 .carousel-photo img { display: block; width: 100%; height: 100%; }
 .carousel-photo img { object-fit: cover; }
 .hero-shade {
-  background:
-    linear-gradient(90deg, #0b1c30, #092b35 32%, rgb(9 43 53 / 90%) 40%, transparent 64%),
-    linear-gradient(0deg, rgb(16 36 58 / 96%), transparent 38%);
+  background:linear-gradient(90deg, transparent 37%, #082331b0 48%, #082331 64%, #073934);
 }
 .hero-progress-track {
   position: absolute;
@@ -61,27 +59,24 @@ import { LanguageService } from '../../core/i18n/language.service';
   padding-block: clamp(3rem, 9vw, 7.5rem) 2.5rem;
 }
 
-.hero-copy { max-width:min(48vw, 710px); }
-.carousel-photos { left:32%; }
-.carousel-photo img { object-position:center; }
+.hero-copy { width:48%; margin-left:auto; }
+.carousel-photos { right:30%; }
 .city {
-  position:absolute; top:10%; right:7%; display:flex; align-items:center; gap:.6rem;
-  padding:.55rem 1rem; border:1px solid #ffffff80; border-radius:2rem;
-  background:#082334dc; color:white; font-size:.9rem; font-weight:700;
+  position:absolute; top:6%; left:8%; display:flex; align-items:center; gap:.55rem;
+  padding:.55rem 1rem; border-radius:2rem; background:#072537eb; color:white; font-size:.9rem; font-weight:700;
 }
 .city::before { content:''; width:.6rem; height:.6rem; border-radius:50%; background:#ffad43; }
 .vehicle {
-  position:absolute; right:6%; bottom:21%; width:min(62%, 33rem);
-  border-radius:1.6rem; border:3px solid #ffffffdd; overflow:hidden;
-  box-shadow:0 15px 40px #001c3380; background:#0b2132;
-  display:flex; flex-direction:column;
+  position:absolute; left:8%; bottom:24%; width:min(58%, 58vh, 35rem);
+  border-radius:1.75rem; overflow:hidden; box-shadow:0 16px 40px #001c3366;
+  background:#0b2132; border:2px solid #ffffffaa;
 }
 .vehicle .model-photo {
-  aspect-ratio:1.81; background-position:center 73%; background-size:cover;
+  display:block; aspect-ratio:1.76; background-position:center 45%; background-size:cover;
 }
 .vehicle strong {
-  display:flex; align-items:center; gap:.65rem; padding:.75rem 1rem;
-  color:white; background:#0b2637; font-size:1.12rem;
+  display:flex; align-items:center; gap:.6rem; padding:.75rem 1rem;
+  color:white; background:#0b2637; font-size:1.15rem;
 }
 .vehicle .doors {
   margin-left:auto; background:#ffbe61; color:#102337; padding:.25rem .65rem;
@@ -154,7 +149,7 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
 .hero-trust span { display: inline-flex; gap: .35rem; align-items: center; }
 .hero-trust b { display:grid; place-items:center; width:1.2rem; height:1.2rem; border-radius:50%; color:#91f5ca; background:#064c41; }
 .hero-footer {
-  display: flex;
+  display: flex; flex-direction:row-reverse;
   align-items: center;
   justify-content: space-between;
   gap: .7rem 1rem;
@@ -181,11 +176,13 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
   transition: background var(--ui-motion), border-color var(--ui-motion), transform var(--ui-motion);
 }
 .carousel-controls button:disabled { cursor: not-allowed; opacity: .65; }
-.carousel-dots button { background: transparent; border-color: transparent; border-radius: 10px; }
-.carousel-dots span { width: 8px; height: 8px; border-radius: 9px; background: var(--color-surface); transition: width var(--ui-motion), background var(--ui-motion); }
-.carousel-dots [aria-current=true] span { width: 24px; background: var(--color-accent); }
-.car-hero :focus-visible { outline-color: var(--ui-hero-accent); outline-offset: 3px; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.carousel-dots { gap:.4rem; }
+.carousel-dots button {
+  width:clamp(3rem,5vw,4.6rem); padding:0; border:2px solid #ffffff88;
+  overflow:hidden; border-radius:10px; opacity:.8;
+}
+.carousel-dots span { width:100%; height:100%; background:center / cover; }
+.carousel-dots [aria-current=true] { border-color:#ffb13c; opacity:1; }
 @media (hover: hover) {
   .hero-actions .hero-primary:hover { background: #ffcc81; }
   .hero-secondary:hover, .carousel-controls button:hover:not(:disabled) { background: var(--ui-primary-strong); border-color: var(--color-surface); }
@@ -200,16 +197,19 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
 @media (max-width: 900px) {
   .car-hero { min-height: auto; }
 
-  .carousel-photos { inset:0 0 auto; height:clamp(13rem,56vw,22rem); }
-
-  .vehicle { width:min(61%, 22rem); bottom:8%; right:4%; border-radius:1rem; border-width:2px; }
-  .vehicle strong { font-size:.81rem; padding:.4rem .5rem; gap:.3rem; }
-  .vehicle .doors { font-size:.68rem; padding:.2rem .38rem; }
-  .city { top:5%; left:4%; right:auto; padding:.35rem .7rem; font-size:.74rem; }
-  .hero-shade { background:linear-gradient(transparent 88%,#0b2132); height:clamp(13rem,56vw,22rem); }
+  .carousel-photos { inset:0 0 auto; height:clamp(18rem,80vw,24rem); }
+  .vehicle { width:min(74%, 22rem); bottom:4%; left:8%; border-radius:1.2rem; }
+  .vehicle strong { font-size:.88rem; padding:.45rem .7rem; }
+  .vehicle .doors { font-size:.72rem; }
+  .city { top:5%; left:8%; font-size:.78rem; padding:.35rem .7rem; }
+  .hero-shade { display:none; }
   .car-hero { background:#0b2132; }
-  .hero-copy { max-width:100%; }
-  .hero-inner { padding-block:clamp(12rem,53vw,21rem) 1rem; align-items:start; }
+  .hero-copy { width:100%; }
+  .hero-inner { padding-block:calc(clamp(18rem,80vw,24rem) + .5rem) 1rem; align-items:start; }
+  .hero-footer { flex-direction:column-reverse; align-items:start; }
+  .carousel-controls { width:100%; justify-content:space-between; }
+  .carousel-dots { gap:.2rem; }
+  .carousel-dots button { width:clamp(2rem,10vw,4.25rem); min-width:0; }
   h1 { font-size: clamp(2.63rem, 10vw, 4.3rem); }
   .hero-eyebrow { margin-bottom: .95rem; font-size: .68rem; letter-spacing: .12em; }
   .hero-lead { margin: 1rem 0 1.2rem; max-width: 36ch; }
@@ -224,7 +224,7 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
 @media (max-width: 365px) {
   .carousel-controls { justify-content: space-between; width: 100%; gap: .15rem; }
   .carousel-arrows { gap: .15rem; }
-  .carousel-dots button { width: 36px; min-width: 36px; }
+  .carousel-dots button { width:30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-actions a:hover { transform: none; }
@@ -298,7 +298,9 @@ h1 em { display: block; font-style: normal; color: #ffcb83; }
           <div class="carousel-dots" role="group" [attr.aria-label]="language.t('carousel.pagination')">
             @for (slide of slides; track slide.name; let i = $index) {
               <button type="button" (click)="select(i)" [attr.aria-current]="current() === i ? 'true' : null"
-                [attr.aria-label]="language.t('carousel.goTo', {current: i + 1, total: slides.length})"><span aria-hidden="true"></span></button>
+                [attr.aria-label]="language.t('carousel.goTo', {current: i + 1, total: slides.length}) + ' · ' + slide.model" [title]="slide.model">
+                <span aria-hidden="true" [style.background-image]="'url(images/hero/' + slide.photo + '.jpg)'"></span>
+              </button>
             }
           </div>
         </div>
@@ -315,17 +317,17 @@ export class CarHeroCarouselComponent implements AfterViewInit {
   private swipeStart?: { pointerId: number; x: number; y: number };
   readonly rotationMs = 6000;
   readonly slides = [
-    {name:'abidjan-plateau', city:'Abidjan · Plateau', photo:'clio', model:'Renault Clio',
-      author:'Alexander-93', source:'https://commons.wikimedia.org/wiki/File:Renault_Clio_V_1X7A1979.jpg',
+    {name:'abidjan-plateau', city:'Abidjan · Plateau', photo:'rav4', model:'Toyota RAV4',
+      author:'Volardiculous', source:'https://commons.wikimedia.org/wiki/File:2022_MY_Toyota_RAV4_Hybrid_facelift_XA50.jpg',
       terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
-    {name:'san-pedro', city:'San-Pédro', photo:'308', model:'Peugeot 308',
-      author:'Rutger van der Maar', source:'https://commons.wikimedia.org/wiki/File:Peugeot_308_%28front%29.jpg',
-      terms:'CC BY 2.0', license:'https://creativecommons.org/licenses/by/2.0/'},
-    {name:'bouake', city:'Bouaké', photo:'c3', model:'Citroën C3',
-      author:'MichalPL', source:'https://commons.wikimedia.org/wiki/File:Citro%C3%ABn_C3_%283rd_generation%29.jpg',
+    {name:'san-pedro', city:'San-Pédro', photo:'tucson', model:'Hyundai Tucson',
+      author:'Ethan Llamas', source:'https://commons.wikimedia.org/wiki/File:Hyundai_Tucson_%28NX4%29_2.0D_GLS%2B_2022_%281%29.jpg',
       terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
-    {name:'yamoussoukro', city:'Yamoussoukro', photo:'yaris', model:'Toyota Yaris',
-      author:'Andra Febrian', source:'https://commons.wikimedia.org/wiki/File:Toyota_Yaris_2020_%28XP210%2C_Japan%29_front_view.jpg',
+    {name:'bouake', city:'Bouaké', photo:'sportage', model:'Kia Sportage',
+      author:'Alexander Migl', source:'https://commons.wikimedia.org/wiki/File:Kia_Sportage_%28NQ5%29_1X7A0319.jpg',
+      terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
+    {name:'yamoussoukro', city:'Yamoussoukro', photo:'qashqai', model:'Nissan Qashqai',
+      author:'Alexander Migl', source:'https://commons.wikimedia.org/wiki/File:Nissan_Qashqai_%28J12%29_IMG_6316.jpg',
       terms:'CC BY-SA 4.0', license:'https://creativecommons.org/licenses/by-sa/4.0/'},
   ] as const;
   readonly current = signal(0);
