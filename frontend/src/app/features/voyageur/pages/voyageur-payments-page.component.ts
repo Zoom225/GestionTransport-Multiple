@@ -1,3 +1,4 @@
+import { StatutsTransport } from '../../../shared/utils/statuts-transport.service';
 import { CommonModule } from '@angular/common';
 import { IvoireDatePipe } from '../../../core/i18n/ivoire-date.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -79,7 +80,7 @@ import { extractApiErrorMessage } from '../../../shared/utils/api-error.util';
             <div class="pay-card-body">
               <span class="pay-amount">{{ payment.montant | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span>
               <span class="pay-badge" [class]="payBadgeClass(payment.statut)">{{
-                paymentStatusLabel(payment.statut)
+                statuts.paymentStatusLabel(payment.statut)
               }}</span>
             </div>
           </div>
@@ -296,6 +297,7 @@ export class VoyageurPaymentsPage {
   private readonly paiementsApi = inject(PaiementsApiService);
   private readonly voyageurSession = inject(VoyageurSessionService);
   readonly language = inject(LanguageService);
+  readonly statuts = inject(StatutsTransport);
 
   readonly loading = signal(false);
   readonly errorMessage = signal('');
@@ -352,21 +354,6 @@ export class VoyageurPaymentsPage {
         return 'pay-badge pay-badge-rembourse';
       default:
         return 'pay-badge pay-badge-default';
-    }
-  }
-
-  paymentStatusLabel(statut: string): string {
-    switch (statut) {
-      case 'PAYE':
-        return this.language.t('common.paymentPaid');
-      case 'EN_ATTENTE':
-        return this.language.t('common.paymentPending');
-      case 'REMBOURSE':
-        return this.language.t('common.paymentRefunded');
-      case 'ANNULE':
-        return this.language.t('common.paymentCanceled');
-      default:
-        return this.language.t('common.none');
     }
   }
 }

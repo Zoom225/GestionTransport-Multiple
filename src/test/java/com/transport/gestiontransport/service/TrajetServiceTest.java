@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
+import com.transport.gestiontransport.service.impl.VoyageurCourantService;
+import com.transport.gestiontransport.repository.RestrictionRepository;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
@@ -65,7 +66,8 @@ class TrajetServiceTest {
     @Mock private com.transport.gestiontransport.service.impl.VoyageurEligibilityService eligibilityService;
     @Mock private com.transport.gestiontransport.service.impl.AdminAuthorizationService adminAuthorizationService;
 
-    @InjectMocks
+    @Mock private VoyageurCourantService voyageurCourantService;
+    @Mock private RestrictionRepository restrictionRepository;
     private TrajetServiceImpl trajetService;
 
     private Voyageur organisateur;
@@ -92,6 +94,10 @@ class TrajetServiceTest {
 
     @BeforeEach
     void setUp() {
+        var planning = new PlanningVehicule(trajetRepository, indisponibiliteServiceRepository);
+        trajetService = new TrajetServiceImpl(trajetRepository, voyageurRepository, reservationService,
+                entityManager, adminAuthorizationService, voyageurCourantService, reservationRepository,
+                planning, vehiculeService, voyageurService, trajetMapper, restrictionRepository, eligibilityService);
         agence = new Agence();
         agence.setId(1L);
         agence.setDureeTrajetMinutes(90);
