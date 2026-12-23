@@ -1,80 +1,8 @@
 # Chronologie des commits
 
-Historique de master arrêté au commit [de91867](https://github.com/Zoom225/GestionTransport-Multiple/commit/de9186798b81292d4d85bffb79b3e263371eb4aa). Les 297 commits, dont 95 fusions, couvrent 31 dates et 13 semaines avec activité. Git indique deux noms d’auteur, mise-a-jour-backend et Zoom225. Ces données ne mesurent ni les heures travaillées ni la part individuelle de chacun.
+Extrait de master arrêté au commit [de91867](https://github.com/Zoom225/GestionTransport-Multiple/commit/de9186798b81292d4d85bffb79b3e263371eb4aa). Les 255 commits, dont 75 fusions, couvrent 22 dates et 7 semaines avec activité. Git indique deux noms d’auteur, mise-a-jour-backend et Zoom225. Ces données ne mesurent ni les heures travaillées ni la part individuelle de chacun.
 
 Les intitulés proviennent de Git. Les dates correspondent aux auteurs et peuvent différer des dates de fusion.
-
-## Semaine du 22/06/2026
-
-Date | Auteur | Commit | Objet
----|---|---|---
-28/06/2026 | Zoom225 | [62a9e88c](https://github.com/Zoom225/GestionTransport-Multiple/commit/62a9e88c9ea90939a4abd1305963ffb5d73a3078) | Merge pull request #22 from Zoom225/revu-test
-28/06/2026 | mise-a-jour-backend | [3c8bef9a](https://github.com/Zoom225/GestionTransport-Multiple/commit/3c8bef9a86dd460198375c3978dfa0503ee42314) | tout test backend passe
-28/06/2026 | Zoom225 | [d822c14a](https://github.com/Zoom225/GestionTransport-Multiple/commit/d822c14ad40411c9176fc96ad486b8ee534c6ec4) | Merge pull request #20 from Zoom225/Test-backend
-28/06/2026 | mise-a-jour-backend | [c8647e64](https://github.com/Zoom225/GestionTransport-Multiple/commit/c8647e64160b2c169c0e1a013c46889ee8e387b7) |  il ya un test qui ne passe pas
-28/06/2026 | Zoom225 | [ab84af80](https://github.com/Zoom225/GestionTransport-Multiple/commit/ab84af80c6d24f95b9cdb601491f64d97682576d) | Merge pull request #18 from Zoom225/Test-backend
-28/06/2026 | mise-a-jour-backend | [1b468fe5](https://github.com/Zoom225/GestionTransport-Multiple/commit/1b468fe5a1817b3df120e6766438ebbd670ec56f) | sheduler
-28/06/2026 | Zoom225 | [f3c12fa6](https://github.com/Zoom225/GestionTransport-Multiple/commit/f3c12fa647e47d45e8a467d2674721c717b32cfa) | Merge pull request #14 from Zoom225/Entity-et-exeption
-28/06/2026 | mise-a-jour-backend | [93517ce7](https://github.com/Zoom225/GestionTransport-Multiple/commit/93517ce7595ffebf23d319e2fb188de4ecbf623b) | Entity et exeption
-28/06/2026 | Zoom225 | [eda84088](https://github.com/Zoom225/GestionTransport-Multiple/commit/eda84088294d63fa6a3008a857da028a1d84db4c) | Merge pull request #12 from Zoom225/Dto
-28/06/2026 | mise-a-jour-backend | [17483979](https://github.com/Zoom225/GestionTransport-Multiple/commit/17483979b17218e75c2a0b66acc127762e479b8c) | dto
-28/06/2026 | Zoom225 | [a1c38679](https://github.com/Zoom225/GestionTransport-Multiple/commit/a1c38679412b4045f3ba568dcf51ec982c4a57b9) | Merge pull request #10 from Zoom225/config
-28/06/2026 | mise-a-jour-backend | [2e1f8913](https://github.com/Zoom225/GestionTransport-Multiple/commit/2e1f89137de934247bc94e63b74f37d0017c9307) | config
-28/06/2026 | Zoom225 | [962a94ea](https://github.com/Zoom225/GestionTransport-Multiple/commit/962a94eaad151b0ae4bd3ae3abcfd89ba4b043cd) | Merge pull request #8 from Zoom225/ripository
-28/06/2026 | mise-a-jour-backend | [de009578](https://github.com/Zoom225/GestionTransport-Multiple/commit/de0095785b7fdab260d20261b536419dbd57b612) | ripo
-28/06/2026 | Zoom225 | [20c47bcf](https://github.com/Zoom225/GestionTransport-Multiple/commit/20c47bcfe05904998df8c0707863fcd7a97e9b2c) | Merge pull request #6 from Zoom225/service
-28/06/2026 | mise-a-jour-backend | [7941998e](https://github.com/Zoom225/GestionTransport-Multiple/commit/7941998e4c77097edfc44bfb7c26c41db496ecd1) | service
-28/06/2026 | Zoom225 | [23cb1750](https://github.com/Zoom225/GestionTransport-Multiple/commit/23cb1750c6492e940d94763de7cf5a2bb6613b5e) | Merge pull request #4 from Zoom225/controller
-28/06/2026 | mise-a-jour-backend | [2a342607](https://github.com/Zoom225/GestionTransport-Multiple/commit/2a3426078737a1f0ed4c17564053334d6bbf5b57) | controller
-28/06/2026 | Zoom225 | [05cd6e9c](https://github.com/Zoom225/GestionTransport-Multiple/commit/05cd6e9c03835f72b439d54060041b267e7f59e2) | Merge pull request #2 from Zoom225/installation-docker
-28/06/2026 | mise-a-jour-backend | [8acd449c](https://github.com/Zoom225/GestionTransport-Multiple/commit/8acd449c47869e55df5054054333b76386f3cece) | docker
-28/06/2026 | mise-a-jour-backend | [2e1096ba](https://github.com/Zoom225/GestionTransport-Multiple/commit/2e1096babeda474b2ee47e640762de3e33a955f2) | mise en place projet
-
-## Semaine du 29/06/2026
-
-Date | Auteur | Commit | Objet
----|---|---|---
-01/07/2026 | Zoom225 | [f5991ceb](https://github.com/Zoom225/GestionTransport-Multiple/commit/f5991ceb85f857cef2f477f00d13fff66f282d87) | Merge pull request #28 from Zoom225/reference-regle-metier
-01/07/2026 | mise-a-jour-backend | [c7aca694](https://github.com/Zoom225/GestionTransport-Multiple/commit/c7aca6949d4146b1be21a60eae48a8bdd0891b38) | reference regle metier
-01/07/2026 | Zoom225 | [eb9c6579](https://github.com/Zoom225/GestionTransport-Multiple/commit/eb9c6579453496f516eb3972805643fed5b13be2) | Merge pull request #26 from Zoom225/mise-a-jour-Dto
-01/07/2026 | mise-a-jour-backend | [1175e7dc](https://github.com/Zoom225/GestionTransport-Multiple/commit/1175e7dcedf697f30c7ea6f1e10f83270ae4efcf) | mise à jour Dto
-01/07/2026 | Zoom225 | [3867f552](https://github.com/Zoom225/GestionTransport-Multiple/commit/3867f552fa387f44f2638a9db971069bf1badef4) | Merge pull request #24 from Zoom225/activation-sheduler-
-01/07/2026 | mise-a-jour-backend | [c183b70f](https://github.com/Zoom225/GestionTransport-Multiple/commit/c183b70ff7683888a03267cfae571a183eac1386) | activation de sheduler
-02/07/2026 | Zoom225 | [98d83da5](https://github.com/Zoom225/GestionTransport-Multiple/commit/98d83da54b65b8d78eee4d7b32e9caba2c388b3c) | Merge pull request #30 from Zoom225/ameliore-le-diseign
-02/07/2026 | mise-a-jour-backend | [b080e9a0](https://github.com/Zoom225/GestionTransport-Multiple/commit/b080e9a0169c3967086bd40fb99752b87afa3549) | embelire projet
-
-## Semaine du 06/07/2026
-
-Date | Auteur | Commit | Objet
----|---|---|---
-08/07/2026 | Zoom225 | [116914ea](https://github.com/Zoom225/GestionTransport-Multiple/commit/116914ea3515ed82dc027304fda74081f21457e9) | Merge pull request #32 from Zoom225/mise-a-jour
-08/07/2026 | mise-a-jour-backend | [836d7a96](https://github.com/Zoom225/GestionTransport-Multiple/commit/836d7a96c47deb6712e4d80eb297013c9c8e1b7f) | mise à jour
-
-## Semaine du 13/07/2026
-
-Date | Auteur | Commit | Objet
----|---|---|---
-13/07/2026 | Zoom225 | [633d4df3](https://github.com/Zoom225/GestionTransport-Multiple/commit/633d4df3c6e6bfa5b89bc6fd3541910426134649) | Merge pull request #34 from Zoom225/regle-metier-ajouter
-13/07/2026 | mise-a-jour-backend | [c4de2eb1](https://github.com/Zoom225/GestionTransport-Multiple/commit/c4de2eb140aeda4517328619cc6fef2f197c5fb7) | queslque regles metier ajouter
-19/07/2026 | Zoom225 | [1d34dd50](https://github.com/Zoom225/GestionTransport-Multiple/commit/1d34dd50310a250f00ffa79c053e0f4003b6f55b) | Merge pull request #36 from Zoom225/correction-test35
-19/07/2026 | Zoom225 | [38dfcaf8](https://github.com/Zoom225/GestionTransport-Multiple/commit/38dfcaf8794decc88bf1ff2e61f6c6182cfe3220) | tout passe bien
-
-## Semaine du 20/07/2026
-
-Date | Auteur | Commit | Objet
----|---|---|---
-24/07/2026 | Zoom225 | [7268ed60](https://github.com/Zoom225/GestionTransport-Multiple/commit/7268ed60bd94634f2a2b4bc6e0a30a180fc148b9) | Merge pull request #40 from Zoom225/gestion-message-erreur
-24/07/2026 | mise-a-jour-backend | [7a4446f5](https://github.com/Zoom225/GestionTransport-Multiple/commit/7a4446f5084bb8dabfaf5ef539126c595f844a99) | correction de message gestion erreur
-24/07/2026 | Zoom225 | [5fdddd08](https://github.com/Zoom225/GestionTransport-Multiple/commit/5fdddd08ece8e9f91f3d19a2c44203e2c1c13ab2) | Merge pull request #38 from Zoom225/securisation-de-membre
-24/07/2026 | mise-a-jour-backend | [ecc04d3a](https://github.com/Zoom225/GestionTransport-Multiple/commit/ecc04d3a21bd9a0cb526bcf209e02af7c8f733f1) | J'ai ajouté le champ passwordHash à l'entité Membre dans Membre.java comme le prof la demandé
-25/07/2026 | mise-a-jour-backend | [af0e3ff9](https://github.com/Zoom225/GestionTransport-Multiple/commit/af0e3ff9e4be86b32ab2dff8ab0b1db36ed6f761) | mise à jour
-
-## Semaine du 27/07/2026
-
-Date | Auteur | Commit | Objet
----|---|---|---
-28/07/2026 | Zoom225 | [688190e4](https://github.com/Zoom225/GestionTransport-Multiple/commit/688190e4841ee0064fbfbb4d957dd3f0b50526df) | Merge pull request #43 from Zoom225/multilangue-installer
-28/07/2026 | mise-a-jour-backend | [676edcb7](https://github.com/Zoom225/GestionTransport-Multiple/commit/676edcb77436f109b7e8dda936275212c7030e33) | mise en place traduction de site englais français
 
 ## Semaine du 09/11/2026
 

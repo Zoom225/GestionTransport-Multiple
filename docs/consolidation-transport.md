@@ -33,4 +33,4 @@ Pour un administrateur global, tous les trajets comptent. Pour un administrateur
 | Dettes | Sanctions et paiement par trajet | Le solde positif bloque après 168 h. Vérifier les soldes historiques avant import. |
 | Pilotage | Compteurs et recettes par périmètre | Historique temporel et taux de remplissage |
 
-Les données de match et de terrain sportif sont hors du périmètre transport. Aucun ancien schéma de base de données ne doit être appliqué directement à la base de production.
+Seules les données liées au transport entrent dans le périmètre de la migration. Aucun ancien schéma de base de données ne doit être appliqué directement à la base de production.

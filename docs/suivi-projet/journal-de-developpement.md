@@ -1,60 +1,12 @@
 # Journal de développement
 
-Historique de master arrêté au commit [de91867](https://github.com/Zoom225/GestionTransport-Multiple/commit/de9186798b81292d4d85bffb79b3e263371eb4aa). Les 297 commits, dont 95 fusions, couvrent 31 dates et 13 semaines avec activité. Git indique deux noms d’auteur, mise-a-jour-backend et Zoom225. Ces données ne mesurent ni les heures travaillées ni la part individuelle de chacun.
+Extrait de master arrêté au commit [de91867](https://github.com/Zoom225/GestionTransport-Multiple/commit/de9186798b81292d4d85bffb79b3e263371eb4aa). Les 255 commits, dont 75 fusions, couvrent 22 dates et 7 semaines avec activité. Git indique deux noms d’auteur, mise-a-jour-backend et Zoom225. Ces données ne mesurent ni les heures travaillées ni la part individuelle de chacun.
 
-Aucun commit daté du 29 juillet au 10 novembre 2026 dans cet historique. Les premières semaines concernent le padel. La migration vers le transport apparaît en novembre.
+Le suivi couvre le développement de GestionTransport-Multiple du 11 novembre au 23 décembre 2026. Les travaux antérieurs sont hors périmètre.
 
 Les semaines commencent le lundi et suivent la date locale d’auteur enregistrée par Git.
 
-## Premier projet de réservation
-
-Semaine du 22/06/2026 · 21 commits
-
-Le projet initial organise des matchs de padel. Cette première version sert de point de départ pour comprendre les notions de membre et de réservation. [2e1096b](https://github.com/Zoom225/GestionTransport-Multiple/commit/2e1096babeda474b2ee47e640762de3e33a955f2)
-
-Le message de commit signale des tests backend réussis. Aucun nombre de tests ne peut en être déduit. [3c8bef9](https://github.com/Zoom225/GestionTransport-Multiple/commit/3c8bef9a86dd460198375c3978dfa0503ee42314)
-
-## Tâches planifiées
-
-Semaine du 29/06/2026 · 8 commits
-
-Activation du planificateur dans la première application. Une action peut ainsi être déclenchée sans intervention à l’écran. [c183b70](https://github.com/Zoom225/GestionTransport-Multiple/commit/c183b70ff7683888a03267cfae571a183eac1386)
-
-Le travail se poursuit sur la présentation du projet. [b080e9a](https://github.com/Zoom225/GestionTransport-Multiple/commit/b080e9a0169c3967086bd40fb99752b87afa3549)
-
-## Création et paiement
-
-Semaine du 06/07/2026 · 2 commits
-
-La demande de création de match, les données initiales et le service de paiement évoluent ensemble. [836d7a9](https://github.com/Zoom225/GestionTransport-Multiple/commit/836d7a96c47deb6712e4d80eb297013c9c8e1b7f)
-
-Le même changement ajoute le README. Comparer les instructions aux fichiers Java modifiés. [836d7a9](https://github.com/Zoom225/GestionTransport-Multiple/commit/836d7a96c47deb6712e4d80eb297013c9c8e1b7f)
-
-## Règles de réservation
-
-Semaine du 13/07/2026 · 4 commits
-
-Les services de match, de réservation et de paiement évoluent. Le domaine reste celui du padel. [c4de2eb](https://github.com/Zoom225/GestionTransport-Multiple/commit/c4de2eb140aeda4517328619cc6fef2f197c5fb7)
-
-Trois fichiers de tests de service changent avec les règles métier. [c4de2eb](https://github.com/Zoom225/GestionTransport-Multiple/commit/c4de2eb140aeda4517328619cc6fef2f197c5fb7)
-
-## Comptes des membres
-
-Semaine du 20/07/2026 · 5 commits
-
-Ajout de passwordHash au modèle Membre. Ce champ appartient à la première version du système de comptes. [ecc04d3](https://github.com/Zoom225/GestionTransport-Multiple/commit/ecc04d3a21bd9a0cb526bcf209e02af7c8f733f1)
-
-Le changement du 25 juillet est intitulé « mise à jour ». Son diff fait foi pour le détail. [af0e3ff](https://github.com/Zoom225/GestionTransport-Multiple/commit/af0e3ff9e4be86b32ab2dff8ab0b1db36ed6f761)
-
-## Deux langues
-
-Semaine du 27/07/2026 · 2 commits
-
-Introduction du français et de l’anglais dans l’interface. [676edcb](https://github.com/Zoom225/GestionTransport-Multiple/commit/676edcb77436f109b7e8dda936275212c7030e33)
-
-Pour suivre cette fonctionnalité dans le temps, comparer avec les fichiers de langues séparés en décembre. [676edcb](https://github.com/Zoom225/GestionTransport-Multiple/commit/676edcb77436f109b7e8dda936275212c7030e33)
-
-## Passage au covoiturage
+## Organisation des trajets
 
 Semaine du 09/11/2026 · 58 commits
 

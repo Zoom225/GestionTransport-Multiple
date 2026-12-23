@@ -1,8 +1,8 @@
 # Évolution de l’architecture
 
-## Du match au trajet
+## Le schéma de transport
 
-Le premier projet traite des matchs. La migration du schéma vers le transport introduit un nouveau domaine tout en préservant les anciennes étapes dans Git. [84520cf](https://github.com/Zoom225/GestionTransport-Multiple/commit/84520cfde98854c1300349a4b99897897c91a023)
+La migration adapte les tables PostgreSQL au modèle de transport. Ouvrir le script SQL pour suivre les changements de noms et les relations entre les entités. [84520cf](https://github.com/Zoom225/GestionTransport-Multiple/commit/84520cfde98854c1300349a4b99897897c91a023)
 
 ## Du navigateur à PostgreSQL
 
