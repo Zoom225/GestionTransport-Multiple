@@ -1,0 +1,81 @@
+<div class="pay-hero">
+  <div class="pay-hero-inner">
+    <div class="pay-hero-left">
+      <span class="pay-hero-icon" aria-hidden="true">
+        <svg class="ui-icon"><use href="images/ui-icons.svg#payment" /></svg>
+      </span>
+      <div>
+        <h1 class="pay-hero-title">{{ language.t('voyageur.payments.title') }}</h1>
+        <p class="pay-hero-sub">{{ language.t('voyageur.payments.subtitle') }}</p>
+      </div>
+    </div>
+    <a routerLink="/voyageur/reservations" class="pay-hero-link">
+      {{ language.t('voyageur.payments.reservations') }}
+    </a>
+  </div>
+</div>
+
+<section class="page-shell max-w-5xl">
+  @if (loading()) {
+    <div class="flex justify-center py-8">
+      <mat-spinner
+        [attr.aria-label]="language.t('transport.searching')"
+        diameter="32"
+      ></mat-spinner>
+    </div>
+  }
+  @if (errorMessage()) {
+    <p role="alert" class="status-error">{{ errorMessage() }}</p>
+  }
+
+  <div class="pay-kpi-card">
+    <div class="pay-kpi-grid">
+      <div class="pay-kpi-item">
+        <p class="pay-kpi-label">{{ language.t('voyageur.payments.total') }}</p>
+        <p class="pay-kpi-value">{{ payments().length }}</p>
+      </div>
+      <div class="pay-kpi-item">
+        <p class="pay-kpi-label">{{ language.t('voyageur.payments.paid') }}</p>
+        <p class="pay-kpi-value">{{ totalPaid() | currency: 'XOF' : 'FCFA' : '1.0-0' }}</p>
+      </div>
+      <div class="pay-kpi-item">
+        <p class="pay-kpi-label">{{ language.t('voyageur.payments.pending') }}</p>
+        <p class="pay-kpi-value">{{ pendingCount() }}</p>
+      </div>
+      <div class="pay-kpi-item">
+        <p class="pay-kpi-label">{{ language.t('voyageur.payments.refunded') }}</p>
+        <p class="pay-kpi-value">{{ refundedCount() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    @for (payment of payments(); track payment.id) {
+      <div class="pay-card">
+        <div class="pay-card-header">
+          <div class="pay-card-id">
+            {{ language.t('voyageur.payments.payment') }} #{{ payment.id }}
+          </div>
+          <div class="pay-card-date">
+            {{ (payment.datePaiement | ivoireDate: 'dd/MM/yyyy HH:mm') || language.t('voyageur.payments.notSet') }}
+          </div>
+        </div>
+        <div class="pay-card-body">
+          <span class="pay-amount">{{ payment.montant | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span>
+          <span class="pay-badge" [class]="payBadgeClass(payment.statut)">{{
+            statuts.paymentStatusLabel(payment.statut)
+          }}</span>
+        </div>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <div class="pay-empty md:col-span-2">
+          <span class="pay-empty-icon" aria-hidden="true">
+            <svg class="ui-icon"><use href="images/ui-icons.svg#payment" /></svg>
+          </span>
+          <p>{{ language.t('voyageur.payments.none') }}</p>
+        </div>
+      }
+    }
+  </div>
+</section>

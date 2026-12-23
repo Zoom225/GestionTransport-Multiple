@@ -19,8 +19,8 @@ Une zone correspond ici à l’agence du véhicule. Le profil VIP limite les dro
 Se connecter avec le compte testé. Chercher deux trajets publics futurs disponibles, l’un en A, l’autre en B. Seul A doit apparaître dans cette recherche authentifiée. La liste publique anonyme reste publique.
 
 - [Voyageur](../../src/main/java/com/transport/gestiontransport/entity/Voyageur.java) centralise la décision dans peutAccederZoneVip. verifierZoneVip refuse l’action si la décision est négative.
-- [TrajetServiceImpl](../../src/main/java/com/transport/gestiontransport/service/impl/TrajetServiceImpl.java) filtre la recherche avec searchPublicTrajets, contrôle la fiche avec checkReadAccess et la proposition avec validateAgenceAccessForOrganizer.
-- [ReservationServiceImpl](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java) appelle verifierConditionsTrajet lors de la réservation et du paiement.
+- [TrajetServiceImpl](../../src/main/java/com/transport/gestiontransport/service/impl/TrajetServiceImpl.java) filtre la recherche avec searchPublicTrajets, contrôle la fiche avec checkReadAccess et la proposition avec [ReglesParticipation.verifierAgenceOrganisateur](../../src/main/java/com/transport/gestiontransport/service/impl/ReglesParticipation.java).
+- [ReservationServiceImpl](../../src/main/java/com/transport/gestiontransport/service/impl/ReservationServiceImpl.java) appelle ReglesParticipation.verifierConditionsTrajet lors de la réservation et du paiement.
 
 Revenir en administrateur. Retirer A en laissant la case cochée signifie **aucune zone autorisée**. Décocher la limitation redonne les droits GLOBAL. Rétablir le réglage initial à la fin.
 

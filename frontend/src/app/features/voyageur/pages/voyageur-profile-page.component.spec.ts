@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { computed, signal, ɵresolveComponentResources } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -10,7 +10,6 @@ import { VoyageursApiService } from '../../../core/api/voyageurs-api.service';
 import { VoyageurSessionService } from '../../../core/auth/voyageur-session.service';
 import { SanctionResponse, VoyageurResponse } from '../../../shared/models/voyageur.model';
 import { VoyageurProfilePage } from './voyageur-profile-page.component';
-import template from './voyageur-profile-page.component.html?raw';
 
 describe('Participation dans le profil voyageur', () => {
   const paiement = vi.fn();
@@ -21,7 +20,6 @@ describe('Participation dans le profil voyageur', () => {
   let historique: SanctionResponse[];
 
   beforeEach(async () => {
-    await ɵresolveComponentResources(async (url) => url.endsWith('.html') ? template : '');
     paiement.mockReset();
     etat.update((profil) => ({
       ...profil,

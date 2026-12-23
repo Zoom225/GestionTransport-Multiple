@@ -43,3 +43,13 @@ build/
 *.sql.gz
 *.p12
 *.key
+
+# Sauvegardes et clés locales
+/backups/
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.sql.bak
+/frontend/.angular/
+/frontend/coverage/

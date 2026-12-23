@@ -1,0 +1,231 @@
+    <section class="page-shell max-w-6xl">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="title-gradient ds-section-title">{{ language.t('voyageur.create.title') }}</h1>
+          <p class="ds-subtitle">{{ language.t('voyageur.create.subtitle') }}</p>
+          <span
+            class="ds-badge"
+            [class]="
+              form.controls.typeTrajet.value === 'PRIVE' ? 'ds-badge-info' : 'ds-badge-success'
+            "
+          >
+            {{ language.t('voyageur.create.mode') }} : {{ form.controls.typeTrajet.value }}
+          </span>
+        </div>
+        <div class="toolbar-actions">
+          <a mat-stroked-button routerLink="/voyageur/trajets">{{
+            language.t('voyageur.public.title')
+          }}</a>
+        </div>
+      </div>
+
+      <mat-card class="card-soft panel-gradient">
+        <mat-card-content>
+          <form [formGroup]="form" class="grid grid-cols-1 gap-4 pt-4 md:grid-cols-2" (ngSubmit)="submit()">
+  <mat-form-field class="md:col-span-2" appearance="outline"><mat-label>Type de déplacement</mat-label>
+    <mat-select [formControl]="geographie.controls.typeDeplacement" (selectionChange)="changerMode($event.value)">
+      <mat-option value="DISTRICT_ABIDJAN">District autonome d’Abidjan</mat-option>
+      <mat-option value="INTERURBAIN">Autres destinations ivoiriennes — Interurbain</mat-option>
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button type="button" class="md:col-span-2" (click)="inverserPoints()">Inverser le départ et l’arrivée ⇄</button>
+            <mat-form-field appearance="outline"
+              ><mat-label>{{ language.t('transport.departure') }}</mat-label
+              ><mat-select formControlName="villeDepart">
+                @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
+@for (ville of villesDuMode(); track ville.code) {
+@if ((ville.groupe ?? 'AUTRES') === groupe) {
+                  <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.villeArrivee.value">{{ ville.libelle }}</mat-option>
+}
+}
+</mat-optgroup>
+                }
+              </mat-select></mat-form-field
+            >
+            <mat-form-field appearance="outline"
+              ><mat-label>{{ language.t('transport.destination') }}</mat-label
+              ><mat-select formControlName="villeArrivee">
+                @for (groupe of ['ABIDJAN', 'AUTRES']; track groupe) {
+<mat-optgroup [label]="language.t(groupe === 'ABIDJAN' ? 'transport.abidjanGroup' : 'transport.otherGroup')">
+@for (ville of villesDuMode(); track ville.code) {
+@if ((ville.groupe ?? 'AUTRES') === groupe) {
+                  <mat-option [value]="ville.code" [disabled]="ville.code === form.controls.villeDepart.value">{{ ville.libelle }}</mat-option>
+}
+}
+</mat-optgroup>
+                }
+              </mat-select></mat-form-field
+            >
+  <app-location-details title="Départ" [group]="geographie.controls.depart" [destination]="form.controls.villeDepart.value" [communes]="communes()" />
+  <app-location-details title="Arrivée" [group]="geographie.controls.arrivee" [destination]="form.controls.villeArrivee.value" [communes]="communes()" />
+  <div class="md:col-span-2 card-soft p-4" aria-live="polite">
+    <strong>{{ libelles()[form.controls.villeDepart.value] }} — {{ geographie.controls.depart.controls.zone.value }} → {{ libelles()[form.controls.villeArrivee.value] }} — {{ geographie.controls.arrivee.controls.zone.value }}</strong>
+    <p>Rendez-vous · {{ geographie.controls.depart.controls.lieu.value }}</p>
+    <p>Dépose · {{ geographie.controls.arrivee.controls.lieu.value }}</p>
+  </div>
+            @if (form.hasError('sameCity')) {
+              <p role="alert" class="status-error md:col-span-2">{{ language.t('transport.differentCities') }}</p>
+            }
+            @if (adminSession.isAuthenticated()) {
+              <mat-form-field appearance="outline"
+                ><mat-label>{{ language.t('ui.driverAuthorized') }}</mat-label
+                ><mat-select formControlName="chauffeurId">
+                  @for (chauffeur of chauffeurs(); track chauffeur.id) {
+                    <mat-option [value]="chauffeur.id"
+                      >{{ chauffeur.prenom }} {{ chauffeur.nom }}</mat-option
+                    >
+                  }
+                </mat-select></mat-form-field
+              >
+            } @else {
+              <p class="md:col-span-2">
+                {{ language.t('voyageur.create.driverNotice', {
+                  name: ((voyageur()?.prenom || '') + ' ' + (voyageur()?.nom || '')).trim()
+                }) }}
+              </p>
+            }
+            <mat-form-field appearance="outline">
+              <mat-label>{{ language.t('voyageur.create.agence') }}</mat-label>
+              <mat-select
+                formControlName="agenceId"
+                (valueChange)="onAgenceChange($event)"
+              >
+                @for (agence of agences(); track agence.id) {
+                  <mat-option [value]="agence.id">{{ agence.nom }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ language.t('voyageur.create.vehicule') }}</mat-label>
+              <mat-select formControlName="vehiculeId" [placeholder]="language.t('vehicleChoice.placeholder')">
+                @for (vehicule of vehicules(); track vehicule.id) {
+                  <mat-option [value]="vehicule.id">{{ vehicule.nom }}</mat-option>
+                }
+              </mat-select>
+              <mat-hint>{{ language.t('vehicleChoice.hint') }}</mat-hint>
+            </mat-form-field>
+
+            @if (loadingVehicules()) {
+              <p role="status" class="status-info md:col-span-2">{{ language.t('vehicleChoice.loading') }}</p>
+            } @else if (vehicleError()) {
+              <div role="alert" class="status-error md:col-span-2">
+                <p>{{ vehicleError() }}</p>
+                <button mat-stroked-button type="button" (click)="onAgenceChange(form.controls.agenceId.value)">{{ language.t('transport.retry') }}</button>
+              </div>
+            } @else if (!form.controls.agenceId.value) {
+              <p class="status-info md:col-span-2">{{ language.t('vehicleChoice.chooseAgence') }}</p>
+            }
+
+            <mat-form-field appearance="outline">
+              <mat-label>{{ language.t('voyageur.create.date') }}</mat-label>
+              <input matInput type="date" formControlName="date" [min]="todayDate()" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>{{ language.t('voyageur.create.time') }}</mat-label>
+              <input matInput type="time" formControlName="heureDebut" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>{{ language.t('voyageur.create.trajetType') }}</mat-label>
+              <mat-select formControlName="typeTrajet">
+                <mat-option value="PUBLIC">{{ language.t('voyageur.create.public') }}</mat-option>
+                <mat-option value="PRIVE">{{ language.t('voyageur.create.private') }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <div
+              class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 md:col-span-2"
+            >
+              <p class="font-semibold text-slate-800">{{ language.t('voyageur.create.rappel') }}</p>
+              <ul class="ml-4 list-disc space-y-1">
+                <li>{{ language.t('voyageur.create.ruleGlobal') }}</li>
+                <li>{{ language.t('voyageur.create.ruleAgence') }}</li>
+                <li>{{ language.t('voyageur.create.ruleLibre') }}</li>
+              </ul>
+              <p class="mt-2 text-slate-500">
+                Ces délais concernent les réservations clients. Votre trajet propose quatre places à
+                {{ language.t('transport.price') }}.
+              </p>
+            </div>
+
+            @if (voyageur()?.participation?.peutParticiper === false) {
+              <p role="status" class="status-error md:col-span-2">{{ voyageur()?.participation?.message }}</p>
+            }
+            @if (errorMessage()) {
+              <p role="alert" class="status-error md:col-span-2">{{ errorMessage() }}</p>
+            } @else if (!agences().length && !loading()) {
+              <p class="status-info md:col-span-2">{{ language.t('voyageur.create.noAgence') }}</p>
+            }
+
+            @if (form.controls.agenceId.value && !vehicules().length && !loading() && !loadingVehicules() && !vehicleError()) {
+              <p class="status-info md:col-span-2">
+                {{ language.t('voyageur.create.noVehicule') }}
+                {{ language.t('vehicleChoice.empty') }}
+                @if (adminSession.isAuthenticated()) {
+                  <a routerLink="/admin/vehicules">{{ language.t('vehicleChoice.manage') }}</a>
+                }
+              </p>
+            }
+
+            @if (form.controls.typeTrajet.value === 'PRIVE' && !adminSession.isAuthenticated()) {
+              <div class="md:col-span-2">
+                <p class="mb-2 text-sm font-medium text-slate-800">
+                  {{ language.t('voyageur.create.privatePassagers') }}
+                </p>
+                <div class="grid gap-3 md:grid-cols-3">
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ language.t('voyageur.create.passager2') }}</mat-label>
+                    <input matInput formControlName="passager1" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ language.t('voyageur.create.passager3') }}</mat-label>
+                    <input matInput formControlName="passager2" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline">
+                    <mat-label>{{ language.t('voyageur.create.passager4') }}</mat-label>
+                    <input matInput formControlName="passager3" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline"
+                    ><mat-label>Client 4 (matricule)</mat-label
+                    ><input matInput formControlName="passager4"
+                  /></mat-form-field>
+                </div>
+              </div>
+            }
+
+            <mat-checkbox formControlName="publicationAutomatiqueAutorisee" class="md:col-span-2"
+              >J'autorise la publication des places restantes 24 h avant le départ d'un trajet
+              privé.</mat-checkbox
+            >
+            @if (message()) {
+              <p role="status" aria-live="polite" class="status-success md:col-span-2">
+                {{ message() }}
+              </p>
+            }
+
+            <div class="toolbar-actions justify-start md:col-span-2">
+              <button
+                mat-flat-button
+                color="primary"
+                type="submit"
+                [disabled]="loading() || loadingVehicules() || form.invalid || !vehicules().length || voyageur()?.participation?.peutParticiper === false"
+              >
+                {{ language.t('voyageur.create.submit') }}
+              </button>
+              <a mat-stroked-button routerLink="/voyageur/profile">{{
+                language.t('voyageur.create.back')
+              }}</a>
+              @if (loading()) {
+                <mat-spinner
+                  [attr.aria-label]="language.t('transport.searching')"
+                  diameter="24"
+                ></mat-spinner>
+              }
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    </section>

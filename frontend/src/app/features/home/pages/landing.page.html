@@ -1,0 +1,119 @@
+<app-car-hero-carousel />
+<div class="content">
+  <div id="recherche" tabindex="-1" class="search-panel"><app-trajet-search (recherche)="rechercher($event)" /></div>
+  <section class="benefits" [attr.aria-label]="language.t('benefits.label')">
+    <article><span aria-hidden="true">✓</span><div><h2>{{ language.t('benefits.driverTitle') }}</h2><p>{{ language.t('benefits.driverBody') }}</p></div></article>
+    <article><span aria-hidden="true">FCFA</span><div><h2>{{ language.t('benefits.priceTitle') }}</h2><p>{{ language.t('benefits.priceBody') }}</p></div></article>
+    <article><span aria-hidden="true">↗</span><div><h2>{{ language.t('benefits.simpleTitle') }}</h2><p>{{ language.t('benefits.simpleBody') }}</p></div></article>
+  </section>
+  <section id="trajets" class="available" aria-labelledby="available-title">
+    <div class="section-title">
+      <div>
+        <p class="eyebrow">{{ language.t('transport.onRoad') }}</p>
+        <h2 id="available-title">{{ language.t('transport.find') }}</h2>
+      </div>
+      <span>{{ language.t('transport.paymentDemo') }}</span>
+    </div>
+    @if (loading()) {
+      <div class="loading" role="status">
+        <mat-spinner
+          [attr.aria-label]="language.t('transport.searching')"
+          diameter="28"
+        /><span>{{ language.t('transport.searching') }}</span>
+      </div>
+    }
+    @if (erreur()) {
+      <p class="status-error" role="alert">{{ erreur() }}</p>
+      <button mat-stroked-button (click)="rechercher(derniereRecherche)">
+        {{ language.t('transport.retry') }}
+      </button>
+    }
+    <div class="trip-grid">
+      @for (trajet of trajets(); track trajet.id) {
+        <app-trajet-card [trajet]="trajet" (reservationDemandee)="reserver()" />
+      }
+    </div>
+    @if (!loading() && !erreur() && !trajets().length) {
+      <div class="empty">
+        <h3>{{ language.t('transport.noRides') }}</h3>
+        <p>{{ language.t('transport.tryOther') }}</p>
+      </div>
+    }
+  </section>
+
+  <!-- Bannière animée ultra-légère SVG / CSS pur -->
+  <section id="destinations" class="destination-section">
+    <p class="eyebrow">{{ language.t('transport.ivoire') }}</p>
+    <h2>{{ language.locale() === 'fr' ? 'Découvrez la Côte d’Ivoire' : 'Discover Côte d’Ivoire' }}</h2>
+    <div class="destination-grid">
+      @for (destination of destinations; track destination.code) {
+        <button type="button" class="destination-card" (click)="rechercher({arrivee: destination.code, typeDeplacement: 'INTERURBAIN'})">
+          <img [src]="'images/hero/' + destination.image + '.webp'" [alt]="destination.subject" width="640" height="426" loading="lazy" decoding="async" />
+          <span><span aria-hidden="true">↗</span><strong>{{ destination.name }}</strong><small>{{ destination.subject }}</small></span>
+        </button>
+      }
+    </div>
+    <p class="photo-attributions"><a href="https://commons.wikimedia.org/wiki/File:Mont_KORHOGO.jpg" target="_blank" rel="noopener noreferrer">Mont Korhogo · Yaomathurin</a> · <a href="https://commons.wikimedia.org/wiki/File:Grand_Bassam,_Ivory_Coast.jpg" target="_blank" rel="noopener noreferrer">Grand-Bassam · Kateregga1</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> · WebP</p>
+  </section>
+  @if (agences().length) {
+    <section class="agency-section" id="agences">
+      <h2>{{ language.locale() === 'fr' ? 'Un réseau d’agences à vos côtés' : 'Agencies by your side' }}</h2>
+      <div class="agency-grid">
+        @for (agence of agences(); track agence.id) {
+          <article><h3>{{ agence.nom }}</h3><p>{{ agence.heureOuverture.slice(0,5) }} – {{ agence.heureFermeture.slice(0,5) }}</p></article>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="popular">
+    <p class="eyebrow">{{ language.t('transport.ivoire') }}</p>
+    <h2>{{ language.t('transport.popular') }}</h2>
+    <p>{{ language.t('transport.suggestions') }}</p>
+    <div class="popular-grid">
+      <button (click)="rechercher({ depart: 'YOPOUGON', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
+        Yopougon <span>→</span> Plateau
+      </button>
+      <button (click)="rechercher({ depart: 'ABOBO', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
+        Abobo <span>→</span> Plateau
+      </button>
+      <button (click)="rechercher({ depart: 'COCODY', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
+        Cocody <span>→</span> Plateau
+      </button>
+      <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'ADJAME', typeDeplacement: 'DISTRICT_ABIDJAN' })">
+        Plateau <span>→</span> Adjamé
+      </button>
+      <button (click)="rechercher({ depart: 'ADJAME', arrivee: 'PLATEAU', typeDeplacement: 'DISTRICT_ABIDJAN' })">
+        Adjamé <span>→</span> Plateau
+      </button>
+      <button (click)="rechercher({ depart: 'PLATEAU', arrivee: 'MARCORY', typeDeplacement: 'DISTRICT_ABIDJAN' })">
+        Plateau <span>→</span> {{ language.t('ui.marcory') }}
+      </button>
+    </div>
+  </section>
+  <section id="fonctionnement" class="how">
+    <p class="eyebrow">{{ language.t('transport.withYou') }}</p>
+    <h2>{{ language.t('transport.how') }}</h2>
+    <div class="steps">
+      <article>
+        <h3>{{ language.t('transport.findStep') }}</h3>
+        <p>{{ language.t('transport.findBody') }}</p>
+      </article>
+      <article>
+        <h3>{{ language.t('transport.payStep') }}</h3>
+        <p>{{ language.t('transport.payBody') }}</p>
+      </article>
+      <article>
+        <h3>{{ language.t('transport.travelStep') }}</h3>
+        <p>{{ language.t('transport.travelBody') }}</p>
+      </article>
+    </div>
+  </section>
+  <section class="driver-call">
+    <div>
+      <h2>{{ language.t('transport.shareWheel') }}</h2>
+      <p>{{ language.t('transport.driverBody') }}</p>
+    </div>
+    <a mat-flat-button routerLink="/voyageur">{{ language.t('transport.myArea') }}</a>
+  </section>
+</div>

@@ -1,0 +1,191 @@
+
+.adm-fer-header {
+  background: var(--ui-navy);
+  padding: 1.5rem 2rem;
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-surface);
+}
+.adm-fer-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.adm-fer-title-block {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.adm-fer-icon {
+  font-size: 2.5rem;
+}
+.adm-fer-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--ui-surface);
+  margin: 0;
+}
+.adm-fer-sub {
+  color: color-mix(in srgb, var(--ui-surface) 75%, transparent);
+  font-size: 0.85rem;
+  margin: 0;
+}
+.adm-fer-back-btn {
+  background: color-mix(in srgb, var(--ui-surface) 15%, transparent);
+  color: var(--ui-surface);
+  border: 2px solid color-mix(in srgb, var(--ui-surface) 35%, transparent);
+  border-radius: 9999px;
+  padding: 0.45rem 1.1rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.adm-fer-back-btn:hover {
+  background: color-mix(in srgb, var(--ui-surface) 25%, transparent);
+}
+
+.adm-fer-form-card {
+  background: var(--ui-surface);
+  border-radius: 1.25rem;
+  box-shadow: var(--ui-shadow);
+  padding: 1.5rem;
+  border-left: 5px solid var(--ui-warning);
+}
+.adm-fer-form-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+}
+.adm-fer-form-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ui-warning);
+  margin: 0;
+}
+
+.adm-fer-btn-primary {
+  background: var(--ui-primary);
+  color: var(--ui-surface);
+  border: none;
+  border-radius: 0.6rem;
+  padding: 0.65rem 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--ui-shadow);
+  transition: transform 0.15s;
+}
+.adm-fer-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.adm-fer-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.adm-fer-btn-secondary {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-warning);
+  border: 1.5px solid var(--ui-warning);
+  border-radius: 0.6rem;
+  padding: 0.65rem 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.adm-fer-btn-secondary:hover {
+  background: var(--ui-warning-soft);
+}
+
+.adm-fer-card {
+  background: var(--ui-surface);
+  border-radius: 1.25rem;
+  box-shadow: var(--ui-shadow);
+  overflow: hidden;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+  border-top: 4px solid var(--ui-warning);
+}
+.adm-fer-card-global {
+  border-top-color: var(--ui-danger);
+}
+.adm-fer-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ui-shadow);
+}
+.adm-fer-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 0.4rem;
+  gap: 0.5rem;
+}
+.adm-fer-date {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ui-navy);
+}
+.adm-fer-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.2rem 0.7rem;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+.adm-fer-badge-global {
+  background: var(--ui-surface-subtle);
+  color: var(--ui-danger);
+}
+.adm-fer-badge-agence {
+  background: var(--ui-warning-soft);
+  color: var(--ui-warning);
+}
+.adm-fer-agence {
+  padding: 0 1.25rem 0.2rem;
+  font-size: 0.85rem;
+  color: var(--ui-text-secondary);
+}
+.adm-fer-raison {
+  padding: 0.4rem 1.25rem 0.75rem;
+  font-size: 0.88rem;
+  color: var(--ui-text-secondary);
+  border-bottom: 1px solid var(--ui-warning-soft);
+}
+.adm-fer-card-actions {
+  padding: 0.75rem 1.25rem;
+}
+.adm-fer-action-delete {
+  width: 100%;
+  background: var(--ui-surface);
+  color: var(--ui-danger);
+  border: 1.5px solid var(--ui-danger-soft);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.adm-fer-action-delete:hover {
+  background: var(--ui-surface-subtle);
+}
+
+.adm-fer-empty {
+  text-align: center;
+  padding: 3rem;
+  color: var(--ui-text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+}
+.adm-fer-empty span {
+  font-size: 3rem;
+}

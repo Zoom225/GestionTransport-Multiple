@@ -1,0 +1,303 @@
+<!-- En-tête gestiontransport admin -->
+<div class="adm-header">
+  <div class="adm-header-content">
+    <div class="adm-header-left">
+      <span class="adm-icon" aria-hidden="true"
+        ><svg class="ui-icon"><use href="images/ui-icons.svg#car" /></svg
+      ></span>
+      <div>
+        <h1 class="adm-title ds-section-title">{{ language.t('admin.voyageurs.title') }}</h1>
+        <p class="adm-sub ds-subtitle">{{ language.t('admin.voyageurs.subtitle') }}</p>
+      </div>
+    </div>
+    <a mat-stroked-button routerLink="/admin" class="adm-back-btn">{{
+      language.t('common.back')
+    }}</a>
+  </div>
+</div>
+
+<section class="page-shell">
+  <!-- Formulaire création/édition -->
+  <div class="adm-form-card">
+    <div class="adm-form-header">
+      <span class="adm-form-icon">{{ editingId() ? '✏️' : '➕' }}</span>
+      <h2 class="adm-form-title">
+        {{ editingId() ? language.t('common.edit') : language.t('common.create') }}
+      </h2>
+    </div>
+
+    <form [formGroup]="form" class="grid gap-4 pt-4 md:grid-cols-2" (ngSubmit)="save()">
+      <mat-checkbox formControlName="peutProposerTrajet" class="md:col-span-2"
+        >Autoriser ce voyageur à proposer des trajets comme chauffeur</mat-checkbox
+      >
+      @if (!editingId()) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Mot de passe initial personnel</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="128"
+          />
+          <mat-hint
+            >Entre 12 et 128 caractères. Les mots de passe existants ne sont pas
+            modifiés.</mat-hint
+          >
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ language.t('admin.voyageurs.matricule') }}</mat-label>
+        <input
+          matInput
+          formControlName="matricule"
+          [readonly]="editingId() !== null"
+          [placeholder]="editingId() ? '' : 'V1234 / L12345 / F12345'"
+          class="uppercase font-semibold tracking-wider"
+        />
+        @if (!editingId()) {
+          <mat-hint>{{ language.t('admin.voyageurs.matriculeHint') }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.voyageurs.type') }}</mat-label>
+        <mat-select formControlName="typeVoyageur">
+          <mat-option value="GLOBAL">{{ language.t('admin.voyageurs.typeGlobal') }}</mat-option>
+          <mat-option value="AGENCE">{{ language.t('admin.voyageurs.typeAgence') }}</mat-option>
+          <mat-option value="LIBRE">{{ language.t('admin.voyageurs.typeLibre') }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.voyageurs.nom') }}</mat-label>
+        <input matInput formControlName="nom" placeholder="Dupont" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.voyageurs.prenom') }}</mat-label>
+        <input matInput formControlName="prenom" placeholder="Jean" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.voyageurs.email') }}</mat-label>
+        <input
+          matInput
+          type="email"
+          formControlName="email"
+          placeholder="jean.dupont@email.com"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>{{ language.t('admin.voyageurs.agence') }}</mat-label>
+        <mat-select formControlName="agenceId">
+          <mat-option [value]="null">{{ language.t('admin.voyageurs.agenceNone') }}</mat-option>
+          @for (agence of agences(); track agence.id) {
+            <mat-option [value]="agence.id"> {{ agence.nom }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (message()) {
+        <div class="status-success md:col-span-2">{{ message() }}</div>
+      }
+      @if (errorMessage()) {
+        <div class="status-error md:col-span-2">{{ errorMessage() }}</div>
+      }
+
+      <div class="flex items-center gap-3 md:col-span-2">
+        <button class="adm-btn-primary" type="submit" [disabled]="loading() || form.invalid">
+          {{ editingId() ? language.t('common.save') : language.t('common.create') }}
+        </button>
+        <button class="adm-btn-secondary" type="button" (click)="resetForm()">
+          {{ language.t('common.reset') }}
+        </button>
+        @if (loading()) {
+          <mat-spinner
+            [attr.aria-label]="language.t('transport.searching')"
+            diameter="24"
+          ></mat-spinner>
+        }
+      </div>
+    </form>
+  </div>
+
+  <!-- Recherche par matricule -->
+  <div class="adm-search-bar">
+    <span class="adm-search-icon"></span>
+    <input
+      class="adm-search-input"
+      [attr.aria-label]="language.t('admin.voyageurs.searchPlaceholder')"
+      type="text"
+      [placeholder]="language.t('admin.voyageurs.searchPlaceholder')"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"
+    />
+    @if (searchQuery()) {
+      <button class="adm-search-clear" (click)="searchQuery.set('')">✕</button>
+    }
+    <span class="adm-search-count"
+      >{{ displayedVoyageurs().length }} {{ language.t('admin.voyageurs.count') }}</span
+    >
+  </div>
+
+  <!-- Filtres par type -->
+  <div class="adm-type-filters">
+    <button
+      class="adm-filter-btn"
+      [class.active]="typeFilter() === ''"
+      (click)="typeFilter.set('')"
+    >
+      {{ language.t('admin.voyageurs.filterAll') }} ({{ filteredVoyageurs().length }})
+    </button>
+    <button
+      class="adm-filter-btn adm-filter-global"
+      [class.active]="typeFilter() === 'GLOBAL'"
+      (click)="typeFilter.set('GLOBAL')"
+    >
+      {{ language.t('admin.voyageurs.filterGlobal') }} ({{ countByType('GLOBAL') }})
+    </button>
+    <button
+      class="adm-filter-btn adm-filter-agence"
+      [class.active]="typeFilter() === 'AGENCE'"
+      (click)="typeFilter.set('AGENCE')"
+    >
+      {{ language.t('admin.voyageurs.filterAgence') }} ({{ countByType('AGENCE') }})
+    </button>
+    <button
+      class="adm-filter-btn adm-filter-libre"
+      [class.active]="typeFilter() === 'LIBRE'"
+      (click)="typeFilter.set('LIBRE')"
+    >
+      {{ language.t('admin.voyageurs.filterLibre') }} ({{ countByType('LIBRE') }})
+    </button>
+  </div>
+
+  <!-- Liste des voyageurs -->
+  @if (displayedVoyageurs().length === 0) {
+    <div class="adm-empty">
+      <span class="adm-empty-icon" aria-hidden="true"
+        ><svg class="ui-icon"><use href="images/ui-icons.svg#car" /></svg
+      ></span>
+      <p class="adm-empty-title">{{ language.t('admin.voyageurs.empty') }}</p>
+      <p class="adm-empty-sub">
+        {{
+          searchQuery()
+            ? language.t('admin.voyageurs.searchNoResult', { query: searchQuery() })
+            : language.t('admin.voyageurs.emptySub')
+        }}
+      </p>
+    </div>
+  }
+
+  <div class="grid gap-4 md:grid-cols-2">
+    @for (voyageur of displayedVoyageurs(); track voyageur.id) {
+      <div
+        class="adm-voyageur-card"
+        [class]="'adm-voyageur-' + voyageur.typeVoyageur.toLowerCase()"
+      >
+        <div class="adm-voyageur-top">
+          <div class="adm-voyageur-avatar">
+            <svg class="ui-icon" aria-hidden="true">
+              <use
+                [attr.href]="
+                  voyageur.typeVoyageur === 'AGENCE'
+                    ? 'images/ui-icons.svg#agency'
+                    : 'images/ui-icons.svg#user'
+                "
+              />
+            </svg>
+          </div>
+          <div class="adm-voyageur-info">
+            <div class="adm-voyageur-name">{{ voyageur.prenom }} {{ voyageur.nom }}</div>
+            <div class="adm-voyageur-matricule">{{ voyageur.matricule }}</div>
+          </div>
+          <span class="ds-badge" [class]="typeBadgeClass(voyageur.typeVoyageur)">
+            {{ voyageur.typeVoyageur }}
+          </span>
+          @if (hasActiveRestriction(voyageur.id)) {
+            <span class="adm-restriction-badge">{{
+              language.t('admin.voyageurs.restriction')
+            }}</span>
+          }
+        </div>
+
+        <div class="adm-voyageur-details ds-data-list">
+          <div class="adm-detail-row ds-data-row">
+            <span class="ds-data-key">{{ language.t('admin.voyageurs.email') }}</span>
+            <span class="ds-data-value">{{
+              voyageur.email || language.t('admin.voyageurs.emailMissing')
+            }}</span>
+          </div>
+          <div class="adm-detail-row ds-data-row">
+            <span class="ds-data-key">{{ language.t('admin.voyageurs.agence') }}</span>
+            <span class="ds-data-value">{{
+              voyageur.agenceNom || language.t('admin.voyageurs.agenceAll')
+            }}</span>
+          </div>
+          <div class="adm-detail-row ds-data-row">
+            <span class="ds-data-key">{{ language.t('admin.voyageurs.balance') }}</span>
+            <span class="ds-data-value">{{ voyageur.solde | currency: 'XOF' : 'FCFA' : '1.0-0' }}</span>
+          </div>
+        </div>
+
+        <div class="adm-voyageur-actions">
+          <button mat-button type="button" (click)="voirRestrictions(voyageur.id)">
+            {{ language.t('ui.restrictionHistory') }}
+          </button>
+          @if (adminSession.isGlobalAdmin() && voyageur.typeVoyageur === 'GLOBAL') {
+            <button class="adm-action-edit" (click)="ouvrirZones(voyageur.id, panneau)">Zones VIP</button>
+            <dialog #panneau aria-label="Zones VIP" (cancel)="envoiVip() ? $event.preventDefault() : fermerZones()">
+              <h2>Zones VIP · {{ voyageur.matricule }}</h2>
+              @if (erreurVip()) { <p role="alert">{{ erreurVip() }}</p> }
+              @if (pretVip()) {
+                <mat-checkbox [formControl]="profilVip">Limiter aux agences sélectionnées</mat-checkbox>
+                @if (profilVip.value) {
+                  <mat-form-field class="zone-field">
+                    <mat-label>Agences autorisées</mat-label>
+                    <mat-select multiple [formControl]="zonesVip">
+                      @for (agence of agences(); track agence.id) {
+                        <mat-option [value]="agence.id">{{ agence.nom }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  @if (!zonesVip.value.length) { <p>Aucune zone autorisée.</p> }
+                } @else {
+                  <p>Le profil GLOBAL donne accès à toutes les agences.</p>
+                }
+                <button mat-flat-button [disabled]="envoiVip()" (click)="sauverZones(voyageur.id, panneau)">Enregistrer</button>
+              } @else if (!erreurVip()) { <p>Chargement…</p> }
+              <button mat-button [disabled]="envoiVip()" (click)="fermerZones(); panneau.close()">Fermer</button>
+            </dialog>
+          }
+          <button class="adm-action-edit" (click)="edit(voyageur)">
+            {{ language.t('admin.voyageurs.edit') }}
+          </button>
+          <button class="adm-action-delete" (click)="remove(voyageur.id)">
+            {{ language.t('admin.voyageurs.delete') }}
+          </button>
+        </div>
+        @if (historiqueVoyageurId() === voyageur.id) {
+          <div class="p-4" aria-live="polite">
+            @for (restriction of historiqueRestrictions(); track restriction.id) {
+              <p class="break-words">
+                {{ restriction.motif }} —
+                {{
+                  restriction.dateDebut
+                    ? (restriction.dateDebut | ivoireDate: 'dd/MM/yyyy')
+                    : language.t('ui.unknownStart')
+                }}
+                → {{ restriction.dateFin | ivoireDate: 'dd/MM/yyyy' }} :
+                {{ restriction.active ? language.t('ui.active') : language.t('ui.inactive') }}
+              </p>
+            } @empty {
+              <p>{{ language.t('ui.noRestrictions') }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
