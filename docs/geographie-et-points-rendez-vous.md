@@ -86,7 +86,7 @@ flowchart LR
 
 ## Persistance et compatibilité
 
-Neuf tables et treize clés étrangères conservées. Deux `PointTrajet` JPA embarqués
+Le [schéma actuel](covoiturage/modele-donnees.md) compte dix tables et quinze clés étrangères. Deux `PointTrajet` JPA embarqués
 dans `Trajet` ajoutent les colonnes suivantes, toutes facultatives pour l’historique.
 
 | Colonne | Type |
@@ -118,7 +118,7 @@ Le schéma de démonstration est actualisé. Les migrations historiques restent 
 La fixture ivoirienne réutilise les lieux exacts du
 [catalogue des lieux vérifiés](catalogue-lieux-reels-cote-ivoire.md) pour chaque scénario.
 
-Validation locale sur copie `transport_demo_ci_75e43e6e1fac`, sauvegarde SQL locale
+Validation historique avant les zones VIP sur copie `transport_demo_ci_75e43e6e1fac`, sauvegarde SQL locale
 ignorée par Git, deux exécutions réussies, empreintes des données initiales des
 neuf tables identiques avant/après, neuf tables et treize clés étrangères.
 La démonstration source `transport_demo_ci_5522af1491a2` est conservée.

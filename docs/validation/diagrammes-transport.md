@@ -1,8 +1,6 @@
 # Diagrammes de GestionTransport-Multiple
 
-Version active Côte d’Ivoire : XOF, Africa/Abidjan, 40 destinations ; neuf tables et treize clés étrangères conservées. Les durées sont des créneaux de gestion simulés. [Décisions et preuves](../refactoring-cote-ivoire.md).
-
-Référence fonctionnelle `d74caeb` intégrée par la PR #37. Les associations représentées sont issues des entités sous `src/main/java/com/transport/gestiontransport/entity/`. Les associations facultatives de données historiques sont indiquées.
+Côte d’Ivoire · XOF · Africa/Abidjan. Le [modèle relationnel](../covoiturage/modele-donnees.md) détaille les 10 tables et les 15 clés étrangères.
 
 ## Cas d’utilisation
 
@@ -65,6 +63,7 @@ sequenceDiagram
 
 ```mermaid
 classDiagram
+    Voyageur "0..*" -- "0..*" Agence : zones VIP
     Agence "1" <-- "0..*" Vehicule : rattachement
     Agence "0..1" <-- "0..*" Voyageur : rattachement
     Agence "0..1" <-- "0..*" Administrateur : périmètre
@@ -82,6 +81,8 @@ classDiagram
 
 ## Modèle conceptuel
 
+Le chauffeur et l’organisateur sont des rôles du voyageur. Les habilitations VIP forment une association plusieurs-à-plusieurs, distincte du rattachement à une agence.
+
 ```mermaid
 erDiagram
     AGENCE ||--o{ VEHICULE : rattache
@@ -94,34 +95,37 @@ erDiagram
     RESERVATION ||--o| PAIEMENT : déclenche
     VOYAGEUR ||--o{ RESTRICTION : reçoit
     TRAJET o|--o| RESTRICTION : origine
+    AGENCE o|--o{ ADMINISTRATEUR : habilite
+    AGENCE o|--o{ INDISPONIBILITE_SERVICE : concerne
+    ADMINISTRATEUR o|--o{ RESERVATION : signale_absence
+    VOYAGEUR }o--o{ AGENCE : zones_vip
 ```
-
-Un voyageur peut exercer les rôles de chauffeur, organisateur ou passager selon l’association. Les règles de réservation empêchent le chauffeur d’occuper l’une des quatre places passagers du même trajet. Les contraintes de disponibilité comparent les horaires des trajets actifs pour le même véhicule ou chauffeur.
 
 ## Modèle logique relationnel
 
-Les clés primaires sont les identifiants des entités. Les clés étrangères entre parenthèses peuvent être nulles.
+Chaque lien ci-dessous représente une clé étrangère. Les deux liens identifiants de voyageur_zones_vip composent sa clé primaire.
 
-| Relation | Identifiants référencés |
-| --- | --- |
-| AGENCE | Identifiant de l’agence |
-| VEHICULE | agence |
-| VOYAGEUR | (agence) |
-| ADMINISTRATEUR | (agence) |
-| INDISPONIBILITE_SERVICE | (agence) |
-| TRAJET | véhicule, chauffeur, (organisateur) |
-| RESERVATION | trajet, voyageur, (administrateur déclarant l’absence) |
-| PAIEMENT | réservation, unique |
-| RESTRICTION | voyageur, (trajet d’origine), unique lorsqu’il est renseigné |
+```mermaid
+erDiagram
+    agences o|..o{ administrateurs : agence_id
+    agences o|..o{ indisponibilites_service : agence_id
+    reservations ||..o| paiements : reservation_id
+    administrateurs o|..o{ reservations : absence_admin_id
+    trajets ||..o{ reservations : trajet_id
+    voyageurs ||..o{ reservations : voyageur_id
+    trajets o|..o| restrictions : trajet_origine_id
+    voyageurs ||..o{ restrictions : voyageur_id
+    voyageurs ||..o{ trajets : chauffeur_id
+    vehicules ||..o{ trajets : vehicule_id
+    voyageurs o|..o{ trajets : voyageur_organisateur_id
+    agences ||..o{ vehicules : agence_id
+    agences ||--o{ voyageur_zones_vip : agence_id
+    voyageurs ||--o{ voyageur_zones_vip : voyageur_id
+    agences o|..o{ voyageurs : agence_id
+```
 
 ## Modèle physique PostgreSQL
 
-| Objet physique | Contraintes et preuve |
-| --- | --- |
-| `trajets` | `vehicule_id` et `chauffeur_id` obligatoires. `voyageur_organisateur_id` référence `voyageurs.id`. Les invariants Transport bornent le nombre de passagers et contrôlent les statuts. |
-| `reservations` | `trajet_id` et `voyageur_id` obligatoires. L’index partiel `ux_reservations_actives` cible les demandes actives du même voyageur sur un trajet. |
-| `paiements` | `reservation_id` obligatoire et unique via le mapping un-à-un. |
-| `restrictions` | Identifiant d’événement unique. `trajet_origine_id` est facultatif et unique lorsqu’il existe. La migration de suspension ajoute le contrôle de 168 heures. |
-| Prix, montants et soldes | Le candidat de référence utilise les flottants sur plusieurs colonnes. La [PR #47](https://github.com/Zoom225/GestionTransport-Multiple/pull/47) propose `numeric(19,2)` et une migration explicite. `restrictions.montant_penalite` est en `numeric(12,2)`. |
+Les neuf tables à identifiant simple ont une clé primaire id. [L’association VIP](../../scripts/schema-cote-ivoire.sql#L643) utilise (voyageur_id, agence_id). L’index unique partiel protège les demandes actives. Les références reservation_id et trajet_origine_id sont uniques, la seconde est facultative. Les sommes sont en numeric(19,2), sauf restrictions.montant_sanction en numeric(12,2).
 
-Sources de contraintes. [Invariants](../../scripts/migrations/issue-3-invariants-transport.sql), [organisateur](../../scripts/migrations/issue-8-organisateur-penalite.sql), [suspension](../../scripts/migrations/issue-9-suspension-168h.sql).
+[Clés, cardinalités et normalisation](../covoiturage/modele-donnees.md) · [Schéma SQL](../../scripts/schema-cote-ivoire.sql)

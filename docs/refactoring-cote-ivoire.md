@@ -1,5 +1,7 @@
 # Refactoring Côte d’Ivoire — Issue #116 / PR #117
 
+> Les résultats historiques ci-dessous concernent les versions indiquées. Pour le schéma de soutenance, consulter le [modèle actuel à 10 tables et 15 clés étrangères](covoiturage/modele-donnees.md).
+
 ## État et base conservée
 
 Branche `feature/localisation-cote-ivoire`, construite sur `f6eefc5`, candidat corrigé

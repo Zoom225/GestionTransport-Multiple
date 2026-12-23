@@ -1,5 +1,7 @@
 # Issue #3 — modèle simple de covoiturage
 
+> Les résultats historiques ci-dessous concernent les versions indiquées. Pour le schéma de soutenance, consulter le [modèle actuel à 10 tables et 15 clés étrangères](../covoiturage/modele-donnees.md).
+
 ## Harmonisation SQL Transport — novembre 2026
 
 Branche `refactor/issue-3-schema-transport` depuis develop b818392, indépendante

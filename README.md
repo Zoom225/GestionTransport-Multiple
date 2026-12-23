@@ -364,6 +364,7 @@ Swagger : `http://localhost:8080/swagger-ui/index.html` ; OpenAPI : `http://loca
 
 - [Démonstration des zones VIP et des dettes](docs/demo/zones-vip-et-dettes.md) — Pour une base ivoirienne antérieure, appliquer la [migration VIP](scripts/migrations/zones-vip.sql) sur une copie sauvegardée avant le démarrage.
 - [Guide de démonstration](docs/demo/guide-demonstration-tfe.md)
+- [Analyse métier, personas et règles](docs/covoiturage/analyse-metier.md)
 - [Modèle de données](docs/covoiturage/modele-donnees.md)
 - [Diagrammes et cas d’utilisation](docs/validation/diagrammes-transport.md)
 - [PostgreSQL](docs/finalisation/validation-postgresql.md)
