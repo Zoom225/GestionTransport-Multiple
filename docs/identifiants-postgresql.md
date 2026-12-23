@@ -1,5 +1,7 @@
 # Identifiants PostgreSQL de développement — issue #7
 
+> Les résultats historiques ci-dessous concernent les versions indiquées. Pour le schéma de soutenance, consulter le [modèle actuel à 10 tables et 15 clés étrangères](covoiturage/modele-donnees.md).
+
 Configuration locale : base **transportService**, utilisateur **transport**,
 mot de passe **transport**.
 Spring et Compose utilisent les mêmes variables DB_USER et DB_PASSWORD.

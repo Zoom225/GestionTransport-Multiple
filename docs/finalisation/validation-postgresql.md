@@ -1,5 +1,7 @@
 # Validation de la restauration PostgreSQL
 
+> Les résultats historiques ci-dessous concernent les versions indiquées. Pour le schéma de soutenance, consulter le [modèle actuel à 10 tables et 15 clés étrangères](../covoiturage/modele-donnees.md).
+
 ## Installation ivoirienne neuve — Issue #116
 
 Utiliser `demo.ps1 Prepare` pour créer une base `transport_demo_ci_<suffixe>` sur le projet Compose `gestiontransport-ci`, port 5454. Le script `scripts/schema-cote-ivoire.sql` prépare un schéma vide et le profil `demo-fixture` initialise les données par JPA. Le schéma comporte neuf tables, treize clés étrangères et des colonnes de montant de type `numeric`. Le commentaire de base identifie XOF et Africa/Abidjan. [Migration et preuves historiques](../refactoring-cote-ivoire.md)

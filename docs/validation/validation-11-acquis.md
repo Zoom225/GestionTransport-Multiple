@@ -1,5 +1,7 @@
 # Dossier de preuves des onze acquis produit
 
+> Les résultats historiques ci-dessous concernent les versions indiquées. Pour le schéma de soutenance, consulter le [modèle actuel à 10 tables et 15 clés étrangères](../covoiturage/modele-donnees.md).
+
 Les sections décrivent les domaines de validation de TransportMultiple et leurs preuves techniques. La correspondance RM01 à RM30 reste à confirmer dans le référentiel métier.
 
 Les preuves de référence portent sur `d74caeb`, intégré via la PR #37. Le rejeu de cet arbre a donné 220 tests backend réussis, dont 20 conditionnels avec PostgreSQL, et 96 réussis en Angular, sans échec ni test ignoré. Les preuves postérieures indiquent leur propre commit. [Audit](https://github.com/Zoom225/GestionTransport-Multiple/blob/develop/docs/finalisation/audit-initial.md) · [CI d’intégration](https://github.com/Zoom225/GestionTransport-Multiple/actions/runs/45464071817).
