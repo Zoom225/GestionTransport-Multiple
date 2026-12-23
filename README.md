@@ -2,6 +2,8 @@
 
 **Voyagez autrement, partout en Côte d’Ivoire.**
 
+[Journal de développement](docs/suivi-projet/journal-de-developpement.md) · [Chronologie Git](docs/suivi-projet/chronologie-du-projet.md) · [Annexe de soutenance (PDF)](docs/soutenance/Journal-de-developpement.pdf)
+
 La refonte photographique et ses validations sont documentées dans
 [le guide UI/UX](docs/ui-ux-premium-cote-ivoire.md).
 
