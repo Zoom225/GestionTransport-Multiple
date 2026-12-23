@@ -100,15 +100,15 @@ Dans le candidat, la fixture F10002 place l'imputation 12 h avant le trajet hist
 
 ## Anciennes appellations, bases et migration 109
 
-Recherche insensible à la casse des variantes de Court A/B/C/1/2, Padel/Padell, Terrain, Match, Joueur et Membre dans Java, Angular, SQL, fixtures, scripts, tests et README. Les neuf tables de chaque base contrôlée ont également été recherchées en lecture seule.
+Recherche insensible à la casse des anciennes appellations dans Java, Angular, SQL, fixtures, scripts, tests et README. Les neuf tables de chaque base contrôlée ont également été recherchées en lecture seule.
 
 | Zone | Constat et décision |
 | --- | --- |
-| Java/Angular actifs et données fictives TFE | Pas d'appellation sportive obsolète détectée dans les libellés actifs. `matches()` de BCrypt/regex, `match` de Node, `-match` de PowerShell et `MediaQueryList.matches` sont des API techniques légitimes. |
-| Migrations historiques | Noms `terrains`, `membres`, `matches` nécessaires dans `scripts/migrations/issue-3-schema-transport.sql`, `issue-3-empreintes.sql`, `issue-4-restrictions-validation.sql` et `issue-7-invariants-covoiturage.sql`. Ils permettent de migrer les anciennes bases ; conservés. |
+| Java/Angular actifs et données fictives TFE | Pas d'appellation obsolète détectée dans les libellés actifs. `matches()` de BCrypt/regex, `match` de Node, `-match` de PowerShell et `MediaQueryList.matches` sont des API techniques légitimes. |
+| Migrations historiques | Identifiants des tables sources nécessaires dans `scripts/migrations/issue-3-schema-transport.sql`, `issue-3-empreintes.sql`, `issue-4-restrictions-validation.sql` et `issue-7-invariants-covoiturage.sql`. Ils permettent de migrer les anciennes bases ; conservés. |
 | Tests historiques | `src/test/resources/schema-historique-fixture.sql` recrée délibérément l'ancien schéma pour tester sa migration ; conservé. |
 | Migration 109 | `scripts/migrations/issue-109-libelles-vehicules.sql` doit connaître les anciens libellés pour les remplacer. Elle ne modifie que `nom`, compare les autres champs et est réexécutable. Ces correspondances ne sont pas des noms affichés à l'utilisateur. |
-| Base métier `transportService` et ancienne copie de présentation | Aucun ancien libellé de véhicule ni ancienne table sportive détecté. Un motif de restriction historique contient encore « Membre » ; conservé sans modification. Ce n'est pas le jeu TFE neuf. |
+| Base métier `transportService` et ancienne copie de présentation | Aucun ancien libellé de véhicule ni table hors périmètre détecté. Un motif de restriction historique contient encore « Membre » ; conservé sans modification. Ce n'est pas le jeu TFE neuf. |
 | Base TFE sélectionnée | Aucun ancien libellé recherché détecté dans les neuf tables. Les noms automobiles viennent directement de la fixture ; la migration 109 n'est pas nécessaire sur cette base neuve. |
 | Traçabilité de 109 | Le résultat en base métier/ancienne copie est conforme au renommage validé lors de la PR #110. Il n'existe pas de registre Flyway/Liquibase donnant une date d'exécution de ce script manuel : l'état actuel, le journal local et la PR sont les preuves disponibles. Aucun UPDATE de vérification n'a été exécuté pendant cet audit. |
 
