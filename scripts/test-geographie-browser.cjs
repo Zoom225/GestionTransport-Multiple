@@ -376,6 +376,10 @@ async function verifierRecherche(browser, report) {
       await page.keyboard.press("Escape");
       await select(page, "villeDepart", scenario.depart);
       await select(page, "villeArrivee", scenario.arrivee);
+      // Le départ suggère une agence, puis le voyageur GLOBAL peut encore la modifier.
+      const agenceAttendue = scenario.mode === "DISTRICT_ABIDJAN" ? "Abidjan" : scenario.depart;
+      const agenceSelectionnee = page.locator('mat-select[formcontrolname="agenceId"]');
+      assert.ok((await agenceSelectionnee.innerText()).includes("Agence Mobilité " + agenceAttendue));
       await select(page, "agenceId", "Agence Mobilité Abidjan");
       await select(page, "vehiculeId", "Citroën C3");
       const date = new Date(Date.now() + scenario.days * 86400000)

@@ -119,6 +119,9 @@ jobs:
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM agences')" = 5
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM voyageurs')" = 4
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM administrateurs')" = 2
+            test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM vehicules')" = 16
+            test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM vehicules WHERE disponible')" = 15
+            test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(DISTINCT agence_id) FROM vehicules WHERE disponible')" = 5
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM trajets')" = 12
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM reservations')" = 9
             test "$(docker exec "$container" psql -XAt -U transport_demo -d "$database" -c 'SELECT count(*) FROM paiements WHERE montant=2500.00')" = 9

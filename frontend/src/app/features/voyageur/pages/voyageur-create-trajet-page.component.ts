@@ -91,6 +91,7 @@ export class VoyageurCreateTrajetPage {
     this.form.patchValue({villeDepart: arrivee, villeArrivee: depart}, {emitEvent: false});
     this.geographie.controls.depart.setValue(pointArrivee);
     this.geographie.controls.arrivee.setValue(pointDepart);
+    this.proposerAgence();
   }
   readonly chauffeurs = signal<VoyageurResponse[]>([]);
   readonly loading = signal(false);
@@ -131,7 +132,10 @@ export class VoyageurCreateTrajetPage {
   }, { validators: differentCitiesValidator('villeDepart', 'villeArrivee') });
 
   constructor() {
-    this.form.controls.villeDepart.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.geographie.controls.depart.reset());
+    this.form.controls.villeDepart.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.geographie.controls.depart.reset();
+      this.proposerAgence();
+    });
     this.form.controls.villeArrivee.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.geographie.controls.arrivee.reset());
     this.destroyRef.onDestroy(() => this.vehiculesRequest?.unsubscribe());
     if (this.isAgenceVoyageur()) this.form.controls.agenceId.disable();
@@ -144,7 +148,7 @@ export class VoyageurCreateTrajetPage {
     this.applyDefaultStartTime();
     this.applyDateBounds();
     this.trajetsApi.getVilles().subscribe({
-      next: (villes) => this.villes.set(villes),
+      next: (villes) => { this.villes.set(villes); this.proposerAgence(); },
       error: () => this.errorMessage.set('Impossible de charger les villes.'),
     });
     if (this.adminSession.isAuthenticated()) {
@@ -187,7 +191,7 @@ export class VoyageurCreateTrajetPage {
           return;
         }
 
-        if (agences.length) {
+        if (agences.length && !this.proposerAgence()) {
           const defaultAgenceId = agences[0].id;
           this.form.controls.agenceId.setValue(defaultAgenceId);
           this.onAgenceChange(defaultAgenceId);
@@ -203,6 +207,25 @@ export class VoyageurCreateTrajetPage {
         this.loading.set(false);
       },
     });
+  }
+
+  // Propose uniquement une agence connue du départ, sans élargir le périmètre du compte.
+  private proposerAgence(): boolean {
+    if (this.adminSession.isAgenceAdmin() || this.isAgenceVoyageur()) return false;
+    const depart = this.form.controls.villeDepart.value;
+    if (!depart) return false;
+    const code = this.communes().some(c => c.code === depart) ? 'ABIDJAN' : depart;
+    const normaliser = (nom: string) => nom.normalize('NFD').replace(/\p{M}/gu, '')
+      .toUpperCase().replace(/[- ]+/g, '_');
+    const correspondances = this.agences().filter(a =>
+      normaliser(a.nom.replace(/^Agence Mobilité /, '').replace(/ — DÉMONSTRATION$/, '')) === code);
+    if (correspondances.length !== 1) return false;
+    const id = correspondances[0].id;
+    if (this.form.controls.agenceId.value !== id) {
+      this.form.controls.agenceId.setValue(id);
+      this.onAgenceChange(id);
+    }
+    return true;
   }
 
   // Actualise les choix du formulaire selon l’agence sélectionnée.
