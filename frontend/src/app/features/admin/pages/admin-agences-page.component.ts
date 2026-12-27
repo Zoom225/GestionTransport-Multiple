@@ -1,3 +1,5 @@
+import { CatalogueLieuxService } from '../../../core/api/catalogue-lieux.service';
+import { repereAgence } from '../../../shared/models/lieux-rendez-vous';
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -65,7 +67,11 @@ export class AdminAgencesPage {
     }),
   });
 
+  readonly catalogue = inject(CatalogueLieuxService);
+  readonly repereAgence = repereAgence;
+
   constructor() {
+    this.catalogue.charger();
     this.loadAgences();
   }
 

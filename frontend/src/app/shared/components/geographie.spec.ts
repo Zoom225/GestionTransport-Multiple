@@ -8,7 +8,7 @@ import { TrajetLocalisationEditorComponent } from './trajet-localisation-editor.
 import { RendezVousComponent } from './rendez-vous.component';
 import { TrajetsApiService } from '../../core/api/trajets-api.service';
 import { CatalogueLieuxService } from '../../core/api/catalogue-lieux.service';
-import { LieuReel, carteDuLieu, lieuxDe, rechercherLieux } from '../models/lieux-rendez-vous';
+import { LieuReel, repereAgence, carteDuLieu, lieuxDe, rechercherLieux } from '../models/lieux-rendez-vous';
 import source from '../../../../../src/main/resources/geographie/lieux-rendez-vous.json';
 
 const lieuxRendezVous: readonly LieuReel[] = source;
@@ -19,12 +19,12 @@ const mockCatalogue = {
 
 afterEach(() => TestBed.resetTestingModule());
 
-it('charge trois lieux distincts par destination et utilise les communes pour Abidjan', () => {
+it('charge au moins trois lieux distincts par destination et utilise les communes pour Abidjan', () => {
   const destinations = new Set(lieuxRendezVous.map((lieu) => lieu.destination));
   expect(destinations.size).toBe(39);
   expect(new Set(lieuxRendezVous.map((lieu) => lieu.id)).size).toBe(lieuxRendezVous.length);
   for (const destination of destinations) {
-    expect(lieuxDe(lieuxRendezVous, destination)).toHaveLength(3);
+    expect(lieuxDe(lieuxRendezVous, destination)).toHaveLength(['COCODY', 'YAMOUSSOUKRO'].includes(destination) ? 4 : 3);
   }
   expect(lieuxDe(lieuxRendezVous, 'ABIDJAN')).toEqual([]);
   expect(lieuxDe(lieuxRendezVous, 'ABIDJAN', 'COCODY')).toEqual(lieuxDe(lieuxRendezVous, 'COCODY'));
@@ -164,4 +164,16 @@ it('traite le refus de confidentialité retourné par l’API', async () => {
   fixture.detectChanges();
   expect(fixture.componentInstance.points()).toBeNull();
   expect(fixture.nativeElement.textContent).toContain('voyageurs confirmés');
+});
+
+it('propose les repères des cinq agences et conserve le bon lieu dans chaque sens', () => {
+  for (const ville of ['Abidjan', 'Bouaké', 'Yamoussoukro', 'Korhogo', 'San-Pédro']) {
+    expect(repereAgence(lieuxRendezVous, 'Agence Mobilité ' + ville)?.ville).toBe(ville);
+  }
+  expect(repereAgence(lieuxRendezVous, 'Autre agence')).toBeUndefined();
+  const depart = lieuxDe(lieuxRendezVous, 'ABIDJAN', 'COCODY');
+  const arrivee = lieuxDe(lieuxRendezVous, 'YAMOUSSOUKRO');
+  expect(rechercherLieux(depart, 'boulevard des martyrs', '')[0].nom).toBe('Mairie de Cocody');
+  expect(rechercherLieux(arrivee, 'cathedrale', '')[0].nom).toBe('Cathédrale Saint-Augustin');
+  expect(rechercherLieux(arrivee, 'mairie de cocody', '')).toEqual([]);
 });

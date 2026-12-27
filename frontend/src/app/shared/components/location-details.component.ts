@@ -1,3 +1,4 @@
+import { LanguageService } from '../../core/i18n/language.service';
 import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
@@ -65,6 +66,14 @@ export function lirePointTrajet(formulaire: ReturnType<typeof pointTrajetForm>):
         font-size: 0.875rem;
         color: var(--ui-text-secondary);
       }
+      .reperes { display: grid; gap: .45rem; margin-block: .4rem 1rem; }
+      .repere {
+        display: grid; gap: .18rem; padding: .65rem .85rem; text-align: start;
+        border: 1px solid var(--ui-border); border-radius: .75rem; background: transparent;
+        font: inherit; color: inherit; cursor: pointer; overflow-wrap: anywhere;
+      }
+      .repere:hover, .repere:focus-visible { border-color: var(--ui-primary); }
+      .repere strong { color: var(--ui-primary-strong); }
       .erreur { color: var(--mat-sys-error); font-size: .875rem; }
     `,
   ],
@@ -121,7 +130,19 @@ export function lirePointTrajet(formulaire: ReturnType<typeof pointTrajetForm>):
             }
           </mat-autocomplete>
         </mat-form-field>
-        @if (selection()) {
+        @if (!selection() && resultats().length) {
+          <div class="reperes">
+            <strong>{{ language.t(title === 'Départ' ? 'locations.pickup' : 'locations.dropoff') }}</strong>
+            @for (lieu of resultats(); track lieu.id) {
+              <button type="button" class="repere" (click)="choisir(lieu)">
+                <strong>{{ lieu.nom }}</strong>
+                <span class="help">{{ lieu.adresse || lieu.zone }} · {{ lieu.commune || lieu.ville }}</span>
+              </button>
+            }
+          </div>
+        }
+        @if (selection(); as point) {
+          <p class="help">{{ point.adresse || point.zone }} · {{ point.commune || point.ville }}</p>
           <p class="help">Lieu du catalogue · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
         }
         <button mat-button type="button" (click)="basculer(true)">Saisir un lieu personnalisé</button>
@@ -141,6 +162,7 @@ export function lirePointTrajet(formulaire: ReturnType<typeof pointTrajetForm>):
   `,
 })
 export class LocationDetailsComponent implements OnChanges {
+  readonly language = inject(LanguageService);
   readonly catalogue = inject(CatalogueLieuxService);
   @Input({ required: true }) group!: ReturnType<typeof pointTrajetForm>;
   @Input() title = 'Départ';

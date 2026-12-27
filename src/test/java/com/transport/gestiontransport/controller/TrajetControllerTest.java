@@ -75,7 +75,9 @@ class TrajetControllerTest {
     void publieLeCatalogueSansAssociationAvecUnTrajet() throws Exception {
         mockMvc.perform(get("/api/trajets/lieux"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(117))
+                .andExpect(jsonPath("$.length()").value(119))
+                .andExpect(jsonPath("$[?(@.id == 'osm-w401437802')].destination").value(hasItem("COCODY")))
+                .andExpect(jsonPath("$[?(@.id == 'osm-w90358396')].destination").value(hasItem("YAMOUSSOUKRO")))
                 .andExpect(jsonPath("$[?(@.id == 'osm-w329167781')].destination").value(hasItem("COCODY")))
                 .andExpect(jsonPath("$[0].trajetId").doesNotExist());
     }

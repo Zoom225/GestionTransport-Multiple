@@ -33,7 +33,7 @@ export function rechercherLieux(
 ): readonly LieuReel[] {
   const mots = normaliser(recherche).trim().split(/\s+/);
   return lieux.filter((lieu) => {
-    const description = normaliser([lieu.nom, lieu.zone, lieu.commune, lieu.ville, lieu.type].join(' '));
+    const description = normaliser([lieu.nom, lieu.zone, lieu.commune, lieu.ville, lieu.type, lieu.adresse].join(' '));
     return (!zone || lieu.zone === zone) && mots.every((mot) => description.includes(mot));
   });
 }
@@ -52,4 +52,19 @@ export function carteDuLieu(
 ): string | undefined {
   const source = lieuVerifie(catalogue, destination, point)?.source;
   return source?.startsWith('https://www.openstreetmap.org/') ? source : undefined;
+}
+
+/** Repères publics proposés pour les cinq agences, indépendants du lieu choisi pour un trajet. */
+const reperesAgences = new Map([
+  ['Abidjan', 'osm-w401437802'],
+  ['Yamoussoukro', 'osm-w90358396'],
+  ['Bouaké', 'osm-w484678225'],
+  ['Korhogo', 'osm-n10154966633'],
+  ['San-Pédro', 'osm-n4808223234'],
+]);
+
+export function repereAgence(catalogue: readonly LieuReel[], nom: string): LieuReel | undefined {
+  const ville = nom.replace(/^Agence Mobilité /, '').replace(/ — DÉMONSTRATION$/, '');
+  const id = reperesAgences.get(ville);
+  return id ? catalogue.find(lieu => lieu.id === id && lieu.ville === ville) : undefined;
 }

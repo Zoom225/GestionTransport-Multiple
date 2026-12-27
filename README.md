@@ -334,7 +334,7 @@ Docker Desktop est indisponible sur le poste.
 
 - 40 destinations avec codes stables et libellés accentués, exposées par
   `/api/trajets/villes`. Les sélecteurs distinguent Abidjan et communes des autres destinations.
-- 117 lieux publics sourcés, exposés par `/api/trajets/lieux`. Les lieux affectés
+- 119 lieux publics sourcés, exposés par `/api/trajets/lieux`. Les lieux affectés
   à un trajet restent accessibles via le rendez-vous protégé. [Catalogue et sources](docs/catalogue-lieux-reels-cote-ivoire.md).
 - Monnaie technique **XOF**, affichage **FCFA**, sans décimales inutiles.
   Tarif fictif : **2 500 FCFA par passager**, **10 000 FCFA pour quatre places**.
