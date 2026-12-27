@@ -27,19 +27,31 @@ public class AgenceMapper {
         if (agence == null) {
             return null;
         }
-        // et montre la robustesse. Le simple fait d'utiliser le builder sur une entité
-        // avec des champs null ne lèvera pas de NullPointerException.
-        // L'erreur venait probablement d'une entité Agence elle-même nulle dans la liste.
-        // Ajouter cette vérification de nullité pour l'entité entière est la clé.
         return AgenceResponse.builder()
                 .id(agence.getId())
                 .nom(agence.getNom())
-                .adresse(agence.getAdresse())
+                .adresse(adresseAffichee(agence))
                 .heureOuverture(agence.getHeureOuverture())
                 .heureFermeture(agence.getHeureFermeture())
                 .dureeTrajetMinutes(agence.getDureeTrajetMinutes())
                 .dureeEntreTrajetMinutes(agence.getDureeEntreTrajetMinutes())
                 .anneeCivile(agence.getAnneeCivile())
                 .build();
+    }
+
+    // Remplace les anciens libellés de démonstration sans modifier les adresses enregistrées.
+    private String adresseAffichee(Agence agence) {
+        String adresse = agence.getAdresse();
+        if (adresse == null) return null;
+        String lieu = adresse.replaceFirst("(?iu)(?:^|, *)adresse ficti(?:ve|f)(?: *[—–-] *projet académique)? *$", "");
+        if (lieu.equals(adresse)) return adresse;
+        if (lieu.isBlank() && agence.getNom() != null) {
+            lieu = agence.getNom().replaceFirst("^Agence Mobilité ", "");
+        }
+        return switch (lieu) {
+            case "Plateau" -> "Plateau, Abidjan, Côte d’Ivoire";
+            case "Abidjan", "Bouaké", "Yamoussoukro", "San-Pédro", "Korhogo" -> lieu + ", Côte d’Ivoire";
+            default -> lieu;
+        };
     }
 }
