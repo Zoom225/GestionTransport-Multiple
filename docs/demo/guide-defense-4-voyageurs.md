@@ -42,7 +42,7 @@ Montrer l’instance de démonstration isolée en lecture seule. Expliquer les l
 
 ## 9. Code Spring Boot · 1 min
 
-Suivre une réservation depuis le controller jusqu’au service transactionnel et au repository JPA. Montrer le verrou pessimiste du trajet, puis le profil `demo-fixture` et son contrôle de base vide. Le jeu est construit via JPA avec des dates relatives au jour de préparation et des mots de passe encodés avec BCrypt. [ReservationController.create, ligne 67](../../src/main/java/com/transport/gestiontransport/controller/ReservationController.java#L67) · [TrajetRepository, ligne 39](../../src/main/java/com/transport/gestiontransport/repository/TrajetRepository.java#L39) · [DemoFixtureInitializer.run, ligne 61](../../src/main/java/com/transport/gestiontransport/DemoFixtureInitializer.java#L61)
+Suivre une réservation depuis le controller jusqu’au service transactionnel et au repository JPA. Montrer le verrou pessimiste du trajet, puis le profil `demo-fixture` et son contrôle de base vide. Le jeu est construit via JPA avec des dates relatives au jour de préparation et des mots de passe encodés avec BCrypt. [ReservationController.create, ligne 67](../../src/main/java/com/transport/gestiontransport/controller/ReservationController.java#L67) · [TrajetRepository, ligne 39](../../src/main/java/com/transport/gestiontransport/repository/TrajetRepository.java#L39) · [DataInitializer.run, ligne 80](../../src/main/java/com/transport/gestiontransport/config/DataInitializer.java#L80)
 
 ## 10. Tests et sécurité · 1 min 30
 
