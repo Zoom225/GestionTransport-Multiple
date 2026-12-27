@@ -1,5 +1,6 @@
-package com.transport.gestiontransport.config;
+package com.transport.gestiontransport;
 
+import com.transport.gestiontransport.config.TransportLocalisation;
 import com.transport.gestiontransport.dto.response.LieuRendezVousDto;
 import com.transport.gestiontransport.entity.*;
 import com.transport.gestiontransport.entity.enums.*;
@@ -39,7 +40,7 @@ import static com.transport.gestiontransport.service.TrajetService.PRIX_TRAJET_X
 @Component
 @Profile({"demo-fixture & !production & !dev & !dev-schema", "dev & !production & !demo-fixture & !dev-schema"})
 @RequiredArgsConstructor
-public class DataInitializer implements ApplicationRunner {
+public class InitialisationDonnees implements ApplicationRunner {
     private static final String AGENCE_ABIDJAN = "Agence Mobilité Abidjan";
     private static final String AGENCE_BOUAKE = "Agence Mobilité Bouaké";
     private static final String ADMIN_GLOBAL_EMAIL = "admin@transport.com";

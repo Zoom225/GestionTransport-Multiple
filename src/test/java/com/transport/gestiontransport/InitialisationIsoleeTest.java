@@ -1,4 +1,4 @@
-package com.transport.gestiontransport.config;
+package com.transport.gestiontransport;
 
 import com.transport.gestiontransport.repository.AdministrateurRepository;
 import com.transport.gestiontransport.repository.AgenceRepository;
@@ -55,13 +55,13 @@ class InitialisationIsoleeTest {
     @Mock RestrictionRepository restrictions;
     @Mock CatalogueLieuxService catalogue;
     @Mock PasswordEncoder encoder;
-    DataInitializer initializer;
+    InitialisationDonnees initializer;
 
     @BeforeEach
     void preparer() throws Exception {
         var environment = new org.springframework.mock.env.MockEnvironment();
         environment.setActiveProfiles("demo-fixture");
-        initializer = new DataInitializer(agences, vehicules, voyageurs, administrateurs, indisponibilites,
+        initializer = new InitialisationDonnees(agences, vehicules, voyageurs, administrateurs, indisponibilites,
                 trajets, reservations, paiements, restrictions, encoder, entityManager, catalogue,
                 Clock.systemUTC(), environment);
         when(entityManager.unwrap(Session.class)).thenReturn(session);
