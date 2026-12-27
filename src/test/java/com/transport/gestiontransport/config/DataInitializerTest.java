@@ -1,10 +1,15 @@
-package com.transport.gestiontransport;
+package com.transport.gestiontransport.config;
 
 import java.math.BigDecimal;
 
 import com.transport.gestiontransport.entity.*;
 import com.transport.gestiontransport.repository.*;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.Environment;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -28,12 +33,45 @@ class DataInitializerTest {
     @Mock private PaiementRepository paiementRepository;
     @Mock private RestrictionRepository restrictionRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private Environment environment;
     @InjectMocks private DataInitializer dataInitializer;
+
+    @BeforeEach
+    void activerValidation() {
+        ReflectionTestUtils.setField(dataInitializer, "validationEnabled", true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "dev, true",
+            "demo-fixture, true",
+            "production, false",
+            "production+dev, false",
+            "production+demo-fixture, false",
+            "dev+demo-fixture, false",
+            "dev-schema+demo-fixture, false",
+            "dev-schema+dev, false",
+            "default, false"
+    })
+    void limiteInitialisationAuxProfilsCompatibles(String profils, boolean attendu) {
+        try (var contexte = new AnnotationConfigApplicationContext()) {
+            contexte.getEnvironment().setActiveProfiles(profils.split("[+]"));
+            contexte.register(DataInitializer.class);
+            assertThat(contexte.containsBeanDefinition("dataInitializer")).isEqualTo(attendu);
+        }
+    }
+
+    @Test
+    void aucuneLectureNiEcritureSansActivation() {
+        ReflectionTestUtils.setField(dataInitializer, "validationEnabled", false);
+        dataInitializer.run(null);
+        verifyNoInteractions(agenceRepository, voyageurRepository, vehiculeRepository, passwordEncoder);
+    }
 
     @Test
     void run_preserveLesComptesEtPaiementsDeTouteBaseNonVide() {
         when(agenceRepository.count()).thenReturn(1L);
-        dataInitializer.run();
+        dataInitializer.run(null);
         verify(voyageurRepository, never()).save(any());
         verify(voyageurRepository, never()).saveAll(any());
         verify(administrateurRepository, never()).save(any());
@@ -44,7 +82,7 @@ class DataInitializerTest {
     @Test
     void refuseUneBaseMetierMemeVide() {
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5440/transportService");
-        assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> dataInitializer.run(null)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(passwordEncoder);
     }
 
@@ -58,8 +96,8 @@ class DataInitializerTest {
         when(voyageurRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(restrictionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(agenceRepository.count()).thenReturn(0L, 1L);
-        dataInitializer.run();
-        dataInitializer.run();
+        dataInitializer.run(null);
+        dataInitializer.run(null);
         verify(trajetRepository, times(9)).save(argThat(t -> t.getChauffeur() != null
                 && Boolean.TRUE.equals(t.getChauffeur().getPeutProposerTrajet()) && t.getNbPassagersActuels() == 0
                 && t.getVilleDepart() != t.getVilleArrivee() && t.getPrixParPassager().compareTo(new BigDecimal("2500.00")) == 0));
@@ -81,7 +119,7 @@ class DataInitializerTest {
         when(vehiculeRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(voyageurRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(restrictionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        dataInitializer.run();
+        dataInitializer.run(null);
         for (String email : new String[]{"admin@transport.com", "admin.lyon@transport.com", "admin.paris@transport.com"}) {
             verify(administrateurRepository).save(argThat(a -> email.equals(a.getEmail()) && "hash-admin".equals(a.getPasswordHash())));
         }
@@ -101,7 +139,7 @@ class DataInitializerTest {
         when(vehiculeRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(voyageurRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(restrictionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        dataInitializer.run();
+        dataInitializer.run(null);
         var capteur = org.mockito.ArgumentCaptor.forClass(Trajet.class);
         verify(trajetRepository, times(9)).save(capteur.capture());
         var penalises = capteur.getAllValues().stream()
@@ -124,7 +162,7 @@ class DataInitializerTest {
         when(agenceRepository.count()).thenReturn(1L);
         ReflectionTestUtils.setField(dataInitializer, "updateCredentials", true);
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5440/transportService");
-        assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> dataInitializer.run(null)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(passwordEncoder);
         verify(administrateurRepository, never()).findAll();
     }
@@ -144,7 +182,7 @@ class DataInitializerTest {
         Voyageur nouveau = Voyageur.builder().matricule("V1001").typeVoyageur(com.transport.gestiontransport.entity.enums.TypeVoyageur.GLOBAL).build();
         nouveau.setId(2L);
         when(voyageurRepository.findAll()).thenReturn(java.util.List.of(ancien, nouveau));
-        assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class).hasMessageContaining("doublon");
+        assertThatThrownBy(() -> dataInitializer.run(null)).isInstanceOf(IllegalStateException.class).hasMessageContaining("doublon");
         verify(voyageurRepository, never()).saveAllAndFlush(any());
         verifyNoInteractions(passwordEncoder);
     }
@@ -161,9 +199,9 @@ class DataInitializerTest {
         Administrateur autre = Administrateur.builder().email("admin@externe.example.test").build();
         when(administrateurRepository.findAll()).thenReturn(java.util.List.of(global, lyon, paris, autre));
 
-        dataInitializer.run();
+        dataInitializer.run(null);
         ReflectionTestUtils.setField(dataInitializer, "previousAdminDomain", "");
-        dataInitializer.run();
+        dataInitializer.run(null);
 
         assertThat(global.getEmail()).isEqualTo("admin@transport.com");
         assertThat(lyon.getEmail()).isEqualTo("admin.lyon@transport.com");
@@ -185,8 +223,8 @@ class DataInitializerTest {
         when(agenceRepository.findAll()).thenReturn(java.util.List.of(agence));
         when(vehiculeRepository.findByAgenceId(1L)).thenReturn(vehicules);
         when(vehiculeRepository.save(any())).thenAnswer(i -> {Vehicule v=i.getArgument(0); vehicules.add(v); return v;});
-        dataInitializer.run();
-        dataInitializer.run();
+        dataInitializer.run(null);
+        dataInitializer.run(null);
         verify(vehiculeRepository, times(2)).save(argThat(v -> v.getDisponible() && v.getAgence()==agence));
         assertThat(historique.getDisponible()).isFalse();
         verifyNoInteractions(passwordEncoder);
@@ -206,8 +244,8 @@ class DataInitializerTest {
         peugeot.setId(11L);
         when(agenceRepository.findAll()).thenReturn(java.util.List.of(agence));
         when(vehiculeRepository.findByAgenceId(1L)).thenReturn(java.util.List.of(clio, peugeot));
-        dataInitializer.run();
-        dataInitializer.run();
+        dataInitializer.run(null);
+        dataInitializer.run(null);
         verify(vehiculeRepository).save(clio);
         verify(vehiculeRepository).save(peugeot);
         assertThat(clio.getId()).isEqualTo(10L);
@@ -223,7 +261,7 @@ class DataInitializerTest {
         when(agenceRepository.count()).thenReturn(1L);
         ReflectionTestUtils.setField(dataInitializer, "prepareVehicles", true);
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5440/transportService");
-        assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> dataInitializer.run(null)).isInstanceOf(IllegalStateException.class);
         verify(vehiculeRepository, never()).save(any());
     }
 
@@ -238,8 +276,8 @@ class DataInitializerTest {
         Agence paris = Agence.builder().nom("Ancienne Enseigne Paris").build();
         paris.setId(2L);
         when(agenceRepository.findAll()).thenReturn(java.util.List.of(lyon, paris));
-        dataInitializer.run();
-        dataInitializer.run();
+        dataInitializer.run(null);
+        dataInitializer.run(null);
         verify(agenceRepository).save(lyon);
         verify(agenceRepository).save(paris);
         assertThat(lyon.getNom()).isEqualTo("Agence Mobilité Abidjan");
@@ -260,8 +298,8 @@ class DataInitializerTest {
         Agence design = Agence.builder().nom("Agence Transport Paris").build();
         Agence autre = Agence.builder().nom("Agence indépendante").build();
         when(agenceRepository.findAll()).thenReturn(java.util.List.of(elegant, design, autre));
-        dataInitializer.run();
-        dataInitializer.run();
+        dataInitializer.run(null);
+        dataInitializer.run(null);
         assertThat(elegant.getNom()).isEqualTo("Agence Mobilité Abidjan");
         assertThat(design.getNom()).isEqualTo("Agence Mobilité Bouaké");
         assertThat(autre.getNom()).isEqualTo("Agence indépendante");
@@ -276,7 +314,7 @@ class DataInitializerTest {
         when(agenceRepository.count()).thenReturn(1L);
         ReflectionTestUtils.setField(dataInitializer, "prepareAgencies", true);
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5440/transportService");
-        assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> dataInitializer.run(null)).isInstanceOf(IllegalStateException.class);
         verify(agenceRepository, never()).save(any());
     }
 
@@ -284,7 +322,7 @@ class DataInitializerTest {
     void refuseUnMotDePasseDepassantLaLimiteBcryptAvantTouteInsertion() {
         ReflectionTestUtils.setField(dataInitializer, "databaseUrl", "jdbc:postgresql://localhost:5440/transport_demo_test");
         ReflectionTestUtils.setField(dataInitializer, "demoPassword", "a".repeat(73));
-        assertThatThrownBy(() -> dataInitializer.run()).isInstanceOf(IllegalStateException.class).hasMessageContaining("72 octets");
+        assertThatThrownBy(() -> dataInitializer.run(null)).isInstanceOf(IllegalStateException.class).hasMessageContaining("72 octets");
         verify(agenceRepository, never()).save(any());
         verifyNoInteractions(passwordEncoder);
     }

@@ -59,3 +59,13 @@ Le fichier `.env.example` est le modèle de configuration. Garder les secrets et
 3. [JwtAuthenticationFilter.authenticate](../src/main/java/com/transport/gestiontransport/config/JwtAuthenticationFilter.java) sélectionne le référentiel d’après le type signé. Seul un compte actif dont l’identité complète correspond au jeton reçoit les autorités Spring Security. Un voyageur GLOBAL reste un voyageur.
 
 Après la mise à jour, les anciens jetons sans typeCompte nécessitent une nouvelle connexion. Les mots de passe et les tables restent inchangés.
+
+## Initialisation des données
+
+[DataInitializer.run](../src/main/java/com/transport/gestiontransport/config/DataInitializer.java#L80) est le point d’entrée unique. Le contrôle `baseNonVide()` porte sur les neuf entités gérées par les repositories. La table de liaison VIP dépend des agences et des voyageurs.
+
+- Le profil `demo-fixture` reste compatible avec les scripts de soutenance. Il contrôle la base PostgreSQL et ne crée le réseau de cinq agences, les seize véhicules, les comptes et les trajets que sur une base autorisée et vide.
+- Le profil `dev` nécessite aussi `app.demo-data.enabled=true`. Il conserve le scénario réduit de validation et ses opérations de maintenance explicitement activées sur une base de validation.
+- Le démarrage ordinaire, la production, la préparation du schéma et la combinaison des deux modes ne chargent pas cet initialiseur.
+
+Les tests [DataInitializerTest](../src/test/java/com/transport/gestiontransport/config/DataInitializerTest.java) et [InitialisationIsoleeTest](../src/test/java/com/transport/gestiontransport/config/InitialisationIsoleeTest.java) couvrent les profils et les protections du démarrage.

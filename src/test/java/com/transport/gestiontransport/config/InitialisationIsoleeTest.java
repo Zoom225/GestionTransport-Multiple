@@ -1,4 +1,4 @@
-package com.transport.gestiontransport;
+package com.transport.gestiontransport.config;
 
 import com.transport.gestiontransport.repository.AdministrateurRepository;
 import com.transport.gestiontransport.repository.AgenceRepository;
@@ -35,7 +35,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class DemoFixtureInitializerTest {
+class InitialisationIsoleeTest {
     private static final String COPIE = "transport_demo_ci_001122334455";
     private static final String ADMIN_TEST = "exemple123";
     private static final String VOYAGEUR_TEST = "exemple1234";
@@ -55,13 +55,15 @@ class DemoFixtureInitializerTest {
     @Mock RestrictionRepository restrictions;
     @Mock CatalogueLieuxService catalogue;
     @Mock PasswordEncoder encoder;
-    DemoFixtureInitializer initializer;
+    DataInitializer initializer;
 
     @BeforeEach
     void preparer() throws Exception {
-        initializer = new DemoFixtureInitializer(entityManager, agences, administrateurs, voyageurs,
-                vehicules, indisponibilites, trajets, reservations, paiements, restrictions,
-                catalogue, encoder, Clock.systemUTC());
+        var environment = new org.springframework.mock.env.MockEnvironment();
+        environment.setActiveProfiles("demo-fixture");
+        initializer = new DataInitializer(agences, vehicules, voyageurs, administrateurs, indisponibilites,
+                trajets, reservations, paiements, restrictions, encoder, entityManager, catalogue,
+                Clock.systemUTC(), environment);
         when(entityManager.unwrap(Session.class)).thenReturn(session);
         doAnswer(invocation -> {
             invocation.<Work>getArgument(0).execute(connection);
@@ -69,8 +71,8 @@ class DemoFixtureInitializerTest {
         }).when(session).doWork(any(Work.class));
         when(connection.getMetaData()).thenReturn(metadata);
         when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
-        ReflectionTestUtils.setField(initializer, "adminPassword", ADMIN_TEST);
-        ReflectionTestUtils.setField(initializer, "voyageurPassword", VOYAGEUR_TEST);
+        ReflectionTestUtils.setField(initializer, "demoAdminPassword", ADMIN_TEST);
+        ReflectionTestUtils.setField(initializer, "demoVoyageurPassword", VOYAGEUR_TEST);
     }
 
     @Test
