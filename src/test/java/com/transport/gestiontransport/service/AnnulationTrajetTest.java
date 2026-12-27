@@ -33,6 +33,7 @@ class AnnulationTrajetTest {
     @Mock VoyageurService voyageurs;
     @Mock EntityManager em;
     @Mock Clock clock;
+    @Mock org.springframework.context.ApplicationEventPublisher evenements;
     @InjectMocks ReservationServiceImpl service;
     Voyageur organisateur, chauffeur, client;
     Trajet trajet;

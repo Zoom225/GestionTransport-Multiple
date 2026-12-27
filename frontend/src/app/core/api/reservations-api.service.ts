@@ -8,12 +8,25 @@ import {
 } from '../../shared/models/reservation.model';
 import { apiUrl } from './api-url';
 
+export interface AlerteReservation {
+  curseur: string;
+  statut: 'EN_ATTENTE' | 'CONFIRMEE' | 'ANNULEE' | 'EXPIREE' | 'REPOS' | 'RESYNC';
+  trajetId: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReservationsApiService {
   declarerAbsence(id: number, motif: string): Observable<ReservationResponse> {
     return this.http.post<ReservationResponse>(apiUrl(`/reservations/${id}/absence`), { motif });
   }
   constructor(private readonly http: HttpClient) {}
+
+  attendreAlerte(depuis?: string): Observable<AlerteReservation> {
+    return this.http.get<AlerteReservation>(apiUrl('/reservations/voyageur/alertes'), {
+      params: depuis ? { depuis } : {},
+      timeout: 30000,
+    });
+  }
 
   statistiques() {
     return this.http.get<{ total: number; enAttente: number; recettes: number }>(

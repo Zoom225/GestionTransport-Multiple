@@ -5,6 +5,8 @@ import com.transport.gestiontransport.entity.enums.*;
 import com.transport.gestiontransport.exception.*;
 import com.transport.gestiontransport.repository.*;
 import com.transport.gestiontransport.service.*;
+import com.transport.gestiontransport.service.AlertesReservation;
+import org.springframework.context.ApplicationEventPublisher;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class ReservationServiceImpl implements ReservationService {
     private final VoyageurCourantService voyageurCourantService;
     private final VoyageurEligibilityService eligibilityService;
     private final Clock clock;
+    private final ApplicationEventPublisher evenements;
 
     @Value("${transport.reservation.delai-paiement:PT30M}")
     private Duration delaiPaiement = Duration.ofMinutes(30);
@@ -78,6 +81,7 @@ public class ReservationServiceImpl implements ReservationService {
         Paiement paiement = paiementRepository.save(Paiement.builder().reservation(reservation)
                 .montant(TrajetService.PRIX_CLIENT_XOF).statut(StatutPaiement.EN_ATTENTE).build());
         reservation.setPaiement(paiement);
+        evenements.publishEvent(AlertesReservation.Changement.de(reservation));
         return reservation;
     }
 
@@ -195,6 +199,7 @@ public class ReservationServiceImpl implements ReservationService {
         reservation.setStatut(StatutReservation.CONFIRMEE);
         modifierCompteur(trajet, 1);
         reservationRepository.save(reservation);
+        evenements.publishEvent(AlertesReservation.Changement.de(reservation));
     }
 
     // Applique l’annulation de la réservation et ses effets sur la place.
@@ -219,6 +224,7 @@ public class ReservationServiceImpl implements ReservationService {
         annulerPaiement(reservation);
         if (confirmee) modifierCompteur(trajet, -1);
         reservationRepository.save(reservation);
+        evenements.publishEvent(AlertesReservation.Changement.de(reservation));
     }
 
     // Vérifie les droits du demandeur avant de traiter son annulation.
@@ -324,6 +330,7 @@ public class ReservationServiceImpl implements ReservationService {
                 reservation.setStatut(StatutReservation.EXPIREE);
                 annulerPaiement(reservation);
                 reservationRepository.save(reservation);
+                evenements.publishEvent(AlertesReservation.Changement.de(reservation));
             }
         }
     }
