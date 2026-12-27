@@ -1,5 +1,6 @@
 package com.transport.gestiontransport.controller;
 
+import com.transport.gestiontransport.config.IdentiteJwt;
 import com.transport.gestiontransport.config.JwtConfig;
 import com.transport.gestiontransport.dto.request.VoyageurLoginRequest; // Added import
 import com.transport.gestiontransport.dto.request.VoyageurRequest;
@@ -296,7 +297,7 @@ public class VoyageurController {
     public ResponseEntity<VoyageurResponse> login(@Valid @RequestBody VoyageurLoginRequest request) { // Modified
         Voyageur voyageur = voyageurService.authenticate(request.getMatricule(), request.getPassword()); // Modified
         VoyageurResponse response = profilPersonnel(voyageur);
-        String token = jwtConfig.generateToken(voyageur.getMatricule(), voyageur.getTypeVoyageur().name(), voyageur.getId(), voyageur.getVersionSession());
+        String token = jwtConfig.generateToken(IdentiteJwt.de(voyageur));
         response.setToken(token);
         return ResponseEntity.ok(response);
     }

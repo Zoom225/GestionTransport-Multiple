@@ -1,5 +1,6 @@
 package com.transport.gestiontransport.config;
 
+import com.transport.gestiontransport.entity.enums.TypeCompte;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.JwtParser;
@@ -34,28 +35,33 @@ public class JwtConfig {
         this.expiration = expiration;
     }
 
-    public String generateToken(String subject, String role, Long compteId, long version) {
+    public String generateToken(IdentiteJwt identite) {
         Instant now = Instant.now();
         return Jwts.builder()
-                .subject(subject)
-                .claim("role", role)
-                .claim("compteId", compteId)
-                .claim("versionSession", version)
+                .subject(identite.subject())
+                .claim("typeCompte", identite.typeCompte().name())
+                .claim("role", identite.role())
+                .claim("compteId", identite.compteId())
+                .claim("versionSession", identite.versionSession())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expiration)))
                 .signWith(signingKey)
                 .compact();
     }
 
-    Optional<Claims> readVerifiedClaims(String token) {
+    Optional<IdentiteJwt> readVerifiedClaims(String token) {
         try {
             Claims claims = parser.parseSignedClaims(token).getPayload();
             String subject = claims.getSubject();
             String role = claims.get("role", String.class);
-            if (subject == null || subject.isBlank() || role == null || role.isBlank() || claims.getExpiration() == null) {
+            String type = claims.get("typeCompte", String.class);
+            Long id = claims.get("compteId", Long.class);
+            Long version = claims.get("versionSession", Long.class);
+            if (type == null || subject == null || subject.isBlank() || role == null || role.isBlank()
+                    || id == null || version == null || claims.getExpiration() == null) {
                 return Optional.empty();
             }
-            return Optional.of(claims);
+            return Optional.of(new IdentiteJwt(TypeCompte.valueOf(type), subject, role, id, version));
         } catch (JwtException | IllegalArgumentException exception) {
             return Optional.empty();
         }

@@ -1,5 +1,7 @@
 package com.transport.gestiontransport;
 
+import com.transport.gestiontransport.entity.enums.TypeCompte;
+import com.transport.gestiontransport.config.IdentiteJwt;
 import java.math.BigDecimal;
 
 import com.transport.gestiontransport.config.JwtConfig;
@@ -87,14 +89,15 @@ class SuspensionParticipationTest {
 
     @Test
     void jwtAuthentifieLeVoyageurEtDistingueLesRefus() throws Exception {
-        String tokenVoyageur = jwtConfig.generateToken(client.getMatricule(), TypeVoyageur.GLOBAL.name(), client.getId(), client.getVersionSession());
+        String tokenVoyageur = jwtConfig.generateToken(IdentiteJwt.de(client));
         mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer " + tokenVoyageur))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/trajets").header("Authorization", "Bearer " + tokenVoyageur))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer format-invalide"))
                 .andExpect(status().isUnauthorized());
-        String tokenRoleIncoherent = jwtConfig.generateToken(client.getMatricule(), TypeVoyageur.AGENCE.name(), client.getId(), client.getVersionSession());
+        String tokenRoleIncoherent = jwtConfig.generateToken(new IdentiteJwt(TypeCompte.VOYAGEUR,
+                client.getMatricule(), TypeVoyageur.AGENCE.name(), client.getId(), client.getVersionSession()));
         mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer " + tokenRoleIncoherent))
                 .andExpect(status().isUnauthorized());
     }

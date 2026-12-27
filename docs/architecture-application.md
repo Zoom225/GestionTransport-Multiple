@@ -51,3 +51,11 @@ Dans [SecurityConfig](../src/main/java/com/transport/gestiontransport/config/Sec
 Sur le poste de développement, choisir **Transport - Code et tests** dans le sélecteur de la fenêtre Projet d’IntelliJ. Revenir à **Project** pour retrouver la vue complète. Cette préférence locale ne fait pas partie du dépôt. Les dossiers de compilation et les sauvegardes peuvent être affichés dans l’Explorateur Windows via les éléments masqués.
 
 Le fichier `.env.example` est le modèle de configuration. Garder les secrets et sauvegardes hors de Git. Masquer un dossier dans une vue ne limite pas les accès à son contenu.
+
+## Authentifier un compte
+
+1. Les deux parcours de connexion construisent une [IdentiteJwt](../src/main/java/com/transport/gestiontransport/config/IdentiteJwt.java) à partir du compte authentifié. Le serveur fixe le type ADMIN ou VOYAGEUR. Le rôle GLOBAL ou AGENCE peut exister dans les deux catégories.
+2. [JwtConfig](../src/main/java/com/transport/gestiontransport/config/JwtConfig.java) signe le type, le sujet, le rôle, l’identifiant et la version de session. À la lecture, la signature et l’expiration sont vérifiées. Un type absent, invalide ou inconnu entraîne le refus du jeton.
+3. [JwtAuthenticationFilter.authenticate](../src/main/java/com/transport/gestiontransport/config/JwtAuthenticationFilter.java) sélectionne le référentiel d’après le type signé. Seul un compte actif dont l’identité complète correspond au jeton reçoit les autorités Spring Security. Un voyageur GLOBAL reste un voyageur.
+
+Après la mise à jour, les anciens jetons sans typeCompte nécessitent une nouvelle connexion. Les mots de passe et les tables restent inchangés.

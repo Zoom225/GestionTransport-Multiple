@@ -2,7 +2,7 @@ package com.transport.gestiontransport.config;
 
 import com.transport.gestiontransport.repository.AdministrateurRepository;
 import com.transport.gestiontransport.repository.VoyageurRepository;
-import io.jsonwebtoken.Claims;
+import com.transport.gestiontransport.entity.Compte;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,32 +39,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private boolean sessionValide(Claims claims, com.transport.gestiontransport.entity.Compte compte) {
-        return compte.actif()
-                && compte.getId().equals(claims.get("compteId", Long.class))
-                && Long.valueOf(compte.getVersionSession()).equals(claims.get("versionSession", Long.class));
+    // Le type signé sélectionne la table. Le compte actif doit encore correspondre au jeton.
+    private void authenticate(IdentiteJwt identite) {
+        var compte = switch (identite.typeCompte()) {
+            case ADMIN -> administrateurRepository.findByEmail(identite.subject())
+                    .filter(Compte::actif).map(IdentiteJwt::de);
+            case VOYAGEUR -> voyageurRepository.findByMatriculeIgnoreCase(identite.subject())
+                    .filter(Compte::actif).map(IdentiteJwt::de);
+        };
+        compte.filter(identite::equals).ifPresent(this::setAuthentication);
     }
 
-    private void authenticate(Claims claims) {
-        String subject = claims.getSubject();
-        String role = claims.get("role", String.class);
-        if (subject.contains("@")) {
-            administrateurRepository.findByEmail(subject)
-                    .filter(admin -> sessionValide(claims, admin) && admin.getTypeAdministrateur().name().equals(role))
-                    .ifPresent(admin -> setAuthentication(subject, "ADMIN", role));
-            return;
-        }
-        voyageurRepository.findByMatriculeIgnoreCase(subject)
-                .filter(voyageur -> sessionValide(claims, voyageur) && voyageur.getTypeVoyageur().name().equals(role))
-                .ifPresent(voyageur -> setAuthentication(subject, "VOYAGEUR", role));
-    }
-
-    private void setAuthentication(String subject, String accountRole, String domainRole) {
+    private void setAuthentication(IdentiteJwt identite) {
         var authorities = List.of(
-                new SimpleGrantedAuthority("ROLE_" + accountRole),
-                new SimpleGrantedAuthority("ROLE_" + domainRole));
+                new SimpleGrantedAuthority("ROLE_" + identite.typeCompte().name()),
+                new SimpleGrantedAuthority("ROLE_" + identite.role()));
         SecurityContextHolder.getContext().setAuthentication(
-                UsernamePasswordAuthenticationToken.authenticated(subject, null, authorities));
+                UsernamePasswordAuthenticationToken.authenticated(identite.subject(), null, authorities));
     }
 
     // Revérifie le jeton au retour de l’attente, y compris si la session a été révoquée.

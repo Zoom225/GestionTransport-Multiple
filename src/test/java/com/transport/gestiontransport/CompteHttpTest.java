@@ -1,5 +1,7 @@
 package com.transport.gestiontransport;
 
+import com.transport.gestiontransport.config.JwtConfig;
+import com.transport.gestiontransport.config.IdentiteJwt;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.transport.gestiontransport.entity.*;
 import com.transport.gestiontransport.entity.enums.*;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class CompteHttpTest {
     @Autowired MockMvc mvc;
+    @Autowired JwtConfig jwtConfig;
     @Autowired ObjectMapper json;
     @Autowired VoyageurRepository voyageurs;
     @Autowired AdministrateurRepository admins;
@@ -42,7 +45,7 @@ class CompteHttpTest {
         local = admin("AD9137", agence);
         client = voyageurs.saveAndFlush(Voyageur.builder().matricule("G9136").nom("Test").prenom("Client")
                 .passwordHash(hash).typeVoyageur(TypeVoyageur.GLOBAL).solde(BigDecimal.ZERO).build());
-        session = connexion(global.getEmail(), 200);
+        session = connexion(global, 200);
     }
 
     private Administrateur admin(String code, Agence agence) {
@@ -51,8 +54,10 @@ class CompteHttpTest {
                 .typeAdministrateur(agence == null ? TypeAdministrateur.GLOBAL : TypeAdministrateur.AGENCE).build());
     }
 
-    private String connexion(String identifiant, int attendu) throws Exception {
-        boolean admin = identifiant.contains("@");
+    private String connexion(Compte compte, int attendu) throws Exception {
+        var identite = compte instanceof Administrateur a ? IdentiteJwt.de(a) : IdentiteJwt.de((Voyageur) compte);
+        boolean admin = identite.typeCompte() == TypeCompte.ADMIN;
+        String identifiant = identite.subject();
         var payload = java.util.Map.of(admin ? "email" : "matricule", identifiant, "password", "Test-comptes-136!");
         var corps = mvc.perform(post(admin ? "/api/auth/login" : "/api/voyageurs/login")
                 .contentType("application/json").content(json.writeValueAsBytes(payload)))
@@ -66,11 +71,22 @@ class CompteHttpTest {
                 .andExpect(status().is(code));
     }
 
+    @Test void unTypeIncoherentNePermetPasDeChangerDeReferentiel() throws Exception {
+        var fauxAdmin = new IdentiteJwt(TypeCompte.ADMIN, client.getMatricule(), "GLOBAL",
+                client.getId(), client.getVersionSession());
+        var fauxVoyageur = new IdentiteJwt(TypeCompte.VOYAGEUR, global.getEmail(), "GLOBAL",
+                global.getId(), global.getVersionSession());
+        mvc.perform(get("/api/voyageurs/me").header("Authorization", "Bearer " + jwtConfig.generateToken(fauxAdmin)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get(API).header("Authorization", "Bearer " + jwtConfig.generateToken(fauxVoyageur)))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test void fluxDeReservationsLimiteAuVoyageurConnecte() throws Exception {
         String url = "/api/reservations/voyageur/alertes";
         mvc.perform(get(url)).andExpect(status().isUnauthorized());
         mvc.perform(get(url).header("Authorization", session)).andExpect(status().isForbidden());
-        var premiere = mvc.perform(get(url).header("Authorization", connexion(client.getMatricule(), 200)))
+        var premiere = mvc.perform(get(url).header("Authorization", connexion(client, 200)))
                 .andExpect(request().asyncStarted()).andReturn();
         mvc.perform(asyncDispatch(premiere)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.statut").value("REPOS"))
@@ -79,7 +95,7 @@ class CompteHttpTest {
 
     @Test void sessionRevoqueeAvantLaLivraisonDeLAlerte() throws Exception {
         var resultat = mvc.perform(get("/api/reservations/voyageur/alertes")
-                        .header("Authorization", connexion(client.getMatricule(), 200)))
+                        .header("Authorization", connexion(client, 200)))
                 .andExpect(request().asyncStarted()).andReturn();
         changer(session, "/voyageurs/" + client.getId(), "DESACTIVE", 200);
         mvc.perform(asyncDispatch(resultat)).andExpect(status().isUnauthorized());
@@ -88,28 +104,28 @@ class CompteHttpTest {
     @Test void seuleLaConnexionAdminEstPubliqueDansAuth() throws Exception {
         mvc.perform(get("/api/auth/login")).andExpect(status().isUnauthorized());
         mvc.perform(get(API)).andExpect(status().isUnauthorized());
-        mvc.perform(get(API).header("Authorization", connexion(client.getMatricule(), 200)))
+        mvc.perform(get(API).header("Authorization", connexion(client, 200)))
                 .andExpect(status().isForbidden());
     }
 
     @Test void voyageurReactivationNeRestaurePasLeJeton() throws Exception {
-        var ancien = connexion(client.getMatricule(), 200);
+        var ancien = connexion(client, 200);
         var cible = "/voyageurs/" + client.getId();
         changer(ancien, cible, "DESACTIVE", 403);
         changer(session, cible, "DESACTIVE", 200);
         changer(session, cible, "DESACTIVE", 200);
         assertThat(client.getVersionSession()).isEqualTo(1);
-        connexion(client.getMatricule(), 401);
+        connexion(client, 401);
         mvc.perform(get("/api/voyageurs/me").header("Authorization", ancien)).andExpect(status().isUnauthorized());
         changer(session, cible, "ACTIF", 200);
         mvc.perform(get("/api/voyageurs/me").header("Authorization", ancien)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/voyageurs/me").header("Authorization", connexion(client.getMatricule(), 200)))
+        mvc.perform(get("/api/voyageurs/me").header("Authorization", connexion(client, 200)))
                 .andExpect(status().isOk());
         assertThat(client.getPasswordHash()).isEqualTo(hash);
     }
 
     @Test void administrateurEtAgenceRespectentLePerimetre() throws Exception {
-        String agence = connexion(local.getEmail(), 200);
+        String agence = connexion(local, 200);
         var cible = "/voyageurs/" + client.getId();
         changer(agence, cible, "DESACTIVE", 403);
         mvc.perform(get(API).header("Authorization", agence)).andExpect(jsonPath("$").isEmpty());
@@ -120,9 +136,9 @@ class CompteHttpTest {
         changer(session, "/administrateurs/" + global.getId(), "DESACTIVE", 403);
         changer(session, cible, "EN_ATTENTE_ACTIVATION", 400);
         changer(session, "/administrateurs/" + local.getId(), "DESACTIVE", 200);
-        connexion(local.getEmail(), 401);
+        connexion(local, 401);
         changer(session, "/administrateurs/" + local.getId(), "ACTIF", 200);
         mvc.perform(get(API).header("Authorization", agence)).andExpect(status().isUnauthorized());
-        mvc.perform(get(API).header("Authorization", connexion(local.getEmail(), 200))).andExpect(status().isOk());
+        mvc.perform(get(API).header("Authorization", connexion(local, 200))).andExpect(status().isOk());
     }
 }
