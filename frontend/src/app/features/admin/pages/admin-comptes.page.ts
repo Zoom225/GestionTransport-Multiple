@@ -13,7 +13,6 @@ import { LanguageService } from '../../../core/i18n/language.service';
 export class AdminComptesPage {
   private readonly api = inject(ComptesApiService);
   readonly lang = inject(LanguageService);
-  readonly en = computed(() => this.lang.locale() === 'en');
   readonly comptes = signal<Compte[]>([]);
   readonly statuts: Statut[] = ['ACTIF', 'DESACTIVE', 'EN_ATTENTE_ACTIVATION'];
   readonly filtre = signal('');
@@ -21,7 +20,7 @@ export class AdminComptesPage {
   readonly charge = signal(false);
   readonly envoi = signal(false);
   readonly cible = signal<Compte | null>(null);
-  readonly message = signal(this.en() ? 'Loading…' : 'Chargement…');
+  readonly message = signal(this.lang.t('accounts.loading'));
   readonly erreur = signal('');
   readonly visibles = computed(() => {
     const texte = this.recherche().trim().toLowerCase();
@@ -32,18 +31,18 @@ export class AdminComptesPage {
   constructor() {
     this.api.consulter().subscribe({
       next: comptes => { this.comptes.set(comptes); this.message.set(''); this.charge.set(true); },
-      error: () => { this.message.set(''); this.erreur.set(this.en() ? 'Cannot load accounts.' : 'Chargement des comptes impossible.'); },
+      error: () => { this.message.set(''); this.erreur.set(this.lang.t('accounts.loadFailed')); },
     });
   }
 
   libelle(statut: Statut) {
-    if (statut === 'ACTIF') return this.en() ? 'Active' : 'Actif';
-    if (statut === 'DESACTIVE') return this.en() ? 'Disabled' : 'Désactivé';
-    return this.en() ? 'Pending activation' : 'En attente d’activation';
+    if (statut === 'ACTIF') return this.lang.t('accounts.active');
+    if (statut === 'DESACTIVE') return this.lang.t('accounts.disabled');
+    return this.lang.t('accounts.pending');
   }
 
   action(c: Compte) {
-    return c.statut === 'ACTIF' ? (this.en() ? 'Disable' : 'Désactiver') : (this.en() ? 'Enable' : 'Réactiver');
+    return c.statut === 'ACTIF' ? (this.lang.t('accounts.disable')) : (this.lang.t('accounts.enable'));
   }
 
   // Applique le changement de statut du compte après confirmation.
@@ -60,7 +59,7 @@ export class AdminComptesPage {
         this.envoi.set(false);
       },
       error: () => {
-        this.erreur.set(this.en() ? 'Status change failed.' : 'Impossible de modifier le statut.');
+        this.erreur.set(this.lang.t('accounts.updateFailed'));
         this.envoi.set(false);
       },
     });

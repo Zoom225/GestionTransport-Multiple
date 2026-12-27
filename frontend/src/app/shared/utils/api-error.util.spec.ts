@@ -199,3 +199,20 @@ describe('extractApiErrorMessage', () => {
     expect(message).toBe('Paiement refusé : solde insuffisant.');
   });
 });
+
+describe('Traductions métier', () => {
+  it('conserve les mêmes clés dans les deux langues', () => {
+    expect(Object.keys(TRANSLATIONS.fr).sort()).toEqual(Object.keys(TRANSLATIONS.en).sort());
+  });
+
+  it.each([
+    ['Ce trajet est déjà complet.', 'This trip is already full.'],
+    ["Ce profil ne peut réserver plus de 14 jours à l'avance.", 'You can book up to 14 days in advance.'],
+    ['Le délai de paiement est expiré.', 'The payment deadline has passed.'],
+    ['Message inconnu', 'Message inconnu'],
+  ])('traduit le refus %s', (message, expected) => {
+    const error = { status: 400, error: { message } };
+    expect(extractApiErrorMessage(error, 'Error', key => TRANSLATIONS.en[key] ?? key)).toBe(expected);
+    expect(extractApiErrorMessage(error, 'Erreur', key => TRANSLATIONS.fr[key] ?? key)).toBe(message);
+  });
+});
