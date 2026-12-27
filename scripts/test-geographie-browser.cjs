@@ -122,7 +122,7 @@ async function verifierModificationPrivee(owner, report) {
     [201],
   );
   await owner.page.goto(front + "/voyageur/reservations", {
-    waitUntil: "networkidle",
+    waitUntil: "load",
   });
   await owner.page.locator("mat-select").first().click();
   await owner.page
@@ -511,7 +511,7 @@ async function verifierRecherche(browser, report) {
     assert.equal(reservationHttp.status(), 201);
     const reservation = await reservationHttp.json();
     await passenger.page.goto(front + "/voyageur/reservations", {
-      waitUntil: "networkidle",
+      waitUntil: "load",
     });
     const card = passenger.page.locator("mat-card").filter({
       has: passenger.page
