@@ -72,6 +72,13 @@ class TrajetControllerTest {
     private TrajetDto trajetDto;
 
     @Test
+    void suppressionRetourneUneReponseVide() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/trajets/7"))
+                .andExpect(status().isNoContent());
+        org.mockito.Mockito.verify(trajetService).deleteTrajet(7L);
+    }
+
+    @Test
     void publieLeCatalogueSansAssociationAvecUnTrajet() throws Exception {
         mockMvc.perform(get("/api/trajets/lieux"))
                 .andExpect(status().isOk())

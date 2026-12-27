@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/trajets").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/trajets/agence/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/trajets/*").hasAnyRole("VOYAGEUR", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/trajets/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/trajets/*").hasRole("VOYAGEUR")
                         .requestMatchers(HttpMethod.PATCH, "/api/trajets/*/cancel").hasRole("VOYAGEUR")
                         .requestMatchers(HttpMethod.PATCH, "/api/trajets/*/convert-public").hasRole("ADMIN")

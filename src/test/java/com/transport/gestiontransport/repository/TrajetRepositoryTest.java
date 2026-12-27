@@ -35,6 +35,25 @@ class TrajetRepositoryTest {
     @Autowired
     private VoyageurRepository voyageurRepository;
 
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    @Test
+    void suppressionDuTrajetSeulApresRelectureEnBase() {
+        Vehicule voiture = vehiculeRepository.save(Vehicule.builder().nom("Berline")
+                .agence(agenceRepository.save(agence())).build());
+        Voyageur chauffeur = voyageurRepository.save(voyageur("V1001"));
+        Long id = trajetRepository.saveAndFlush(trajet(voiture, chauffeur,
+                LocalDateTime.now().plusDays(2), StatutTrajet.PLANIFIE)).getId();
+        entityManager.clear();
+        trajetRepository.delete(trajetRepository.findByIdForUpdate(id).orElseThrow());
+        trajetRepository.flush();
+        entityManager.clear();
+        org.junit.jupiter.api.Assertions.assertFalse(trajetRepository.existsById(id));
+        org.junit.jupiter.api.Assertions.assertTrue(vehiculeRepository.existsById(voiture.getId()));
+        org.junit.jupiter.api.Assertions.assertTrue(voyageurRepository.existsById(chauffeur.getId()));
+    }
+
     @Test
     void listeLesTrajetsDuVraiOrganisateurEtConserveLeRepliHistorique() {
         Vehicule voiture = vehiculeRepository.save(Vehicule.builder().nom("Demo")

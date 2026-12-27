@@ -178,6 +178,12 @@
           >
             {{ language.t('admin.trajets.convert') }}
           </button>
+          @if (peutSupprimer(trajet)) {
+            <button type="button" class="adm-trajet-btn-delete" (click)="supprimer(trajet)"
+                    [disabled]="suppressionEnCours() || loading()">
+              {{ language.t('admin.trajets.delete') }}
+            </button>
+          }
         </mat-card-actions>
       </mat-card>
     } @empty {

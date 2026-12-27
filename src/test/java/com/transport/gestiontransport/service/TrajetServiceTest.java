@@ -77,6 +77,41 @@ class TrajetServiceTest {
     private TrajetDto trajetDto;
 
     @Test
+    void refuseSuppressionVoyageur() {
+        assertThrows(AccessDeniedException.class, () -> trajetService.deleteTrajet(7L));
+        verifyNoInteractions(trajetRepository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"libre", "agence", "annule", "depart", "reservation", "passager", "sanction", "restriction"})
+    void suppressionProtegeHistoriqueEtAgence(String cas) {
+        when(adminAuthorizationService.isAdmin()).thenReturn(true);
+        Trajet trajet = new Trajet();
+        trajet.setVehicule(vehicule);
+        trajet.setStatut(StatutTrajet.PLANIFIE);
+        trajet.setDateDebut(LocalDateTime.now().plusDays(2));
+        trajet.setNbPassagersActuels(0);
+        when(trajetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(trajet));
+        switch (cas) {
+            case "agence" -> doThrow(new BusinessException("Agence")).when(adminAuthorizationService).checkVehiculeAccess(vehicule);
+            case "annule" -> trajet.setStatut(StatutTrajet.ANNULE);
+            case "depart" -> trajet.setDateDebut(LocalDateTime.now().minusDays(1));
+            case "reservation" -> when(reservationRepository.existsByTrajetId(7L)).thenReturn(true);
+            case "passager" -> trajet.setNbPassagersActuels(1);
+            case "sanction" -> trajet.setSanctionIncompletPayeeLe(LocalDateTime.now());
+            case "restriction" -> when(restrictionRepository.existsByTrajetOrigineId(7L)).thenReturn(true);
+        }
+        if ("libre".equals(cas)) {
+            trajetService.deleteTrajet(7L);
+            verify(trajetRepository).delete(trajet);
+        } else {
+            assertThrows(BusinessException.class, () -> trajetService.deleteTrajet(7L));
+            verify(trajetRepository, never()).delete(any());
+        }
+        verify(adminAuthorizationService).checkVehiculeAccess(vehicule);
+    }
+
+    @Test
     void mesTrajetsIncluentLesTrajetsConduitsSansDoublon() {
         Trajet organise = new Trajet(); organise.setId(1L);
         Trajet conduit = new Trajet(); conduit.setId(2L);

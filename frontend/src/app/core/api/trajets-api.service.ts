@@ -46,6 +46,10 @@ export class TrajetsApiService {
     return this.http.patch<void>(apiUrl(`/trajets/${id}/cancel?requesterId=${requesterId}`), {});
   }
 
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(apiUrl(`/trajets/${id}`));
+  }
+
   convertToPublic(id: number): Observable<void> {
     return this.http.patch<void>(apiUrl(`/trajets/${id}/convert-public`), {});
   }
