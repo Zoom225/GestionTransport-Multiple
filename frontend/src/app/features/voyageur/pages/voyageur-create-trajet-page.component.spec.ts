@@ -127,6 +127,37 @@ describe('VoyageurCreateTrajetPage', () => {
     TestBed.resetTestingModule();
   });
 
+  it('suit le départ, réinitialise la voiture et conserve le choix sans agence locale', () => {
+    voyageurSessionMock.voyageur.mockReturnValue({ ...voyageur, typeVoyageur: 'GLOBAL' });
+    agencesApiMock.getAll.mockReturnValue(of(['Abidjan', 'Bouaké', 'Yamoussoukro', 'San-Pédro', 'Korhogo']
+      .map((ville, i) => ({...agences[0], id: i + 1, nom: 'Agence Mobilité ' + ville}))));
+    trajetsApiMock.getVilles.mockReturnValue(of([{code:'COCODY', libelle:'Cocody', groupe:'ABIDJAN'}]));
+    const page = TestBed.createComponent(VoyageurCreateTrajetPage).componentInstance;
+    const form = page.form.controls;
+    form.villeDepart.setValue('BOUAKE');
+    expect(form.agenceId.value).toBe(2);
+    expect(form.vehiculeId.value).toBeNull();
+    form.villeDepart.setValue('SAN_PEDRO');
+    expect(form.agenceId.value).toBe(4);
+    form.villeDepart.setValue('MAN');
+    expect(form.agenceId.value).toBe(4);
+    form.villeDepart.setValue('COCODY');
+    expect(form.agenceId.value).toBe(1);
+    form.villeArrivee.setValue('YAMOUSSOUKRO');
+    page.inverserPoints();
+    expect(form.agenceId.value).toBe(3);
+    form.villeDepart.setValue('KORHOGO');
+    expect(form.agenceId.value).toBe(5);
+  });
+
+  it('respecte le rattachement AGENCE même en cas de départ ailleurs', () => {
+    agencesApiMock.getAll.mockReturnValue(of([...agences, {...agences[0], id: 2, nom:'Agence Mobilité Bouaké'}]));
+    const page = TestBed.createComponent(VoyageurCreateTrajetPage).componentInstance;
+    page.form.controls.villeDepart.setValue('BOUAKE');
+    expect(page.form.controls.agenceId.value).toBe(1);
+    expect(vehiculesApiMock.getByAgence).not.toHaveBeenCalledWith(2);
+  });
+
   it('initialise cette agence, le vehicule et la date minimale pour un voyageur AGENCE', () => {
     const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
     const component = fixture.componentInstance;

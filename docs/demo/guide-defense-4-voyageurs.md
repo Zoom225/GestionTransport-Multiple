@@ -89,3 +89,11 @@ La validation locale a réussi avec **314 tests Maven, dont 30 PostgreSQL**,
 fuseau Europe/Brussels, une horloge contrôlée et une API simulée ont permis de
 vérifier le compte à rebours à H − 1 s et la désactivation à H. Les réponses
 HTTP et les états persistés ont été vérifiés séparément sur PostgreSQL.
+
+## Parc et départ
+
+Le jeu de démonstration comprend 16 véhicules. Abidjan en possède quatre. Bouaké, Yamoussoukro, San-Pédro et Korhogo en possèdent trois chacune. Le Nissan Qashqai YAK-01 est indisponible pour entretien. Les codes internes permettent de distinguer des modèles identiques entre agences.
+
+Pour la démonstration, choisir un départ à Yamoussoukro avec G1001. Vérifier la suggestion de l’agence locale et les deux voitures disponibles. Passer à Cocody puis vérifier le retour à Abidjan. Les profils AGENCE gardent leur rattachement. Pour une ville sans correspondance, le formulaire conserve le choix courant. Le rattachement désigne le gestionnaire du véhicule, pas sa position GPS. Le planning et les habilitations restent vérifiés par le serveur.
+
+Les bases de démonstration anciennes peuvent être complétées après sauvegarde par le [script du parc](../../scripts/migrations/issue-167-parc-demo.sql). Il conserve les affectations existantes. Les nouvelles bases reçoivent directement les véhicules lors de leur initialisation.

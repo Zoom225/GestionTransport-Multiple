@@ -108,7 +108,18 @@ class DemoFixtureInitializer implements ApplicationRunner {
         List<Vehicule> voitures = List.of(
                 voiture("Renault Clio", abidjan, true), voiture("Peugeot 308", abidjan, true),
                 voiture("Toyota Yaris", bouake, true), voiture("Citroën C3", abidjan, true),
-                voiture("Véhicule fictif en entretien", reseau.get(2), false));
+                voiture("Nissan Qashqai · YAK-01", reseau.get(2), false),
+                voiture("Toyota RAV4 · ABJ-04", reseau.get(0), true),
+                voiture("Hyundai Tucson · BKE-02", reseau.get(1), true),
+                voiture("Kia Sportage · BKE-03", reseau.get(1), true),
+                voiture("Toyota Corolla Cross · YAK-02", reseau.get(2), true),
+                voiture("Hyundai Creta · YAK-03", reseau.get(2), true),
+                voiture("Renault Duster · SPD-01", reseau.get(3), true),
+                voiture("Toyota RAV4 · SPD-02", reseau.get(3), true),
+                voiture("Suzuki Vitara · SPD-03", reseau.get(3), true),
+                voiture("Hyundai Tucson · KGO-01", reseau.get(4), true),
+                voiture("Kia Sportage · KGO-02", reseau.get(4), true),
+                voiture("Nissan Qashqai · KGO-03", reseau.get(4), true));
         indisponibilites.saveAll(List.of(
                 fermeture(jour.plusDays(9), bouake, "Entretien des véhicules de démonstration"),
                 fermeture(jour.plusDays(12), null, "Fermeture de démonstration"),
