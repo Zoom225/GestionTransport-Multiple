@@ -109,7 +109,7 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
         Agence agence = agenceRepository.save(Agence.builder().nom(AGENCE_ELEGANT + " — DÉMONSTRATION")
-                .adresse("Abidjan, adresse fictive — projet académique").heureOuverture(LocalTime.of(6, 0)).heureFermeture(LocalTime.of(23, 0))
+                .adresse("Abidjan, Côte d’Ivoire").heureOuverture(LocalTime.of(6, 0)).heureFermeture(LocalTime.of(23, 0))
                 .dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15).anneeCivile(LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).getYear()).build());
         Vehicule voiture = vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(0)).agence(agence).disponible(true).build());
         vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(1)).agence(agence).disponible(true).build());

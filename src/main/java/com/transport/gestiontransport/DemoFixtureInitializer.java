@@ -88,7 +88,7 @@ class DemoFixtureInitializer implements ApplicationRunner {
         LocalDate jour = maintenant.toLocalDate();
         List<Agence> reseau = List.of("Abidjan", "Bouaké", "Yamoussoukro", "San-Pédro", "Korhogo").stream()
                 .map(ville -> agences.save(Agence.builder()
-                        .nom("Agence Mobilité " + ville).adresse(ville + ", adresse fictive — projet académique")
+                        .nom("Agence Mobilité " + ville).adresse(ville + ", Côte d’Ivoire")
                         .anneeCivile(jour.getYear()).heureOuverture(LocalTime.of(8, 0)).heureFermeture(LocalTime.of(22, 0))
                         .dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15).build()))
                 .toList();
