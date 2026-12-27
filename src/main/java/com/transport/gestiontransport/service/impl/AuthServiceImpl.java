@@ -1,5 +1,6 @@
 package com.transport.gestiontransport.service.impl;
 
+import com.transport.gestiontransport.config.IdentiteJwt;
 import com.transport.gestiontransport.config.JwtConfig;
 import com.transport.gestiontransport.dto.request.LoginRequest;
 import com.transport.gestiontransport.dto.response.LoginResponse;
@@ -33,10 +34,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException("Identifiants invalides.");
         }
 
-        String token = jwtConfig.generateToken(
-                admin.getEmail(),
-                admin.getTypeAdministrateur().name(), admin.getId(), admin.getVersionSession()
-        );
+        String token = jwtConfig.generateToken(IdentiteJwt.de(admin));
 
         log.info("Administrateur {} connecté avec succès", admin.getEmail());
 
