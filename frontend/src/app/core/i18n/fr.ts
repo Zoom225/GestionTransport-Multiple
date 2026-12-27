@@ -1,6 +1,14 @@
 import type { TranslationKey } from './translation.types';
 
 export const fr: Partial<Record<TranslationKey, string>> = {
+  'alerts.title': "Notifications",
+  'alerts.empty': "Aucune nouvelle notification.",
+  'alerts.EN_ATTENTE': "Nouvelle demande",
+  'alerts.CONFIRMEE': "Réservation confirmée",
+  'alerts.EXPIREE': "Demande expirée",
+  'alerts.ANNULEE': "Réservation annulée",
+  'alerts.free': "{count} place(s) disponible(s)",
+  'alerts.offline': "Actualisation interrompue. Nouvelle tentative automatique.",
   'accounts.help': "Gérez les accès à la connexion. Les restrictions de voyage restent inchangées.",
   'accounts.search': "Nom, identifiant ou agence",
   'accounts.status': "Statut du compte",

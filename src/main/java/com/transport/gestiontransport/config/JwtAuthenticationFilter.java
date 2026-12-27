@@ -66,4 +66,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(subject, null, authorities));
     }
+
+    // Revérifie le jeton au retour de l’attente, y compris si la session a été révoquée.
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
 }

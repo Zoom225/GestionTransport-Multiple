@@ -1,6 +1,14 @@
 export type Locale = 'fr' | 'en';
 
 export type TranslationKey =
+  | 'alerts.title'
+  | 'alerts.empty'
+  | 'alerts.EN_ATTENTE'
+  | 'alerts.CONFIRMEE'
+  | 'alerts.EXPIREE'
+  | 'alerts.ANNULEE'
+  | 'alerts.free'
+  | 'alerts.offline'
   | 'accounts.help'
   | 'accounts.search'
   | 'accounts.status'

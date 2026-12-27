@@ -1,5 +1,5 @@
 import { StatutsTransport } from '../../../shared/utils/statuts-transport.service';
-import { Component, computed, DestroyRef, inject, NgZone, signal, ViewChild } from '@angular/core';
+import { Component, computed, effect, DestroyRef, inject, NgZone, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TrajetLocalisationEditorComponent } from '../../../shared/components/trajet-localisation-editor.component';
 import { RendezVousComponent } from '../../../shared/components/rendez-vous.component';
@@ -15,10 +15,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { finalize, timer } from 'rxjs';
+import { EMPTY, Subject, debounceTime, defer, finalize, repeat, retry, timer } from 'rxjs';
 import { TrajetsApiService } from '../../../core/api/trajets-api.service';
 import { PaiementsApiService } from '../../../core/api/paiements-api.service';
-import { ReservationsApiService } from '../../../core/api/reservations-api.service';
+import { AlerteReservation, ReservationsApiService } from '../../../core/api/reservations-api.service';
 import { VoyageurSessionService } from '../../../core/auth/voyageur-session.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { TrajetResponse } from '../../../shared/models/trajet.model';
@@ -88,11 +88,74 @@ export class VoyageurReservationsPage {
   readonly voyageurId = computed(() => this.voyageurSession.voyageurId());
   readonly participation = this.voyageurSession.participation;
 
+  readonly alertes = signal<AlerteReservation[]>([]);
+  readonly nonLues = signal(0);
+  readonly ouvert = signal(false);
+  readonly interrompu = signal(false);
+  private readonly actualiser = new Subject<void>();
+
+  basculerAlertes(): void {
+    this.ouvert.update(v => !v);
+    this.nonLues.set(0);
+  }
+
+  places(id: number | null): number | undefined {
+    const trajet = this.organisedTrajets().find(t => t.id === id);
+    return trajet ? trajet.placesRestantes ?? ((trajet.placesMaximum ?? 4) - trajet.nbPassagersActuels) : undefined;
+  }
+
+  libelleAlerte(alerte: AlerteReservation): string {
+    if (alerte.statut === 'REPOS' || alerte.statut === 'RESYNC') return '';
+    return this.language.t(`alerts.${alerte.statut}`);
+  }
+
+  // Les contrôles d’accès sont réévalués par l’API à chaque attente.
+  private suivreAlertes(): void {
+    effect(onCleanup => {
+      const id = this.voyageurId();
+      const token = this.voyageurSession.token();
+      this.alertes.set([]);
+      this.nonLues.set(0);
+      this.ouvert.set(false);
+      this.interrompu.set(false);
+      if (!id || !token) return;
+      let curseur: string | undefined;
+      const flux = defer(() => this.reservationsApi.attendreAlerte(curseur)).pipe(
+        retry({ delay: erreur => {
+          this.interrompu.set(true);
+          return erreur.status === 401 || erreur.status === 403 ? EMPTY : timer(5000);
+        }}),
+        repeat({ delay: () => this.interrompu() ? EMPTY : timer(150) }),
+      ).subscribe(alerte => {
+        if (this.voyageurId() !== id || this.voyageurSession.token() !== token) return;
+        const reprise = this.interrompu();
+        this.interrompu.set(false);
+        curseur = alerte.curseur;
+        if (reprise || alerte.statut !== 'REPOS') this.actualiser.next();
+        if (alerte.statut === 'REPOS' || alerte.statut === 'RESYNC') return;
+        this.alertes.update(liste => [alerte, ...liste].slice(0, 20));
+        if (!this.ouvert()) this.nonLues.update(n => Math.min(n + 1, 20));
+      });
+      onCleanup(() => flux.unsubscribe());
+    });
+  }
+
   constructor() {
     const destroyRef = inject(DestroyRef);
     inject(NgZone).runOutsideAngular(() => {
       timer(1000 - (Date.now() % 1000), 1000).pipe(takeUntilDestroyed(destroyRef))
         .subscribe(() => this.maintenant.set(Date.now()));
+    });
+    this.suivreAlertes();
+    this.actualiser.pipe(debounceTime(350), takeUntilDestroyed(destroyRef)).subscribe(() => {
+      if (!this.voyageurId()) return;
+      this.loadReservations();
+      this.loadOrganisedTrajets(true);
+      const id = this.managedTrajetId();
+      if (id) this.reservationsApi.getByTrajet(id).pipe(takeUntilDestroyed(destroyRef)).subscribe({
+        next: liste => { if (id === this.managedTrajetId()) this.managedReservations.set(liste); },
+        error: () => { if (id === this.managedTrajetId()) this.managedReservations.set([]); },
+      });
     });
     this.loadReservations();
     this.loadOrganisedTrajets();
@@ -132,7 +195,7 @@ export class VoyageurReservationsPage {
     });
   }
 
-  loadOrganisedTrajets(): void {
+  loadOrganisedTrajets(silencieux = false): void {
     const voyageurId = this.voyageurId();
     if (!voyageurId) {
       return;
@@ -145,7 +208,7 @@ export class VoyageurReservationsPage {
           this.managedTrajetId.set(null);
           this.managedReservations.set([]);
           this.managedTrajetForm.reset({ date: '', heureDebut: '', typeTrajet: 'PRIVE' });
-        } else {
+        } else if (!silencieux) {
           this.syncManagedTrajetForm();
         }
       },

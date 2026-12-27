@@ -57,6 +57,7 @@ class ReservationServiceTest {
     @Mock private com.transport.gestiontransport.service.impl.VoyageurEligibilityService eligibilityService;
     @Mock private Clock clock;
 
+    @Mock org.springframework.context.ApplicationEventPublisher evenements;
     @InjectMocks
     private ReservationServiceImpl reservationService;
 

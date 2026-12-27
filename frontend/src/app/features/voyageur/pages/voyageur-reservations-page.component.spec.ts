@@ -59,6 +59,7 @@ describe('VoyageurReservationsPage', () => {
     cancel: ReturnType<typeof vi.fn>;
   };
   let reservationsApiMock: {
+    attendreAlerte: ReturnType<typeof vi.fn>;
     getByVoyageur: ReturnType<typeof vi.fn>;
     getByTrajet: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
@@ -76,6 +77,7 @@ describe('VoyageurReservationsPage', () => {
     };
 
     reservationsApiMock = {
+      attendreAlerte: vi.fn(),
       getByVoyageur: vi.fn().mockReturnValue(of([])),
       getByTrajet: vi.fn().mockReturnValue(of([])),
       create: vi.fn().mockReturnValue(of({ id: 1 })),
@@ -91,9 +93,26 @@ describe('VoyageurReservationsPage', () => {
         { provide: TrajetsApiService, useValue: trajetsApiMock },
         { provide: ReservationsApiService, useValue: reservationsApiMock },
         { provide: PaiementsApiService, useValue: { pay: vi.fn() } },
-        { provide: VoyageurSessionService, useValue: { voyageurId: vi.fn().mockReturnValue(1), participation: () => undefined } }
+        { provide: VoyageurSessionService, useValue: { token: vi.fn().mockReturnValue(null), voyageurId: vi.fn().mockReturnValue(1), participation: () => undefined } }
       ]
     }).compileComponents();
+  });
+
+  it('affiche la cloche, marque la notification lue et arrête le flux en quittant la page', () => {
+    const notifications = new Subject();
+    reservationsApiMock.attendreAlerte.mockReturnValue(notifications);
+    vi.mocked(TestBed.inject(VoyageurSessionService).token).mockReturnValue('session');
+    const fixture = TestBed.createComponent(VoyageurReservationsPage);
+    fixture.detectChanges();
+    notifications.next({ curseur: 'a', statut: 'CONFIRMEE', trajetId: 7 });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.nonLues()).toBe(1);
+    fixture.nativeElement.querySelector('[aria-controls="notifications"]').click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.nonLues()).toBe(0);
+    expect(fixture.nativeElement.querySelector('#notifications').textContent).toContain('#7');
+    fixture.destroy();
+    expect(notifications.observed).toBe(false);
   });
 
   afterEach(() => {

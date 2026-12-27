@@ -66,6 +66,25 @@ class CompteHttpTest {
                 .andExpect(status().is(code));
     }
 
+    @Test void fluxDeReservationsLimiteAuVoyageurConnecte() throws Exception {
+        String url = "/api/reservations/voyageur/alertes";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mvc.perform(get(url).header("Authorization", session)).andExpect(status().isForbidden());
+        var premiere = mvc.perform(get(url).header("Authorization", connexion(client.getMatricule(), 200)))
+                .andExpect(request().asyncStarted()).andReturn();
+        mvc.perform(asyncDispatch(premiere)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("REPOS"))
+                .andExpect(jsonPath("$.curseur").isNotEmpty());
+    }
+
+    @Test void sessionRevoqueeAvantLaLivraisonDeLAlerte() throws Exception {
+        var resultat = mvc.perform(get("/api/reservations/voyageur/alertes")
+                        .header("Authorization", connexion(client.getMatricule(), 200)))
+                .andExpect(request().asyncStarted()).andReturn();
+        changer(session, "/voyageurs/" + client.getId(), "DESACTIVE", 200);
+        mvc.perform(asyncDispatch(resultat)).andExpect(status().isUnauthorized());
+    }
+
     @Test void seuleLaConnexionAdminEstPubliqueDansAuth() throws Exception {
         mvc.perform(get("/api/auth/login")).andExpect(status().isUnauthorized());
         mvc.perform(get(API)).andExpect(status().isUnauthorized());
