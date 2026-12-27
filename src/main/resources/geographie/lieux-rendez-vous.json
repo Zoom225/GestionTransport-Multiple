@@ -443,6 +443,18 @@
     "verifieLe": "2026-12-14"
   },
   {
+    "id": "osm-w401437802",
+    "destination": "COCODY",
+    "ville": "Abidjan",
+    "commune": "Cocody",
+    "zone": "Vieux Cocody",
+    "nom": "Mairie de Cocody",
+    "type": "Mairie",
+    "adresse": "Boulevard des Martyrs",
+    "source": "https://www.openstreetmap.org/way/401437802",
+    "verifieLe": "2026-12-27"
+  },
+  {
     "id": "osm-w329167781",
     "destination": "COCODY",
     "ville": "Abidjan",
@@ -1270,6 +1282,16 @@
     "longitude": -4.0038085,
     "source": "https://www.openstreetmap.org/node/5075828178",
     "verifieLe": "2026-12-14"
+  },
+  {
+    "id": "osm-w90358396",
+    "destination": "YAMOUSSOUKRO",
+    "ville": "Yamoussoukro",
+    "zone": "Habitat",
+    "nom": "Cathédrale Saint-Augustin",
+    "type": "Cathédrale",
+    "source": "https://www.openstreetmap.org/way/90358396",
+    "verifieLe": "2026-12-27"
   },
   {
     "id": "osm-w72065966",

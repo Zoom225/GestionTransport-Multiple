@@ -33,6 +33,12 @@
             <div>
               <h3 class="adm-agence-card-name">{{ agence.nom }}</h3>
               <div class="adm-agence-card-addr">{{ agence.adresse }}</div>
+              @if (repereAgence(catalogue.lieux(), agence.nom); as lieu) {
+                <p class="adm-agence-card-addr">
+                  <strong>{{ language.t('locations.landmark') }}</strong> · {{ lieu.nom }}
+                  <br />{{ lieu.adresse || lieu.zone }}
+                </p>
+              }
             </div>
           </div>
           <div class="adm-agence-info-grid">

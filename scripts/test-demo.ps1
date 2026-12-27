@@ -85,7 +85,7 @@ Write-Output 'CORS, proxy, Swagger, OpenAPI, agences, recherche et sanction OK.'
 
 if (!$Parcours) { return }
 $lieux = @(Json (Request GET "$base/api/trajets/lieux" 200))
-Assert ($lieux.Count -eq 117) 'Catalogue des lieux ivoiriens incomplet.'
+Assert ($lieux.Count -eq 119) 'Catalogue des lieux ivoiriens incomplet.'
 $pointAbobo = $lieux | Where-Object id -eq 'osm-n1140749261'
 $pointYopougon = $lieux | Where-Object id -eq 'osm-w302522522'
 $libre = $sessions['L10001']

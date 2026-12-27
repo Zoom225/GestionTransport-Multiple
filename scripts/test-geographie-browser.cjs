@@ -325,9 +325,9 @@ async function verifierRecherche(browser, report) {
         mode: "INTERURBAIN",
         depart: "Yamoussoukro",
         arrivee: "Abidjan",
-        communeArrivee: "Marcory",
-        pointDepart: lieu("osm-w1146111722"),
-        pointArrivee: lieu("osm-w331986589"),
+        communeArrivee: "Cocody",
+        pointDepart: lieu("osm-w90358396"),
+        pointArrivee: lieu("osm-w401437802"),
         days: 5,
         hour: "10:00",
       },
@@ -401,13 +401,21 @@ async function verifierRecherche(browser, report) {
         await erreurLieu(depart).waitFor({ state: "visible" });
         await erreurLieu(arrivee).waitFor({ state: "visible" });
       }
-      await choisirLieu(page, depart, scenario.pointDepart);
+      if (index === 2) {
+        await depart.locator("button.repere").filter({hasText: "Cathédrale Saint-Augustin"}).click();
+      } else {
+        await choisirLieu(page, depart, scenario.pointDepart);
+      }
       if (index === 0) {
         await page.locator("button[type=submit]").click();
         await erreurLieu(depart).waitFor({ state: "hidden" });
         await erreurLieu(arrivee).waitFor({ state: "visible" });
       }
-      await choisirLieu(page, arrivee, scenario.pointArrivee, index === 0 ? "RIVIÉRA mall" : scenario.pointArrivee.nom);
+      if (index === 2) {
+        await arrivee.locator("button.repere").filter({hasText: "Mairie de Cocody"}).click();
+      } else {
+        await choisirLieu(page, arrivee, scenario.pointArrivee, index === 0 ? "RIVIÉRA mall" : scenario.pointArrivee.nom);
+      }
       if (index === 0) {
         await arrivee.getByRole("button", { name: "Saisir un lieu personnalisé" }).click();
         await arrivee.locator("[formcontrolname=lieu]").fill("Rendez-vous privé du test");

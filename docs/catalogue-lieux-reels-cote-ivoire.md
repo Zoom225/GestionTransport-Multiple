@@ -1,6 +1,6 @@
 # Catalogue des lieux réels en Côte d’Ivoire
 
-Vérification documentaire le **14 décembre 2026**. Le catalogue contient **117 lieux** sur **39 destinations territoriales**, à raison de trois lieux chacune. Le code interurbain **Abidjan** porte la couverture à **40 entrées** en donnant accès aux **39 lieux** des treize communes du district déjà présentes dans le catalogue.
+Mise à jour le **27 décembre 2026**. Le catalogue contient **119 lieux** sur **39 destinations territoriales**, avec au moins trois repères par destination. Le code interurbain **Abidjan** porte la couverture à **40 entrées** en donnant accès aux **40 lieux** des treize communes du district déjà présentes dans le catalogue.
 
 Les périmètres municipaux et les sous-préfectures sont deux découpages administratifs. Les treize communes couvertes comprennent Anyama, Bingerville et Songon, qui désignent également des sous-préfectures. Brofodoumé figure parmi les sous-préfectures, hors du catalogue de trajets actuel. Assinie-Mafia garde le code produit de localité interurbaine. [District autonome d’Abidjan](https://www.abidjan.district.gouv.ci/accueil), [rapport du ministère chargé de la salubrité](https://salubrite.gouv.ci/wp-content/uploads/2025/08/841cc374-3ac6-4be8-99b7-74f294728858.pdf#page=44), [DGI](https://www.fiscalitelocale.dgi.gouv.ci/communes.php).
 
@@ -15,7 +15,7 @@ Les périmètres municipaux et les sous-préfectures sont deux découpages admin
 
 ## Répertoire
 
-Pour Abidjan en interurbain, choisir d’abord une commune du district. La zone peut ensuite filtrer les trois lieux disponibles, et la recherche accepte plusieurs mots qui croisent le nom, le type et la localisation. La saisie personnalisée reste disponible. Les liens cartographiques des rendez-vous s’appuient sur la correspondance exacte du nom et de la zone dans la bonne destination.
+Pour Abidjan en interurbain, choisir d’abord une commune du district. La zone peut ensuite filtrer les lieux disponibles, et la recherche accepte plusieurs mots qui croisent le nom, le type et la localisation. La saisie personnalisée reste disponible. Les liens cartographiques des rendez-vous s’appuient sur la correspondance exacte du nom et de la zone dans la bonne destination.
 
 | Commune ou ville | Zone | Lieu | Type | Adresse vérifiée | Latitude, longitude | Vérification |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -58,6 +58,7 @@ Pour Abidjan en interurbain, choisir d’abord une commune du district. La zone 
 | Bouna | Centre-ville | Mairie de Bouna | Mairie | — | — | [Source](https://www.openstreetmap.org/way/1286135187) |
 | Bouna | Centre-ville | Bureau de poste de Bouna | Bureau de poste | — | 9.2682108, -2.9984688 | [Source](https://www.openstreetmap.org/node/13092284570) |
 | Bouna | Secteur Gborontchara | Gare MT de Bouna | Gare routière | — | 9.2746093, -2.995075 | [Source](https://www.openstreetmap.org/node/9006025941) |
+| Cocody | Vieux Cocody | Mairie de Cocody | Mairie | Boulevard des Martyrs | — | [Carte](https://www.openstreetmap.org/way/401437802) · [Mairie](https://mairiecocody.com/contact.php?sujet=Message+au+Maire) |
 | Cocody | Riviera Bonoumin | Abidjan Mall | Centre commercial | — | — | [Source](https://www.openstreetmap.org/way/329167781) |
 | Cocody | Saint-Jean | Marché N’Goan Aka Mathias | Marché | — | — | [Source](https://www.openstreetmap.org/way/630374575) |
 | Cocody | Angré | Station Service Shell Angré | Station-service | — | 5.4047311, -3.990483 | [Source](https://www.openstreetmap.org/node/773848861) |
@@ -130,6 +131,7 @@ Pour Abidjan en interurbain, choisir d’abord une commune du district. La zone 
 | Treichville | Boulevard Lagunaire | Palais de la Culture Bernard Binlin-Dadié | Centre culturel | Boulevard Lagunaire, avenue Christiani | — | [Source](https://www.openstreetmap.org/way/147068724) |
 | Treichville | Secteur France-Amérique | Gare ferroviaire de Treichville | Gare ferroviaire | — | — | [Source](https://www.openstreetmap.org/way/402531561) |
 | Treichville | Nanan Yamousso | Marché Nanan Yamousso | Marché | — | 5.3070688, -4.0038085 | [Source](https://www.openstreetmap.org/node/5075828178) |
+| Yamoussoukro | Habitat | Cathédrale Saint-Augustin | Cathédrale | — | — | [Carte](https://www.openstreetmap.org/way/90358396) · [Quartier](https://www.petitfute.com/v49138-yamoussou-kro/c1173-visites-points-d-interet/c925-edifice-religieux/c927-eglise-cathedrale-basilique-chapelle/1650386-cathedrale-saint-augustin.html) |
 | Yamoussoukro | Habitat | Marché de l'Habitat | Marché | — | — | [Source](https://www.openstreetmap.org/way/72065966) |
 | Yamoussoukro | 220 Logements | Marché des 220 Logements | Marché | — | — | [Source](https://www.openstreetmap.org/way/1146111722) |
 | Yamoussoukro | Sopim | Marché de la Fondation | Marché | — | — | [Source](https://www.openstreetmap.org/way/1144532753) |

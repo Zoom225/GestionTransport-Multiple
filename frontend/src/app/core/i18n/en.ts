@@ -1,6 +1,9 @@
 import type { TranslationKey } from './translation.types';
 
 export const en: Partial<Record<TranslationKey, string>> = {
+  'locations.landmark': 'Suggested landmark',
+  'locations.pickup': 'Suggested pickup points',
+  'locations.dropoff': 'Suggested drop-off points',
   'alerts.title': "Notifications",
   'alerts.empty': "No new notifications.",
   'alerts.EN_ATTENTE': "New booking request",

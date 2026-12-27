@@ -1,6 +1,9 @@
 export type Locale = 'fr' | 'en';
 
 export type TranslationKey =
+  | 'locations.landmark'
+  | 'locations.pickup'
+  | 'locations.dropoff'
   | 'alerts.title'
   | 'alerts.empty'
   | 'alerts.EN_ATTENTE'
