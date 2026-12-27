@@ -1,4 +1,12 @@
+import { fr } from '../../core/i18n/fr';
 import type { TranslationKey } from '../../core/i18n/translations';
+
+// Relie les messages métier connus aux traductions sans modifier le contrat HTTP.
+const messages = new Map<string, TranslationKey>();
+for (const key of Object.keys(fr) as TranslationKey[]) {
+  const value = fr[key];
+  if (key.startsWith('apiError.') && value) messages.set(value, key);
+}
 
 export interface ApiErrorResponse {
   status?: number;
@@ -37,6 +45,11 @@ export const extractApiErrorMessage = (
     return fallback;
   }
 
+  const localize = (message: string): string => {
+    const key = messages.get(message.trim());
+    return key && translate ? translate(key) : message;
+  };
+
   const candidate = error as any;
 
   if (translate) {
@@ -51,23 +64,23 @@ export const extractApiErrorMessage = (
     const firstFieldMessage = Object.values(candidate.error.errors)[0];
     const message = toUserMessage(firstFieldMessage);
     if (message) {
-      return message;
+      return localize(message);
     }
   }
 
   const backendMessage = toUserMessage(candidate?.error?.message);
   if (backendMessage) {
-    return backendMessage;
+    return localize(backendMessage);
   }
 
   const rootMessage = toUserMessage(candidate?.message);
   if (rootMessage) {
-    return rootMessage;
+    return localize(rootMessage);
   }
 
   const stringError = typeof candidate?.error === 'string' ? toUserMessage(candidate.error) : null;
   if (stringError) {
-    return stringError;
+    return localize(stringError);
   }
 
   if (candidate?.error && typeof candidate.error === 'object') {
@@ -75,7 +88,7 @@ export const extractApiErrorMessage = (
     for (const key of ['message', 'msg', 'detail', 'description', 'reason', 'error']) {
       const message = toUserMessage(errorObj[key]);
       if (message) {
-        return message;
+        return localize(message);
       }
     }
   }
