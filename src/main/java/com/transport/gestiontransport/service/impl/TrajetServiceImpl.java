@@ -268,6 +268,32 @@ public class TrajetServiceImpl implements TrajetService {
         return trajetMapper.toTrajetDto(trajetRepository.save(trajet));
     }
 
+    // Le verrou sérialise la suppression et les réservations concurrentes sur ce trajet.
+    @Override
+    @Transactional
+    public void deleteTrajet(Long trajetId) {
+        if (!adminAuthorizationService.isAdmin()) {
+            throw new AccessDeniedException("Accès administrateur requis.");
+        }
+        Trajet trajet = trajetRepository.findByIdForUpdate(trajetId)
+                .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable."));
+        adminAuthorizationService.checkVehiculeAccess(trajet.getVehicule());
+        LocalDateTime maintenant = LocalDateTime.ofInstant(clock.instant(),
+                com.transport.gestiontransport.config.TransportLocalisation.ZONE);
+        if (trajet.getStatut() != StatutTrajet.PLANIFIE || !trajet.getDateDebut().isAfter(maintenant)
+                || trajet.getDateAnnulation() != null) {
+            throw new BusinessException("Seul un trajet planifié avant son départ peut être supprimé.");
+        }
+        // Les paiements dépendent des réservations, y compris celles déjà annulées.
+        if (!Integer.valueOf(0).equals(trajet.getNbPassagersActuels())
+                || trajet.getSanctionIncompletImputeeLe() != null || trajet.getSanctionIncompletPayeeLe() != null
+                || reservationRepository.existsByTrajetId(trajetId)
+                || restrictionRepository.existsByTrajetOrigineId(trajetId)) {
+            throw new BusinessException("Suppression impossible. Ce trajet possède un historique à conserver.");
+        }
+        trajetRepository.delete(trajet);
+    }
+
     // Contrôle la demande d’annulation et applique ses conséquences au trajet.
     @Override
     @Transactional

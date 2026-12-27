@@ -172,6 +172,13 @@ public class TrajetController {
         return ResponseEntity.ok(trajetService.updateTrajet(id, request));
     }
 
+    @Operation(summary = "Supprimer un trajet planifié sans historique", security = @SecurityRequirement(name = "Bearer Auth"))
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTrajet(@PathVariable Long id) {
+        trajetService.deleteTrajet(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(
             summary = "Annuler un trajet",
             description = "Annule un trajet existant. Accessible uniquement au voyageur organisateur.",

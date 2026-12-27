@@ -107,6 +107,42 @@ export class AdminTrajetsPage {
     );
   });
 
+  readonly suppressionEnCours = signal(false);
+
+  // Le serveur vérifie aussi les anciennes réservations et les restrictions liées.
+  peutSupprimer(trajet: TrajetResponse): boolean {
+    return trajet.statut === 'PLANIFIE' && trajet.nbPassagersActuels === 0 &&
+      !trajet.sanctionImputeeLe && !trajet.sanctionPayeeLe &&
+      instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
+  }
+
+  supprimer(trajet: TrajetResponse): void {
+    if (this.suppressionEnCours() || !this.peutSupprimer(trajet)) return;
+    const parcours = (trajet.villeDepartLibelle ?? trajet.villeDepart) + ' → ' +
+      (trajet.villeArriveeLibelle ?? trajet.villeArrivee);
+    const details = '#' + trajet.id + ' · ' + parcours + ' · ' + trajet.date + ' ' + trajet.heureDebut;
+    if (!window.confirm(this.language.t('admin.trajets.confirmDelete') + '\n' + details)) return;
+
+    this.message.set('');
+    this.errorMessage.set('');
+    this.suppressionEnCours.set(true);
+    this.trajetsApi.delete(trajet.id).subscribe({
+      next: () => {
+        this.suppressionEnCours.set(false);
+        if (this.selectedTrajetId() === trajet.id) {
+          this.selectedTrajetId.set(null);
+          this.selectedReservations.set([]);
+        }
+        this.trajets.update(rows => rows.filter(row => row.id !== trajet.id));
+        this.message.set(this.language.t('admin.trajets.deleteSuccess'));
+      },
+      error: () => {
+        this.suppressionEnCours.set(false);
+        this.errorMessage.set(this.language.t('admin.trajets.deleteError'));
+      },
+    });
+  }
+
   constructor() {
     this.loadData();
   }

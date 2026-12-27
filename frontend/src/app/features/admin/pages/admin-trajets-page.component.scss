@@ -224,3 +224,15 @@
 .adm-trajet-empty span {
   font-size: 3rem;
 }
+
+.adm-trajet-btn-delete {
+  padding: .5rem 1rem;
+  color: #a32020;
+  background: #fff5f5;
+  border: 1px solid #e6abab;
+  border-radius: .6rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover:not(:disabled) { background: #ffe1e1; }
+  &:disabled { opacity: .6; cursor: wait; }
+}

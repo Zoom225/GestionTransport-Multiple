@@ -58,6 +58,12 @@ Consulter [l’audit fonctionnel](docs/audit-fonctionnel-transport.md) pour repr
 | Consulter les réservations, les demandes en attente et les recettes sur le tableau de bord | Administrateur global pour le réseau ou administrateur local pour son agence | `GET /api/admin/statistiques` |
 | Consulter ou modifier les zones VIP dans **Administration → Voyageurs → Zones VIP** | Administrateur global | `GET` et `PUT /api/admin/voyageurs/{id}/zones-vip` |
 
+### Supprimer un trajet créé par erreur
+
+Dans **Administration → Trajets**, choisir **Supprimer** puis vérifier le numéro, le parcours et le départ avant de confirmer. La suppression est définitive. La liste se met à jour après la réponse HTTP 204.
+
+`DELETE /api/trajets/{id}` est réservé aux administrateurs dans leur périmètre. Le service verrouille le trajet et vérifie que le départ est futur en heure ivoirienne, que le statut est PLANIFIE et que le trajet ne comporte aucun passager, aucune réservation même annulée, aucune sanction ni restriction liée. Une ancienne réservation peut donc entraîner un refus même si le compteur affiche zéro passager. L’annulation conserve l’historique et reste une opération distincte.
+
 Le serveur calcule les recettes en FCFA à partir des paiements au statut `PAYE`. Un remboursement retire le montant des recettes. Les indicateurs ne nécessitent qu’une requête de statistiques, quel que soit le nombre de trajets.
 
 Pour limiter un voyageur `GLOBAL`, activer le profil VIP et choisir les agences autorisées. La zone d’un trajet correspond à l’agence de son véhicule. **Retirer toutes les agences en gardant la limitation active bloque toutes les zones.** Désactiver la limitation rétablit le périmètre GLOBAL.

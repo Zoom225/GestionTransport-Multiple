@@ -42,6 +42,8 @@ public interface TrajetService {
 
     TrajetDto updateTrajet(Long trajetId, TrajetRequest request);
 
+    void deleteTrajet(Long trajetId);
+
     void cancelTrajet(Long trajetId, Long requesterId);
 
     void convertToPublic(Long trajetId);
