@@ -130,7 +130,7 @@ export const en: Partial<Record<TranslationKey, string>> = {
   'ui.illustration': 'Ridesharing between Ivorian destinations',
   'ui.loadError': 'Rides are temporarily unavailable. Please try again shortly.',
   'ui.loadCities': 'Cities could not be loaded. Please try again shortly.',
-  'transport.reserve': 'Book',
+  'transport.reserve': 'Join the trip',
   'transport.eyebrow': 'CARPOOLING IN CÔTE D’IVOIRE',
   'transport.together': 'Travel differently,',
   'transport.simply': 'across Côte d’Ivoire.',

@@ -85,7 +85,7 @@ fs.mkdirSync(output,{recursive:true});
         await driver.goto(front+'/voyageur/reservations');
         assert.equal((await ready).status(),200);
         const response=page.waitForResponse(r=>r.url().endsWith('/api/reservations')&&r.request().method()==='POST');
-        await page.locator('[data-trajet-id="1"]').getByRole('button',{name:'Réserver',exact:true}).click();
+        await page.locator('[data-trajet-id="1"]').getByRole('button',{name:'Rejoindre le voyage',exact:true}).click();
         const reservationResponse=await response;
         assert.equal(reservationResponse.status(),201);
         const reservation=await reservationResponse.json();

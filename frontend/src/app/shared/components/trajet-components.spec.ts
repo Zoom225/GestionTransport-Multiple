@@ -21,6 +21,9 @@ it('réutilise le changement de langue existant pour les nouvelles cartes', asyn
   const fixture = TestBed.createComponent(TrajetCardComponent);
   const language = TestBed.inject(LanguageService);
   language.setLocale('en');
+  fixture.componentRef.setInput('trajet', trajet);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('button').textContent.trim()).toBe('Join the trip');
   fixture.componentRef.setInput('trajet', { ...trajet, statut: 'COMPLET', placesRestantes: 0 });
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('button').textContent).toContain('Full');
@@ -116,6 +119,12 @@ it('affiche les quatre places clients sans compter le chauffeur', async () => {
   fixture.detectChanges();
   expect(fixture.nativeElement.textContent).toContain('Places passagers disponibles : 4 sur 4');
   expect(fixture.nativeElement.textContent).toContain('Alice Test');
+  const reservation = vi.fn();
+  fixture.componentInstance.reservationDemandee.subscribe(reservation);
+  const bouton = fixture.nativeElement.querySelector('button');
+  expect(bouton.textContent.trim()).toBe('Rejoindre le voyage');
+  bouton.click();
+  expect(reservation).toHaveBeenCalledExactlyOnceWith(trajet);
   expect(fixture.nativeElement.querySelector('button').disabled).toBe(false);
 });
 

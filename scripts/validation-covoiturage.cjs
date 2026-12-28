@@ -405,7 +405,7 @@ function depart(jours, heure) {
         width,
       );
       await page
-        .getByRole("button", { name: "Réserver", exact: true })
+        .getByRole("button", { name: "Rejoindre le voyage", exact: true })
         .first()
         .waitFor();
       await page.screenshot({
@@ -441,7 +441,7 @@ function depart(jours, heure) {
     );
     await page
       .locator(`[data-trajet-id="${publicCree.id}"]`)
-      .getByRole("button", { name: "Réserver", exact: true })
+      .getByRole("button", { name: "Rejoindre le voyage", exact: true })
       .click();
     const reponseCreation = await creationDepuisInterface;
     assert.equal(reponseCreation.status(), 201);
