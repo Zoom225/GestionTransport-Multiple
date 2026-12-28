@@ -33,7 +33,7 @@ public class RendezVousService {
         if (!administrateurs.isAdmin()) {
             Long voyageurId = voyageurs.currentVoyageurId();
             boolean responsable = trajet.estResponsable(voyageurId)
-                    || trajet.getChauffeur().getId().equals(voyageurId);
+                    || trajet.conduitPar(voyageurId);
             if (!responsable && !reservations.existsByTrajetIdAndVoyageurIdAndStatutIn(
                     trajetId, voyageurId, List.of(StatutReservation.CONFIRMEE))) {
                 throw new AccessDeniedException("Les lieux exacts sont disponibles après confirmation de votre réservation.");

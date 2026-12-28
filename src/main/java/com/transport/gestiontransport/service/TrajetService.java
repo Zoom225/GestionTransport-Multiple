@@ -18,14 +18,13 @@ public interface TrajetService {
     BigDecimal PRIX_TRAJET_XOF = PRIX_CLIENT_XOF.multiply(BigDecimal.valueOf(REQUIRED_PASSAGERS_PER_TRAJET));
 
     static boolean estQualifiePourCovoiturage(Trajet trajet) {
-        return trajet.getChauffeur() != null && trajet.getVilleDepart() != null
+        return trajet.avecChauffeur() && trajet.getVilleDepart() != null
                 && trajet.getVilleArrivee() != null && trajet.getVilleDepart() != trajet.getVilleArrivee()
                 && trajet.getPrixParPassager() != null && PRIX_CLIENT_XOF.compareTo(trajet.getPrixParPassager()) == 0
                 && trajet.getPrixTotal() != null && PRIX_TRAJET_XOF.compareTo(trajet.getPrixTotal()) == 0;
     }
 
     TrajetDto createTrajet(CreateTrajetRequest request, String username);
-    TrajetDto createTrajetForAdmin(CreateTrajetRequest request);
     List<TrajetDto> searchPublicTrajets(DestinationIvoirienne depart, DestinationIvoirienne arrivee, LocalDate date);
 
     List<TrajetDto> findAllTrajets();

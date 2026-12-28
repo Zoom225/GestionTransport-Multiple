@@ -129,7 +129,7 @@ SELECT
             ('vehicules','prix'),('trajets','prix_total'),('trajets','prix_par_passager'))
         AND data_type='numeric' AND numeric_precision=19 AND numeric_scale=2);
 '@
-    if ($shape -ne '9|13|5') { throw "Schéma de démonstration inattendu ($shape)." }
+    if ($shape -ne '11|17|5') { throw "Schéma de démonstration inattendu ($shape)." }
 }
 
 function New-Database([string]$Container) {

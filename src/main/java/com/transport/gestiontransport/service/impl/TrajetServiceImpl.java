@@ -50,31 +50,41 @@ public class TrajetServiceImpl implements TrajetService {
     @org.springframework.beans.factory.annotation.Autowired
     void configurerHorloge(java.time.Clock clock) { this.clock = clock; }
 
-    // Prépare la création de trajet pour le voyageur identifié.
+    private final ChauffeurAgenceRepository chauffeurs;
+
+    // L’identité de l’organisateur provient exclusivement de sa session.
     @Override
     @Transactional
     public TrajetDto createTrajet(CreateTrajetRequest request, String username) {
-        Voyageur chauffeur = voyageurRepository.findByMatriculeIgnoreCase(username)
+        Voyageur organisateur = voyageurRepository.findByMatriculeIgnoreCase(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Voyageur non trouvé pour l'utilisateur: " + username));
-        if (request.chauffeurId() != null && !request.chauffeurId().equals(chauffeur.getId())) {
-            throw new BusinessException("Le chauffeur est déterminé par votre authentification.");
+        return creerTrajet(request, organisateur);
+    }
+
+    private ChauffeurAgence affecter(Vehicule vehicule, LocalDateTime debut, LocalDateTime fin, Long exclu) {
+        return chauffeurs.verrouillerEquipe(vehicule.getAgence().getId()).stream()
+                .filter(c -> !trajetRepository.chauffeurOccupe(c.getCode(), debut, fin, exclu))
+                .findFirst().orElseThrow(() -> new BusinessException("Aucun chauffeur de cette agence n’est disponible à cet horaire."));
+    }
+
+    private void verifierOrganisateur(Voyageur organisateur, Vehicule vehicule) {
+        entityManager.lock(organisateur, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(organisateur);
+        eligibilityService.verifier(organisateur.getId(), false);
+        if (!Boolean.TRUE.equals(organisateur.getPeutProposerTrajet())) {
+            throw new BusinessException("Ce voyageur n'est pas autorisé à proposer un trajet.");
         }
-        return creerPourChauffeur(request, chauffeur, chauffeur);
+        if (voyageurService.hasOutstandingBalance(organisateur.getId())) {
+            throw new BusinessException("Vous avez un solde impayé et ne pouvez pas créer de trajet.");
+        }
+        if (voyageurService.hasActiveRestriction(organisateur.getId())) {
+            throw new BusinessException("Vous avez une restriction active et ne pouvez pas créer de trajet.");
+        }
+        ReglesParticipation.verifierAgenceOrganisateur(organisateur, vehicule);
     }
 
-    // Prépare un trajet créé depuis le parcours administratif.
-    @Override
-    @Transactional
-    public TrajetDto createTrajetForAdmin(CreateTrajetRequest request) {
-        if (request.chauffeurId() == null) throw new BusinessException("Sélectionnez un chauffeur existant.");
-        Voyageur chauffeur = voyageurService.getById(request.chauffeurId());
-        adminAuthorizationService.checkVoyageurAccess(chauffeur);
-        adminAuthorizationService.checkVehiculeAccess(vehiculeService.getById(request.vehiculeId()));
-        return creerPourChauffeur(request, chauffeur, null);
-    }
-
-    // Contrôle les ressources et le créneau avant d’enregistrer le trajet.
-    private TrajetDto creerPourChauffeur(CreateTrajetRequest request, Voyageur chauffeur, Voyageur organisateur) {
+    private TrajetDto creerTrajet(CreateTrajetRequest request, Voyageur organisateur) {
+        if (request.chauffeurId() != null) throw new BusinessException("Le chauffeur est affecté par l’agence.");
         if (request.villeDepart() == null || request.villeArrivee() == null) {
             throw new BusinessException("La ville de départ et la destination sont obligatoires.");
         }
@@ -82,21 +92,10 @@ public class TrajetServiceImpl implements TrajetService {
         if (request.geographie() == null) throw new BusinessException("Les points de rendez-vous sont obligatoires pour un nouveau trajet.");
         request.geographie().valider(request.villeDepart(), request.villeArrivee());
         Vehicule vehicule = vehiculeService.getById(request.vehiculeId());
-        entityManager.lock(chauffeur, LockModeType.PESSIMISTIC_WRITE);
-        entityManager.refresh(chauffeur);
-        eligibilityService.verifier(chauffeur.getId(), false);
         entityManager.lock(vehicule, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(vehicule);
         if (Boolean.FALSE.equals(vehicule.getDisponible())) throw new BusinessException("Ce véhicule est indisponible.");
-        if (!Boolean.TRUE.equals(chauffeur.getPeutProposerTrajet())) {
-            throw new BusinessException("Ce voyageur n'est pas autorisé à proposer un trajet.");
-        }
-        if (voyageurService.hasOutstandingBalance(chauffeur.getId())) {
-            throw new BusinessException("Vous avez un solde impayé et ne pouvez pas créer de trajet.");
-        }
-        if (voyageurService.hasActiveRestriction(chauffeur.getId())) {
-            throw new BusinessException("Vous avez une restriction active et ne pouvez pas créer de trajet.");
-        }
+        verifierOrganisateur(organisateur, vehicule);
         LocalDateTime debut = request.trajetDate();
         if (debut == null || !debut.isAfter(LocalDateTime.now(clock))) {
             throw new BusinessException("Le départ doit être futur.");
@@ -104,12 +103,9 @@ public class TrajetServiceImpl implements TrajetService {
         TypeTrajet type;
         try { type = TypeTrajet.valueOf(request.trajetType()); }
         catch (IllegalArgumentException | NullPointerException ex) { throw new BusinessException("Type de trajet invalide."); }
-        ReglesParticipation.verifierAgenceOrganisateur(chauffeur, vehicule);
         LocalDateTime fin = planning.verifierCreneau(vehicule, debut, null);
-        if (trajetRepository.existsChauffeurOverlap(chauffeur.getId(), debut, fin, 0L)) {
-            throw new BusinessException("Le chauffeur effectue déjà un trajet à cet horaire.");
-        }
-        Trajet trajet = Trajet.builder().chauffeur(chauffeur).organisateur(organisateur).vehicule(vehicule)
+        ChauffeurAgence chauffeur = affecter(vehicule, debut, fin, 0L);
+        Trajet trajet = Trajet.builder().chauffeurAgence(chauffeur).organisateur(organisateur).vehicule(vehicule)
                 .dateDebut(debut).dateFin(fin).villeDepart(request.villeDepart()).villeArrivee(request.villeArrivee())
                 .typeTrajet(type).statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0)
                                 .typeDeplacement(request.geographie().typeDeplacement())
@@ -117,7 +113,11 @@ public class TrajetServiceImpl implements TrajetService {
                 .pointArrivee(request.geographie().arrivee().versEntite())
                 .publicationAutomatiqueAutorisee(request.publicationAutomatiqueAutorisee())
                 .prixTotal(PRIX_TRAJET_XOF).prixParPassager(PRIX_CLIENT_XOF).build();
-        return trajetMapper.toTrajetDto(trajetRepository.save(trajet));
+        // La réservation et le paiement en attente sont atomiques avec le trajet.
+        Trajet enregistre = trajetRepository.save(trajet);
+        entityManager.flush();
+        reservationService.create(enregistre.getId(), organisateur.getId(), organisateur.getId());
+        return trajetMapper.toTrajetDto(enregistre);
     }
 
     @Override
@@ -202,7 +202,7 @@ public class TrajetServiceImpl implements TrajetService {
         }
         Voyageur voyageur = voyageurCourantService.currentVoyageur();
         voyageur.verifierZoneVip(trajet.getVehicule());
-        if (trajet.estResponsable(voyageur.getId()) || trajet.getChauffeur().getId().equals(voyageur.getId())) return;
+        if (trajet.estResponsable(voyageur.getId()) || trajet.conduitPar(voyageur.getId())) return;
         if (trajet.getTypeTrajet() == TypeTrajet.PRIVE
                 && !reservationRepository.existsByTrajetIdAndVoyageurId(trajetId, voyageur.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Ce trajet privé nécessite une invitation.");
@@ -220,7 +220,7 @@ public class TrajetServiceImpl implements TrajetService {
         Trajet trajet = getTrajetEntityById(trajetId);
         entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(trajet);
-        entityManager.lock(trajet.getChauffeur(), LockModeType.PESSIMISTIC_WRITE);
+        if (trajet.getChauffeur() != null) entityManager.lock(trajet.getChauffeur(), LockModeType.PESSIMISTIC_WRITE);
 
         // Regle metier : un trajet annule ne peut plus etre modifie.
         if (trajet.getStatut() == StatutTrajet.ANNULE) {
@@ -228,7 +228,7 @@ public class TrajetServiceImpl implements TrajetService {
         }
         // Les trajets historiques peuvent ne pas avoir d’organisateur renseigné.
         Voyageur organisateur = trajet.getOrganisateur() != null ? trajet.getOrganisateur() : trajet.getChauffeur();
-        if (!organisateur.getId().equals(request.getOrganisateurId())) {
+        if (organisateur == null || !organisateur.getId().equals(request.getOrganisateurId())) {
             throw new AccessDeniedException("Seul l’organisateur peut modifier ce trajet.");
         }
 
@@ -240,13 +240,16 @@ public class TrajetServiceImpl implements TrajetService {
         entityManager.lock(vehicule, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(vehicule);
         ReglesParticipation.verifierAgenceOrganisateur(organisateur, vehicule);
-        ReglesParticipation.verifierAgenceOrganisateur(trajet.getChauffeur(), vehicule);
+        if (trajet.getChauffeur() != null) ReglesParticipation.verifierAgenceOrganisateur(trajet.getChauffeur(), vehicule);
         LocalDateTime dateDebut = request.getDate().atTime(request.getHeureDebut());
         if (Boolean.FALSE.equals(vehicule.getDisponible())) throw new BusinessException("Ce véhicule est indisponible.");
         LocalDateTime dateFin = planning.verifierCreneau(vehicule, dateDebut, trajetId);
         if (!dateDebut.isAfter(LocalDateTime.now(clock))
-                || trajetRepository.existsChauffeurOverlap(trajet.getChauffeur().getId(), dateDebut, dateFin, trajetId)) {
+                || trajet.getChauffeur() != null && trajetRepository.existsChauffeurOverlap(trajet.getChauffeur().getId(), dateDebut, dateFin, trajetId)) {
             throw new BusinessException("Horaire passé ou incompatible pour ce chauffeur.");
+        }
+        if (trajet.getChauffeurAgence() != null) {
+            trajet.setChauffeurAgence(affecter(vehicule, dateDebut, dateFin, trajetId));
         }
         if (request.getGeographie() != null) {
             var depart = request.getVilleDepart() == null ? trajet.getVilleDepart() : request.getVilleDepart();
@@ -335,6 +338,8 @@ public class TrajetServiceImpl implements TrajetService {
                 || trajet.getStatut() != StatutTrajet.PLANIFIE || !trajet.getDateDebut().isAfter(maintenant)
                 || trajet.getDateDebut().isAfter(maintenant.plusHours(24))
                 || trajet.getNbPassagersActuels() >= Trajet.MAX_CLIENTS) return;
+        if (trajet.getChauffeurAgence() != null && !reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(
+                trajetId, trajet.getOrganisateur().getId(), List.of(StatutReservation.CONFIRMEE))) return;
         Voyageur organisateur = voyageurRepository.findByIdForUpdate(trajet.getOrganisateur().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Organisateur introuvable."));
         entityManager.refresh(organisateur);

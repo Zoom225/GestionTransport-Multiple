@@ -67,24 +67,9 @@
             @if (form.hasError('sameCity')) {
               <p role="alert" class="status-error md:col-span-2">{{ language.t('transport.differentCities') }}</p>
             }
-            @if (adminSession.isAuthenticated()) {
-              <mat-form-field appearance="outline"
-                ><mat-label>{{ language.t('ui.driverAuthorized') }}</mat-label
-                ><mat-select formControlName="chauffeurId">
-                  @for (chauffeur of chauffeurs(); track chauffeur.id) {
-                    <mat-option [value]="chauffeur.id"
-                      >{{ chauffeur.prenom }} {{ chauffeur.nom }}</mat-option
-                    >
-                  }
-                </mat-select></mat-form-field
-              >
-            } @else {
-              <p class="md:col-span-2">
-                {{ language.t('voyageur.create.driverNotice', {
-                  name: ((voyageur()?.prenom || '') + ' ' + (voyageur()?.nom || '')).trim()
-                }) }}
-              </p>
-            }
+            <p class="md:col-span-2" role="note">
+              {{ language.t('voyageur.create.driverNotice') }}
+            </p>
             <mat-form-field appearance="outline">
               <mat-label>{{ language.t('voyageur.create.agence') }}</mat-label>
               <mat-select
@@ -145,10 +130,7 @@
                 <li>{{ language.t('voyageur.create.ruleAgence') }}</li>
                 <li>{{ language.t('voyageur.create.ruleLibre') }}</li>
               </ul>
-              <p class="mt-2 text-slate-500">
-                Ces délais concernent les réservations clients. Votre trajet propose quatre places à
-                {{ language.t('transport.price') }}.
-              </p>
+
             </div>
 
             @if (voyageur()?.participation?.peutParticiper === false) {
@@ -164,13 +146,10 @@
               <p class="status-info md:col-span-2">
                 {{ language.t('voyageur.create.noVehicule') }}
                 {{ language.t('vehicleChoice.empty') }}
-                @if (adminSession.isAuthenticated()) {
-                  <a routerLink="/admin/vehicules">{{ language.t('vehicleChoice.manage') }}</a>
-                }
               </p>
             }
 
-            @if (form.controls.typeTrajet.value === 'PRIVE' && !adminSession.isAuthenticated()) {
+            @if (form.controls.typeTrajet.value === 'PRIVE') {
               <div class="md:col-span-2">
                 <p class="mb-2 text-sm font-medium text-slate-800">
                   {{ language.t('voyageur.create.privatePassagers') }}
@@ -188,10 +167,6 @@
                     <mat-label>{{ language.t('voyageur.create.passager4') }}</mat-label>
                     <input matInput formControlName="passager3" />
                   </mat-form-field>
-                  <mat-form-field appearance="outline"
-                    ><mat-label>Client 4 (matricule)</mat-label
-                    ><input matInput formControlName="passager4"
-                  /></mat-form-field>
                 </div>
               </div>
             }

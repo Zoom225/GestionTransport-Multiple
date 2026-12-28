@@ -194,6 +194,7 @@
               >{{ trajet.statut }} · {{ trajet.placesRestantes ?? 4 - trajet.nbPassagersActuels }}/4
               places restantes</strong
             >
+            <span>{{ language.t('transport.driver') }} · {{ trajet.chauffeurNom }}</span>
             @if (peutAnnuler(trajet)) {
               <button
                 mat-stroked-button

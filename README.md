@@ -58,6 +58,17 @@ Consulter [l’audit fonctionnel](docs/audit-fonctionnel-transport.md) pour repr
 | Consulter les réservations, les demandes en attente et les recettes sur le tableau de bord | Administrateur global pour le réseau ou administrateur local pour son agence | `GET /api/admin/statistiques` |
 | Consulter ou modifier les zones VIP dans **Administration → Voyageurs → Zones VIP** | Administrateur global | `GET` et `PUT /api/admin/voyageurs/{id}/zones-vip` |
 
+### Organiser un trajet et payer sa place
+
+Seul un voyageur autorisé peut créer un trajet public ou privé. L’agence du véhicule fournit un chauffeur disponible. Ce chauffeur appartient à son équipe et ne possède aucun compte client. Les quatre places sont destinées aux voyageurs, dont l’organisateur. L’administrateur gère les ressources et consulte les trajets.
+
+1. Connectez-vous avec G1001, créez un trajet public à J+2 sur un créneau libre et ouvrez **Mes réservations**.
+2. Payez la place de l’organisateur (2 500 FCFA). Le compteur indique 1/4. Le chauffeur reste hors compteur.
+3. Avec L10001, rejoignez le même trajet et payez. Le compteur passe à 2/4. Pour un trajet privé, invitez jusqu’à trois autres voyageurs par matricule.
+4. Si l’organisateur se désiste, il annule tout le trajet dans son profil. Si son paiement expire, le traitement automatique annule le trajet et rembourse les autres paiements simulés. Les règles de sanction des trajets privés incomplets restent applicables après paiement.
+
+**Base existante** — sauvegarder la base puis appliquer [la migration des chauffeurs](scripts/migrations/chauffeurs-agence.sql) dans une transaction avant de démarrer la nouvelle version. Les anciens trajets gardent leur conducteur, leurs paiements et leurs réservations. Pour chaque agence, enregistrer ses chauffeurs dans la table chauffeurs_agence avec un code unique, le nom, l’identifiant de l’agence et le statut actif. La base de soutenance neuve initialise deux chauffeurs par agence. Sans chauffeur disponible, la création est refusée.
+
 ### Supprimer un trajet créé par erreur
 
 Dans **Administration → Trajets**, choisir **Supprimer** puis vérifier le numéro, le parcours et le départ avant de confirmer. La suppression est définitive. La liste se met à jour après la réponse HTTP 204.

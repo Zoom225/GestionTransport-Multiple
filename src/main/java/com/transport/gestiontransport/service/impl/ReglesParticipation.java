@@ -27,8 +27,8 @@ final class ReglesParticipation {
     // Recontrôler le trajet lors de la demande, de la préparation du règlement et de la confirmation.
     static void verifierConditionsTrajet(Trajet trajet, Voyageur voyageur, LocalDateTime maintenant) {
         voyageur.verifierZoneVip(trajet.getVehicule());
-        if (trajet.getChauffeur() == null) throw new BusinessException("Le chauffeur du trajet est obligatoire.");
-        if (trajet.getChauffeur().getId().equals(voyageur.getId())) {
+        if (!trajet.avecChauffeur()) throw new BusinessException("Le chauffeur du trajet est obligatoire.");
+        if (trajet.conduitPar(voyageur.getId())) {
             throw new BusinessException("Le chauffeur ne réserve aucune des quatre places clients.");
         }
         if (!TrajetService.estQualifiePourCovoiturage(trajet)) {
@@ -42,7 +42,7 @@ final class ReglesParticipation {
         int maximum = switch (voyageur.getTypeVoyageur()) { case GLOBAL -> 21; case AGENCE -> 14; case LIBRE -> 5; };
         long jours = ChronoUnit.DAYS.between(maintenant.toLocalDate(), trajet.getDateDebut().toLocalDate());
         if (jours > maximum) throw new BusinessException("Ce profil ne peut réserver plus de " + maximum + " jours à l'avance.");
-        Agence agence = trajet.getVehicule().getAgence() != null ? trajet.getVehicule().getAgence() : trajet.getChauffeur().getAgence();
+        Agence agence = trajet.getVehicule().getAgence() != null ? trajet.getVehicule().getAgence() : trajet.getChauffeur() == null ? null : trajet.getChauffeur().getAgence();
         if (voyageur.getTypeVoyageur() == TypeVoyageur.AGENCE && (voyageur.getAgence() == null || agence == null
                 || !voyageur.getAgence().getId().equals(agence.getId()))) {
             throw new BusinessException("Un voyageur AGENCE ne peut réserver que dans son agence autorisée.");

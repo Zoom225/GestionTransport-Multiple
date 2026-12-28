@@ -18,9 +18,6 @@ import { AgencesApiService } from '../../../core/api/agences-api.service';
 import { VehiculesApiService } from '../../../core/api/vehicules-api.service';
 import { VoyageurSessionService } from '../../../core/auth/voyageur-session.service';
 import { LanguageService } from '../../../core/i18n/language.service';
-import { AdminSessionService } from '../../../core/auth/admin-session.service';
-import { VoyageursApiService } from '../../../core/api/voyageurs-api.service';
-import { VoyageurResponse } from '../../../shared/models/voyageur.model';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { VilleOption } from '../../../shared/models/trajet.model';
 import { TrajetResponse } from '../../../shared/models/trajet.model';
@@ -62,8 +59,6 @@ export class VoyageurCreateTrajetPage {
   private readonly router = inject(Router);
   readonly language = inject(LanguageService);
 
-  readonly adminSession = inject(AdminSessionService);
-  private readonly voyageursApi = inject(VoyageursApiService);
   readonly villes = signal<VilleOption[]>([]);
   readonly libelles = computed(() => Object.fromEntries(this.villes().map(v => [v.code, v.libelle])));
   readonly mode = signal<TypeDeplacement>('DISTRICT_ABIDJAN');
@@ -93,7 +88,6 @@ export class VoyageurCreateTrajetPage {
     this.geographie.controls.arrivee.setValue(pointDepart);
     this.proposerAgence();
   }
-  readonly chauffeurs = signal<VoyageurResponse[]>([]);
   readonly loading = signal(false);
   readonly loadingVehicules = signal(false);
   readonly vehicleError = signal('');
@@ -104,7 +98,7 @@ export class VoyageurCreateTrajetPage {
   readonly agences = signal<AgenceResponse[]>([]);
   readonly vehicules = signal<VehiculeResponse[]>([]);
   readonly voyageur = computed(() => this.voyageurSession.voyageur());
-  readonly isAgenceVoyageur = computed(() => !this.adminSession.isAuthenticated() && this.voyageur()?.typeVoyageur === 'AGENCE');
+  readonly isAgenceVoyageur = computed(() => this.voyageur()?.typeVoyageur === 'AGENCE');
   readonly todayDate = computed(() => {
     const today = new Date();
     return formatDateForInput(today);
@@ -113,7 +107,6 @@ export class VoyageurCreateTrajetPage {
     villeDepart: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     villeArrivee: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     publicationAutomatiqueAutorisee: new FormControl(false, { nonNullable: true }),
-    chauffeurId: new FormControl<number | null>(null),
     agenceId: new FormControl<number | null>(null, { validators: [Validators.required] }),
     vehiculeId: new FormControl<number | null>({ value: null, disabled: true }, { validators: [Validators.required] }),
     date: new FormControl('', {
@@ -128,7 +121,6 @@ export class VoyageurCreateTrajetPage {
     passager1: new FormControl('', { nonNullable: true }),
     passager2: new FormControl('', { nonNullable: true }),
     passager3: new FormControl('', { nonNullable: true }),
-    passager4: new FormControl('', { nonNullable: true }),
   }, { validators: differentCitiesValidator('villeDepart', 'villeArrivee') });
 
   constructor() {
@@ -139,7 +131,7 @@ export class VoyageurCreateTrajetPage {
     this.form.controls.villeArrivee.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.geographie.controls.arrivee.reset());
     this.destroyRef.onDestroy(() => this.vehiculesRequest?.unsubscribe());
     if (this.isAgenceVoyageur()) this.form.controls.agenceId.disable();
-    if (!this.voyageurSession.isAuthenticated() && !this.adminSession.isAuthenticated()) {
+    if (!this.voyageurSession.isAuthenticated()) {
       this.router.navigateByUrl('/voyageur');
       return;
     }
@@ -151,13 +143,6 @@ export class VoyageurCreateTrajetPage {
       next: (villes) => { this.villes.set(villes); this.proposerAgence(); },
       error: () => this.errorMessage.set('Impossible de charger les villes.'),
     });
-    if (this.adminSession.isAuthenticated()) {
-      this.form.controls.chauffeurId.addValidators(Validators.required);
-      this.voyageursApi.getAll().subscribe({
-        next: (voyageurs) => this.chauffeurs.set(voyageurs.filter((v) => v.peutProposerTrajet)),
-        error: () => this.errorMessage.set('Impossible de charger les chauffeurs.'),
-      });
-    }
     this.loadAgences();
   }
 
@@ -179,9 +164,6 @@ export class VoyageurCreateTrajetPage {
     this.errorMessage.set('');
     this.agencesApi.getAll().subscribe({
       next: (agences) => {
-        agences = this.adminSession.isAgenceAdmin()
-          ? agences.filter((a) => a.id === this.adminSession.agenceId())
-          : agences;
         this.agences.set(agences);
         const voyageur = this.voyageur();
         this.loading.set(false);
@@ -211,7 +193,7 @@ export class VoyageurCreateTrajetPage {
 
   // Propose uniquement une agence connue du départ, sans élargir le périmètre du compte.
   private proposerAgence(): boolean {
-    if (this.adminSession.isAgenceAdmin() || this.isAgenceVoyageur()) return false;
+    if (this.isAgenceVoyageur()) return false;
     const depart = this.form.controls.villeDepart.value;
     if (!depart) return false;
     const code = this.communes().some(c => c.code === depart) ? 'ABIDJAN' : depart;
@@ -294,9 +276,8 @@ export class VoyageurCreateTrajetPage {
       villeDepart,
       villeArrivee,
       publicationAutomatiqueAutorisee,
-      chauffeurId,
     } = this.form.getRawValue();
-    if (!this.adminSession.isAuthenticated() && !this.voyageur()?.peutProposerTrajet) {
+    if (!this.voyageur()?.peutProposerTrajet) {
       this.errorMessage.set("Votre compte n'est pas autorisé à proposer des trajets.");
       return;
     }
@@ -329,7 +310,6 @@ export class VoyageurCreateTrajetPage {
       villeDepart,
       villeArrivee,
       publicationAutomatiqueAutorisee,
-      ...(this.adminSession.isAuthenticated() && chauffeurId ? { chauffeurId } : {}),
     };
 
     this.trajetsApi.create(payload).subscribe({
@@ -405,13 +385,11 @@ export class VoyageurCreateTrajetPage {
       this.form.controls.passager1.getRawValue(),
       this.form.controls.passager2.getRawValue(),
       this.form.controls.passager3.getRawValue(),
-      this.form.controls.passager4.getRawValue(),
     ]
       .map((value) => value.trim().toUpperCase())
       .filter(Boolean);
 
     if (
-      this.adminSession.isAuthenticated() ||
       this.form.controls.typeTrajet.getRawValue() !== 'PRIVE' ||
       !invitees.length
     ) {
@@ -420,7 +398,7 @@ export class VoyageurCreateTrajetPage {
       setTimeout(
         () =>
           this.router.navigateByUrl(
-            this.adminSession.isAuthenticated() ? '/admin/trajets' : '/voyageur/profile',
+            '/voyageur/reservations',
           ),
         1000,
       );
@@ -439,7 +417,7 @@ export class VoyageurCreateTrajetPage {
           setTimeout(
             () =>
               this.router.navigateByUrl(
-                this.adminSession.isAuthenticated() ? '/admin/trajets' : '/voyageur/profile',
+                '/voyageur/reservations',
               ),
             1000,
           );
@@ -457,7 +435,7 @@ export class VoyageurCreateTrajetPage {
           setTimeout(
             () =>
               this.router.navigateByUrl(
-                this.adminSession.isAuthenticated() ? '/admin/trajets' : '/voyageur/profile',
+                '/voyageur/reservations',
               ),
             2000,
           );

@@ -288,7 +288,6 @@ async function session(page, role) {
       ["admin", "/admin/agences", "agences"],
       ["admin", "/admin/vehicules", "vehicules"],
       ["admin", "/admin/indisponibilites", "indisponibilites"],
-      ["admin", "/admin/trajets/new", "proposer-admin"],
       ["local", "/admin", "admin-local"],
     ];
     for (const [role, url, name] of pages) {

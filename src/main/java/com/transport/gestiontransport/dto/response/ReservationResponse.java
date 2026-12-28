@@ -16,6 +16,7 @@ public class ReservationResponse {
     private Long id;
     private LocalDateTime absenceDeclareeLe;
     private String motifAbsence;
+    private boolean placeOrganisateur;
     private Long trajetId;
     private LocalDateTime trajetDateTime;
     private Long voyageurId;

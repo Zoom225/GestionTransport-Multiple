@@ -46,7 +46,8 @@ public class TrajetMapper {
                 trajet.getVilleArrivee(),
                 agence != null ? agence.getId() : null,
                 trajet.getChauffeur() != null ? trajet.getChauffeur().getId() : null,
-                trajet.getChauffeur() != null ? trajet.getChauffeur().getPrenom() + " " + trajet.getChauffeur().getNom() : null,
+                trajet.getChauffeurAgence() != null ? trajet.getChauffeurAgence().getNom() :
+                        trajet.getChauffeur() != null ? trajet.getChauffeur().getPrenom() + " " + trajet.getChauffeur().getNom() : null,
                 trajet.getSanctionIncompletImputeeLe(),
                 trajet.getSanctionIncompletPayeeLe(), com.transport.gestiontransport.dto.response.GeographieResume.depuis(trajet)
         );

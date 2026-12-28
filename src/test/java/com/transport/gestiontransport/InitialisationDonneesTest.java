@@ -34,6 +34,7 @@ class InitialisationDonneesTest {
     @Mock private RestrictionRepository restrictionRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private Environment environment;
+    @Mock private jakarta.persistence.EntityManager entityManager;
     @InjectMocks private InitialisationDonnees initialisationDonnees;
 
     @BeforeEach

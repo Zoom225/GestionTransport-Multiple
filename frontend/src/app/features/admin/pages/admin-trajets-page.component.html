@@ -15,7 +15,6 @@
 </div>
 
 <section class="page-shell">
-  <a mat-flat-button routerLink="/admin/trajets/new">Créer un trajet avec chauffeur</a>
   <mat-form-field appearance="outline" class="w-full max-w-md"><mat-label>Type de déplacement</mat-label>
     <mat-select [value]="filtreMode()" (selectionChange)="filtreMode.set($event.value)">
       <mat-option value="">Tous les trajets, y compris historiques</mat-option>
@@ -67,8 +66,12 @@
             [libelleArrivee]="trajet.villeArriveeLibelle ?? ''" />
           <div class="adm-trajet-info-grid">
             <div class="adm-info-item">
+              <span class="adm-info-label">{{ language.t('transport.driver') }}</span>
+              <span class="adm-info-value">{{ trajet.chauffeurNom }}</span>
+              </div>
+              <div class="adm-info-item">
               <span class="adm-info-label">{{ language.t('admin.trajets.organizer') }}</span>
-              <span class="adm-info-value">{{ trajet.organisateurNom }}</span>
+              <span class="adm-info-value">{{ trajet.organisateurNom || trajet.agenceNom }}</span>
             </div>
             <div class="adm-info-item">
               <span class="adm-info-label">{{ language.t('admin.trajets.status') }}</span>
