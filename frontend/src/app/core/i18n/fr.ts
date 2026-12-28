@@ -131,7 +131,7 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   'ui.loadError':
     'Les trajets ne sont pas disponibles pour le moment. Réessayez dans quelques instants.',
   'ui.loadCities': 'Les villes ne peuvent pas être chargées. Réessayez dans quelques instants.',
-  'transport.reserve': 'Réserver',
+  'transport.reserve': 'Rejoindre le voyage',
   'transport.eyebrow': 'TRAJETS EN VOITURE · COVOITURAGE',
   'transport.together': 'Voyagez autrement,',
   'transport.simply': 'partout en Côte d’Ivoire.',
