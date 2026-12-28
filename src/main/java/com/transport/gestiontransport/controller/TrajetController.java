@@ -198,7 +198,7 @@ public class TrajetController {
 
     @Operation(
             summary = "Convertir un trajet privé en public",
-            description = "Publie un trajet privé consentant dans les 24 heures avant départ. " +
+            description = "Publie les places restantes avec le consentement de l’organisateur dans les 24 h précédant le départ. " +
                     "Accessible à un admin GLOBAL ou à un admin AGENCE dans son périmètre.",
             security = @SecurityRequirement(name = "Bearer Auth")
     )

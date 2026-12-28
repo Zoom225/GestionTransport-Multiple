@@ -251,6 +251,31 @@ describe('VoyageurCreateTrajetPage', () => {
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
   });
 
+  it('réserve le consentement au mode privé et l’efface en repassant au public', () => {
+    const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
+    const controls = fixture.componentInstance.form.controls;
+    const caseConsentement = () => fixture.nativeElement.querySelector(
+      'mat-checkbox[formControlName="publicationAutomatiqueAutorisee"] input',
+    );
+    controls.typeTrajet.setValue('PUBLIC');
+    fixture.detectChanges();
+    expect(caseConsentement()).toBeNull();
+    controls.typeTrajet.setValue('PRIVE');
+    fixture.detectChanges();
+    expect(caseConsentement().checked).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('24 h');
+    expect(fixture.nativeElement.textContent).toContain('10 000 FCFA');
+    caseConsentement().click();
+    expect(controls.publicationAutomatiqueAutorisee.value).toBe(true);
+    controls.typeTrajet.setValue('PUBLIC');
+    fixture.detectChanges();
+    expect(caseConsentement()).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('10 000 FCFA');
+    controls.typeTrajet.setValue('PRIVE');
+    fixture.detectChanges();
+    expect(caseConsentement().checked).toBe(false);
+  });
+
   it('crée un trajet privé et ajoute les passagers invités', () => {
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
