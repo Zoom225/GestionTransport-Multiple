@@ -529,16 +529,20 @@ class PostgresBaselineTest {
     }
 
     @Test
-    void apiCreeLeTrajetAvecLeChauffeurAuthentifieEtProtegeLePrive() throws Exception {
+    void apiReserveOrganisateurEtAffecteChauffeurAgencePourLePrive() throws Exception {
         Trajet existant = trajetVide();
         Voyageur chauffeur = voyageurs.findById(existant.getChauffeur().getId()).orElseThrow();
+        jdbc.update("INSERT INTO chauffeurs_agence(code, agence_id, nom) SELECT ?, agence_id, ? FROM vehicules WHERE id = ?",
+                UUID.randomUUID().toString(), "Aya", existant.getVehicule().getId());
         var request = com.transport.gestiontransport.GeographieTestRequests.create(existant.getVehicule().getId(),
                 LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(4).withHour(10).withMinute(0), "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/trajets")
                 .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(chauffeur.getMatricule()).roles("VOYAGEUR"))
                 .contentType("application/json").content(json.writeValueAsString(request)))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
-                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.chauffeurId").value(chauffeur.getId()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.organisateurId").value(chauffeur.getId()))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.chauffeurNom").value("Aya"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.chauffeurId").doesNotExist())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.placesRestantes").value(4))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.villeDepart").value("YOPOUGON"));
         existant.setTypeTrajet(TypeTrajet.PRIVE);
