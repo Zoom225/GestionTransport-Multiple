@@ -281,7 +281,8 @@ class TrajetServiceTest {
         Trajet prive = Trajet.builder().typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE)
                 .dateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12)).publicationAutomatiqueAutorisee(false).build();
         when(trajetRepository.findById(10L)).thenReturn(Optional.of(prive));
-        assertThrows(BusinessException.class, () -> trajetService.convertToPublic(10L));
+        var erreur = assertThrows(BusinessException.class, () -> trajetService.convertToPublic(10L));
+        assertTrue(erreur.getMessage().contains("consentement de l’organisateur"));
         assertEquals(TypeTrajet.PRIVE, prive.getTypeTrajet());
         verifyNoInteractions(voyageurService);
         verify(trajetRepository, never()).save(any());

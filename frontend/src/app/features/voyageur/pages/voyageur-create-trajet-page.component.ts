@@ -124,6 +124,10 @@ export class VoyageurCreateTrajetPage {
   }, { validators: differentCitiesValidator('villeDepart', 'villeArrivee') });
 
   constructor() {
+    // Un retour au mode privé exige un nouveau consentement explicite.
+    this.form.controls.typeTrajet.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(type => {
+      if (type !== 'PRIVE') this.form.controls.publicationAutomatiqueAutorisee.reset(false);
+    });
     this.form.controls.villeDepart.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.geographie.controls.depart.reset();
       this.proposerAgence();
@@ -309,7 +313,7 @@ export class VoyageurCreateTrajetPage {
       trajetType: typeTrajet,
       villeDepart,
       villeArrivee,
-      publicationAutomatiqueAutorisee,
+      publicationAutomatiqueAutorisee: typeTrajet === 'PRIVE' && publicationAutomatiqueAutorisee,
     };
 
     this.trajetsApi.create(payload).subscribe({

@@ -111,7 +111,7 @@ public class TrajetServiceImpl implements TrajetService {
                                 .typeDeplacement(request.geographie().typeDeplacement())
                 .pointDepart(request.geographie().depart().versEntite())
                 .pointArrivee(request.geographie().arrivee().versEntite())
-                .publicationAutomatiqueAutorisee(request.publicationAutomatiqueAutorisee())
+                .publicationAutomatiqueAutorisee(type == TypeTrajet.PRIVE && request.publicationAutomatiqueAutorisee())
                 .prixTotal(PRIX_TRAJET_XOF).prixParPassager(PRIX_CLIENT_XOF).build();
         // La réservation et le paiement en attente sont atomiques avec le trajet.
         Trajet enregistre = trajetRepository.save(trajet);
@@ -266,6 +266,9 @@ public class TrajetServiceImpl implements TrajetService {
         trajet.setVehicule(vehicule);
         trajet.setDateDebut(dateDebut);
         trajet.setDateFin(dateFin);
+        if (trajet.getTypeTrajet() != request.getTypeTrajet()) {
+            trajet.setPublicationAutomatiqueAutorisee(false);
+        }
         trajet.setTypeTrajet(request.getTypeTrajet());
 
         return trajetMapper.toTrajetDto(trajetRepository.save(trajet));
@@ -311,7 +314,7 @@ public class TrajetServiceImpl implements TrajetService {
         LocalDateTime maintenant = LocalDateTime.ofInstant(clock.instant(), com.transport.gestiontransport.config.TransportLocalisation.ZONE);
         List<Trajet> trajets24h = trajetRepository.findByDateDebutBetweenAndStatut(maintenant, maintenant.plusHours(24), StatutTrajet.PLANIFIE);
 
-        // 1. Conversion automatique si autorisée par le chauffeur
+        // 1. Conversion automatique si autorisée par l’organisateur
         trajets24h.stream()
                 .filter(t -> t.getTypeTrajet() == TypeTrajet.PRIVE && t.isPublicationAutomatiqueAutorisee())
                 .forEach(t -> convertToPublic(t.getId()));
@@ -395,7 +398,7 @@ public class TrajetServiceImpl implements TrajetService {
         if (trajet.getTypeTrajet() != TypeTrajet.PRIVE || !trajet.isPublicationAutomatiqueAutorisee()
                 || trajet.getStatut() != StatutTrajet.PLANIFIE
                 || !trajet.getDateDebut().isAfter(maintenant) || trajet.getDateDebut().isAfter(maintenant.plusHours(24))) {
-            throw new BusinessException("Publication autorisée uniquement avec le consentement du chauffeur dans les 24 heures avant départ.");
+            throw new BusinessException("La publication nécessite le consentement de l’organisateur et un départ dans les prochaines 24 h.");
         }
         trajet.setTypeTrajet(TypeTrajet.PUBLIC);
         trajet.setDateConversionPublic(maintenant);

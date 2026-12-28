@@ -169,12 +169,17 @@
                   </mat-form-field>
                 </div>
               </div>
+              <section class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <mat-checkbox formControlName="publicationAutomatiqueAutorisee"
+                              aria-describedby="publication-privee">
+                  {{ language.t('voyageur.create.publicationConsent') }}
+                </mat-checkbox>
+                <div id="publication-privee" class="mt-2 space-y-2 text-sm text-slate-700">
+                  <p>{{ language.t('voyageur.create.publicationWindow') }}</p>
+                  <p class="font-medium text-amber-900">{{ language.t('voyageur.create.privatePenalty') }}</p>
+                </div>
+              </section>
             }
-
-            <mat-checkbox formControlName="publicationAutomatiqueAutorisee" class="md:col-span-2"
-              >J'autorise la publication des places restantes 24 h avant le départ d'un trajet
-              privé.</mat-checkbox
-            >
             @if (message()) {
               <p role="status" aria-live="polite" class="status-success md:col-span-2">
                 {{ message() }}

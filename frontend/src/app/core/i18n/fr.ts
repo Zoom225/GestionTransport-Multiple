@@ -343,6 +343,9 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   'voyageur.create.dateHint': 'Entre',
   'voyageur.create.time': 'Heure debut',
   'voyageur.create.trajetType': 'Type de trajet',
+  'voyageur.create.publicationConsent': 'J’autorise la publication automatique des places restantes.',
+  'voyageur.create.publicationWindow': 'Avec votre accord, si les quatre places ne sont pas toutes confirmées dans les 24 h précédant le départ, le trajet devient public. D’autres voyageurs peuvent alors le rejoindre.',
+  'voyageur.create.privatePenalty': 'Sans votre accord, le trajet reste privé. Si les quatre places ne sont pas confirmées dans ce délai, vous risquez une pénalité de 10 000 FCFA en tant qu’organisateur.',
   'voyageur.create.privatePassagers': 'Inviter jusqu’à trois autres voyageurs (facultatif)',
   'voyageur.create.passager2': 'Matricule client 1',
   'voyageur.create.passager3': 'Matricule client 2',
@@ -445,7 +448,7 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   'voyageur.profile.quickPublicBody':
     'Voyageurs autorisés · {prixPlace} FCFA/client · quatre places clients maximum',
   'voyageur.profile.quickPrivateBody':
-    'Invitez jusqu’à quatre clients · Publication à H-24 uniquement avec votre consentement',
+    'Invitez jusqu’à trois voyageurs · Publication dans les dernières 24 h avec votre accord',
   'voyageur.profile.explore': 'Explorer',
   'voyageur.profile.followup': 'Suivi',
   'voyageur.profile.finance': 'Finances',
