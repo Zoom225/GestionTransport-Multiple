@@ -466,7 +466,7 @@ async function session(page, role) {
       );
       await page
         .getByRole("dialog")
-        .getByRole("button", { name: "Réserver", exact: true })
+        .getByRole("button", { name: "Rejoindre le voyage", exact: true })
         .click();
       await demande;
       await page.goto("http://127.0.0.1:4201/voyageur/reservations", {
@@ -519,7 +519,7 @@ async function session(page, role) {
       assert.equal(
         await page
           .getByRole("dialog")
-          .getByRole("button", { name: "Réserver", exact: true })
+          .getByRole("button", { name: "Rejoindre le voyage", exact: true })
           .isDisabled(),
         true,
       );

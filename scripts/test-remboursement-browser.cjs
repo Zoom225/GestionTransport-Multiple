@@ -101,7 +101,7 @@ async function main() {
 
     const created = page.waitForResponse((response) =>
       response.url().endsWith('/api/reservations') && response.request().method() === 'POST');
-    await tripCard.getByRole('button', { name: 'Réserver', exact: true }).click();
+    await tripCard.getByRole('button', { name: 'Rejoindre le voyage', exact: true }).click();
     const creation = await created;
     assert.equal(creation.status(), 201);
     const booking = await creation.json();

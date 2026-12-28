@@ -8,7 +8,7 @@ Aucun transfert bancaire réel n’est effectué.
 
 | Étape | Réservation | Paiement | Places confirmées |
 | --- | --- | --- | --- |
-| Réserver | `EN_ATTENTE` | `EN_ATTENTE` | Inchangées |
+| Rejoindre le voyage | `EN_ATTENTE` | `EN_ATTENTE` | Inchangées |
 | Payer dans les 30 minutes, avant le départ et sous réserve de disponibilité | `CONFIRMEE` | `PAYE` | +1 |
 | Annuler une réservation confirmée avant le départ | `ANNULEE` | `REMBOURSE` | −1 |
 | Annuler une réservation impayée avant le départ | `ANNULEE` | `ANNULE` | Inchangées |
@@ -38,7 +38,7 @@ Le lanceur fixe le fuseau JVM à `Africa/Abidjan` pendant la préparation et le
 démarrage pour conserver le délai de paiement sur un poste configuré en Europe.
 
 1. Dans **Trajets publics**, rechercher **Yamoussoukro → Bouaké** à **J+18**.
-   Relever les places disponibles et cliquer sur **Réserver**.
+   Relever les places disponibles et cliquer sur **Rejoindre le voyage**.
 2. Dans **Mes réservations**, ouvrir la demande et cliquer sur **Payer**.
    Vérifier les statuts **Confirmée** et **Payé**.
 3. Cliquer sur **Annuler**, puis sur **Confirmer**. Vérifier les statuts **Annulée**

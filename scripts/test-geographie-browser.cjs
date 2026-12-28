@@ -517,7 +517,7 @@ async function verifierRecherche(browser, report) {
     );
     await passenger.page
       .locator(`[data-trajet-id="${first}"]`)
-      .getByRole("button", { name: "Réserver", exact: true })
+      .getByRole("button", { name: "Rejoindre le voyage", exact: true })
       .click();
     const reservationHttp = await reservationResponse;
     assert.equal(reservationHttp.status(), 201);
