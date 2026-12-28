@@ -70,6 +70,14 @@
     <p role="alert" class="status-error">{{ errorMessage() }}</p>
   }
 
+  @if (paiementsEnAttente().length) {
+    <div class="grid gap-4 lg:grid-cols-2">
+      @for (reservation of paiementsEnAttente(); track reservation.id) {
+        <ng-container *ngTemplateOutlet="billet; context: { $implicit: reservation }" />
+      }
+    </div>
+  }
+
   <mat-card class="card-soft panel-gradient">
     <mat-card-header>
       <mat-card-title>{{ language.t('voyageur.reservations.organizedTitle') }}</mat-card-title>
@@ -271,7 +279,22 @@
   </mat-card>
 
   <div class="grid gap-4 lg:grid-cols-2">
-    @for (reservation of reservations(); track reservation.id) {
+    @for (reservation of autresReservations(); track reservation.id) {
+      <ng-container *ngTemplateOutlet="billet; context: { $implicit: reservation }" />
+    } @empty {
+      @if (!loading() && !reservations().length) {
+        <mat-card>
+          <mat-card-content class="py-6 text-slate-600">
+            <p>{{ language.t('voyageur.payments.none') }}</p>
+            <p class="mt-2 text-sm text-slate-400">
+              {{ language.t('voyageur.reservations.emptyBody') }}
+            </p>
+          </mat-card-content>
+        </mat-card>
+      }
+    }
+  </div>
+  <ng-template #billet let-reservation>
       <mat-card class="card-soft booking-ticket">
         <mat-card-header>
           <mat-card-title>
@@ -340,12 +363,22 @@
             @if (reservation.placeOrganisateur) {
               <p class="status-info">{{ language.t('voyageur.reservations.ownerSeat') }}</p>
             }
+            @if (reservation.statut === 'EN_ATTENTE' && reservation.limitePaiement) {
+              @if (delaiPaiementPasse(reservation)) {
+                <p class="status-error">{{ language.t('voyageur.reservations.paymentExpired') }}</p>
+              } @else {
+                <p class="status-info">{{ language.t('voyageur.reservations.payBefore') }}
+                  {{ reservation.limitePaiement | ivoireDate: 'dd/MM/yyyy HH:mm:ss' }}
+                  {{ language.t('voyageur.reservations.abidjanTime') }}
+                </p>
+              }
+            }
             @if (peutAnnulerReservation(reservation)) {
               <div class="ds-data-row">
                 <span class="ds-data-key">{{ language.t('voyageur.reservations.timeBeforeDeparture') }}</span>
                 <span class="ds-data-value tabular-nums">{{ tempsAvantDepart(reservation) }}</span>
               </div>
-            } @else {
+            } @else if (!reservation.placeOrganisateur) {
               <p role="status" class="text-sm">{{ language.t('voyageur.reservations.deadlinePassed') }}</p>
             }
           }
@@ -387,17 +420,5 @@
           </mat-card-content>
         }
       </mat-card>
-    } @empty {
-      @if (!loading()) {
-        <mat-card>
-          <mat-card-content class="py-6 text-slate-600">
-            <p>{{ language.t('voyageur.payments.none') }}</p>
-            <p class="mt-2 text-sm text-slate-400">
-              {{ language.t('voyageur.reservations.emptyBody') }}
-            </p>
-          </mat-card-content>
-        </mat-card>
-      }
-    }
-  </div>
+  </ng-template>
 </section>

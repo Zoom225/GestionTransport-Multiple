@@ -11,6 +11,17 @@ public class ReservationMapper {
 
     private final PaiementMapper paiementMapper;
 
+    @org.springframework.beans.factory.annotation.Value("${transport.reservation.delai-paiement:PT30M}")
+    private java.time.Duration delaiPaiement = java.time.Duration.ofMinutes(30);
+
+    // L’écran utilise la même échéance que le service, même quand le traitement périodique est arrêté.
+    private java.time.LocalDateTime limitePaiement(Reservation reservation) {
+        if (reservation.getCreatedAt() == null) return null;
+        var limite = reservation.getCreatedAt().plus(delaiPaiement);
+        var depart = reservation.getTrajet().getDateDebut();
+        return depart != null && depart.isBefore(limite) ? depart : limite;
+    }
+
     public ReservationResponse toResponse(Reservation reservation) {
         if (reservation == null) {
             return null;
@@ -28,6 +39,7 @@ public class ReservationMapper {
                 .id(reservation.getId())
                 .absenceDeclareeLe(reservation.getAbsenceDeclareeLe())
                 .motifAbsence(reservation.getMotifAbsence())
+                .limitePaiement(limitePaiement(reservation))
                 .placeOrganisateur(reservation.getTrajet().organisateurPayant(reservation.getVoyageur().getId()))
                 .trajetId(reservation.getTrajet().getId())
                 .trajetDateTime(reservation.getTrajet().getDateDebut())

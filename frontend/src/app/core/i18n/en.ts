@@ -386,6 +386,8 @@ export const en: Partial<Record<TranslationKey, string>> = {
   'voyageur.public.date': 'Date',
   'voyageur.public.time': 'Start time',
   'voyageur.public.typeLabel': 'Type',
+  'voyageur.reservations.paymentExpired': 'Payment deadline passed. You can no longer pay for this booking.',
+  'voyageur.reservations.payBefore': 'Pay before',
   'voyageur.reservations.ownerSeat': 'Your organiser seat · To withdraw, cancel the entire trip from your profile.',
   'voyageur.reservations.title': 'My reservations',
   'voyageur.reservations.subtitle': 'Payment and cancellation of your registrations.',

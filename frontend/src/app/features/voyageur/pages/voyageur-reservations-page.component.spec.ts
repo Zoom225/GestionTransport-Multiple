@@ -227,6 +227,35 @@ describe('VoyageurReservationsPage', () => {
     expect(component.message()).toMatch(/2[^\d]?500 FCFA.*remboursé/);
   });
 
+  it('présente la place organisateur à payer en premier et interdit son annulation individuelle', () => {
+    const pending: ReservationResponse = {
+      ...paidReservation, id: 11, placeOrganisateur: true, statut: 'EN_ATTENTE',
+      paiement: { ...paidReservation.paiement!, statut: 'EN_ATTENTE', datePaiement: null },
+    };
+    reservationsApiMock.getByVoyageur.mockReturnValueOnce(of([paidReservation, pending]));
+    const paiement = vi.mocked(TestBed.inject(PaiementsApiService).pay);
+    paiement.mockReturnValue(of(paidReservation.paiement!));
+    const fixture = TestBed.createComponent(VoyageurReservationsPage);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    const billets = fixture.nativeElement.querySelectorAll('.booking-ticket');
+    expect(billets.length).toBe(2);
+    expect(billets[0].querySelector('mat-card-title').textContent).toContain('#11');
+    expect(billets[0].textContent).not.toContain('Le départ est atteint');
+    const expiree = { ...pending, limitePaiement: '2020-01-01T10:00:00' };
+    expect(page.peutPayerReservation(expiree)).toBe(false);
+    page.pay(expiree);
+    expect(paiement).not.toHaveBeenCalled();
+    expect(page.peutAnnulerReservation(pending)).toBe(false);
+    expect(page.peutPayerReservation(pending, Date.parse('2099-05-20T09:00:00Z'))).toBe(false);
+    const payer = Array.from(billets[0].querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(b => b.textContent?.trim() === 'Payer')!;
+    expect(payer.disabled).toBe(false);
+    payer.click();
+    expect(paiement).toHaveBeenCalledExactlyOnceWith(11, 1);
+    fixture.destroy();
+  });
+
   it('annonce uniquement l’annulation d’une réservation sans paiement', () => {
     const pending: ReservationResponse = {
       ...paidReservation, statut: 'EN_ATTENTE',

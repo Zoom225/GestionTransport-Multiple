@@ -19,6 +19,7 @@ export interface PaiementResponse {
 }
 
 export interface ReservationResponse {
+  limitePaiement?: string | null;
   placeOrganisateur?: boolean;
   villeDepartLibelle?: string | null;
   villeArriveeLibelle?: string | null;

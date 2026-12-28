@@ -464,7 +464,16 @@ async function verifierRecherche(browser, report) {
       assert.equal(place.paiement.montant, 2500);
       assert.equal(trip.nbPassagersActuels, 0);
       if (report.creations.length === 0) {
-        await api(page, "/paiements/reservation/" + place.id + "/pay", "POST", {});
+        // Le paiement de l’organisateur doit être accessible dans le formulaire réel.
+        await page.waitForURL("**/voyageur/reservations");
+        const billet = page.locator(".booking-ticket").filter({
+          has: page.locator("mat-card-title").filter({ hasText: new RegExp("#" + place.id + "\\b") }),
+        });
+        await billet.getByText(/Paiement avant le/).waitFor();
+        const paiement = page.waitForResponse(r =>
+          r.url().endsWith("/api/paiements/reservation/" + place.id + "/pay") && r.request().method() === "POST");
+        await billet.getByRole("button", { name: "Payer", exact: true }).click();
+        assert.equal((await paiement).status(), 200);
         const confirme = await api(page, "/trajets/" + trip.id);
         assert.equal(confirme.nbPassagersActuels, 1);
       }
