@@ -392,6 +392,8 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   'voyageur.public.date': 'Date',
   'voyageur.public.time': 'Heure debut',
   'voyageur.public.typeLabel': 'Type',
+  'voyageur.reservations.paymentExpired': 'Délai de paiement dépassé. Cette réservation ne peut plus être payée.',
+  'voyageur.reservations.payBefore': 'Paiement avant le',
   'voyageur.reservations.ownerSeat': 'Votre place d’organisateur · Pour vous désister, annulez le trajet entier depuis votre profil.',
   'voyageur.reservations.title': 'Mes reservations',
   'voyageur.reservations.subtitle': 'Paiement et annulation de vos inscriptions.',

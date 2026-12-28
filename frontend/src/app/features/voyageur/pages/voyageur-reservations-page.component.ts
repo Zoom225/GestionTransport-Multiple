@@ -57,6 +57,13 @@ export class VoyageurReservationsPage {
   readonly message = signal('');
   readonly errorMessage = signal('');
   readonly reservations = signal<ReservationResponse[]>([]);
+  readonly paiementsEnAttente = computed(() =>
+    this.reservations().filter(r => r.statut === 'EN_ATTENTE' && r.paiement?.statut === 'EN_ATTENTE'),
+  );
+  readonly autresReservations = computed(() => {
+    const ids = new Set(this.paiementsEnAttente().map(r => r.id));
+    return this.reservations().filter(r => !ids.has(r.id));
+  });
   readonly organisedTrajets = signal<TrajetResponse[]>([]);
   // Ne retourne que les trajets PRIVE pour la gestion des passagers
   readonly managedTrajets = computed(() =>
@@ -515,11 +522,16 @@ export class VoyageurReservationsPage {
   }
 
   // Détermine si le bouton de règlement doit être accessible.
+  delaiPaiementPasse(reservation: ReservationResponse, maintenant = this.maintenant()): boolean {
+    return instantIvoirien(reservation.limitePaiement ?? reservation.trajetDateTime).getTime() <= maintenant;
+  }
+
   peutPayerReservation(reservation: ReservationResponse, maintenant = this.maintenant()): boolean {
     return reservation.statut === 'EN_ATTENTE'
       && reservation.paiement?.statut === 'EN_ATTENTE'
       && this.participation()?.peutRejoindreTrajet !== false
-      && this.peutAnnulerReservation(reservation, maintenant);
+      && !this.delaiPaiementPasse(reservation, maintenant)
+      && instantIvoirien(reservation.trajetDateTime).getTime() > maintenant;
   }
 
   requestCancellation(reservation: ReservationResponse): void {
