@@ -501,6 +501,7 @@ export class VoyageurReservationsPage {
   }
 
   peutAnnulerReservation(reservation: ReservationResponse, maintenant = this.maintenant()): boolean {
+    if (reservation.placeOrganisateur) return false;
     return (reservation.statut === 'EN_ATTENTE' || reservation.statut === 'CONFIRMEE')
       && instantIvoirien(reservation.trajetDateTime).getTime() > maintenant;
   }

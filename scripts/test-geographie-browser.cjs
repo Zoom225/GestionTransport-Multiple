@@ -453,6 +453,21 @@ async function verifierRecherche(browser, report) {
       const created = await response;
       assert.equal(created.status(), 201);
       const trip = await created.json();
+      assert.ok(trip.chauffeurNom.startsWith("Chauffeur AG"));
+      assert.equal(trip.chauffeurId, null);
+      const places = await api(page, "/reservations/voyageur/" + trip.organisateurId);
+      const responsable = places.filter(r => r.trajetId === trip.id);
+      assert.equal(responsable.length, 1);
+      const place = responsable[0];
+      assert.equal(place.placeOrganisateur, true);
+      assert.equal(place.statut, "EN_ATTENTE");
+      assert.equal(place.paiement.montant, 2500);
+      assert.equal(trip.nbPassagersActuels, 0);
+      if (report.creations.length === 0) {
+        await api(page, "/paiements/reservation/" + place.id + "/pay", "POST", {});
+        const confirme = await api(page, "/trajets/" + trip.id);
+        assert.equal(confirme.nbPassagersActuels, 1);
+      }
       assert.equal(trip.geographie.typeDeplacement, scenario.mode);
       assert.ok(!JSON.stringify(trip).includes(scenario.pointDepart.nom));
       const detail = await api(page, `/trajets/${trip.id}/rendez-vous`);
@@ -540,6 +555,9 @@ async function verifierRecherche(browser, report) {
     const payment = await paymentResponse;
     assert.equal(payment.status(), 200);
     assert.equal((await payment.json()).montant, 2500);
+    const deuxClients = await api(owner.page, "/trajets/" + first);
+    assert.equal(deuxClients.nbPassagersActuels, 2);
+    assert.equal(deuxClients.placesRestantes, 2);
     await verifierConservation(owner, passenger, first, reservation);
     report.reservationPaiementPreserves = true;
     await card

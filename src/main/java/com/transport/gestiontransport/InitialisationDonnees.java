@@ -104,6 +104,7 @@ public class InitialisationDonnees implements ApplicationRunner {
         LocalDateTime maintenant = LocalDateTime.now(clock);
         LocalDate jour = maintenant.toLocalDate();
         List<Agence> reseau = creerAgences(jour);
+        reseau.forEach(this::creerEquipe);
         creerAdministrateurs(reseau.get(0), adminHash);
         var personnes = creerVoyageurs(reseau.get(0), voyageurHash);
         var voitures = creerVehicules(reseau);
@@ -159,6 +160,15 @@ public class InitialisationDonnees implements ApplicationRunner {
                 Administrateur.builder().matricule("AD1002").nom("Démo").prenom("Camille")
                         .email(ADMIN_LYON_EMAIL).passwordHash(adminHash).typeAdministrateur(TypeAdministrateur.AGENCE)
                         .agence(abidjan).build()));
+    }
+
+    // Deux chauffeurs de démonstration par agence, sans identifiant de connexion client.
+    private void creerEquipe(Agence agence) {
+        for (int numero = 1; numero <= 2; numero++) {
+            String code = "AG" + agence.getId() + "-" + numero;
+            entityManager.persist(new com.transport.gestiontransport.entity.ChauffeurAgence(
+                    code, agence, "Chauffeur " + code));
+        }
     }
 
     private List<Voyageur> creerVoyageurs(Agence abidjan, String voyageurHash) {
@@ -346,6 +356,7 @@ public class InitialisationDonnees implements ApplicationRunner {
         Agence agence = agenceRepository.save(Agence.builder().nom(AGENCE_ABIDJAN + " — DÉMONSTRATION")
                 .adresse("Abidjan, Côte d’Ivoire").heureOuverture(LocalTime.of(6, 0)).heureFermeture(LocalTime.of(23, 0))
                 .dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15).anneeCivile(LocalDate.now(TransportLocalisation.ZONE).getYear()).build());
+        creerEquipe(agence);
         Vehicule voiture = vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(0)).agence(agence).disponible(true).build());
         vehiculeRepository.save(Vehicule.builder().nom(DEMO_VEHICLE_NAMES.get(1)).agence(agence).disponible(true).build());
         String hash = passwordEncoder.encode(voyageurPassword);

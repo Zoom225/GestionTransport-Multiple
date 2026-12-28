@@ -376,6 +376,7 @@ export type TranslationKey =
   | 'voyageur.public.date'
   | 'voyageur.public.time'
   | 'voyageur.public.typeLabel'
+  | 'voyageur.reservations.ownerSeat'
   | 'voyageur.reservations.title'
   | 'voyageur.reservations.subtitle'
   | 'voyageur.reservations.createPublic'

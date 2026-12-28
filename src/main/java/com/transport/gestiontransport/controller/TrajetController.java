@@ -58,10 +58,10 @@ public class TrajetController {
     @Operation(
             summary = "Créer un trajet",
             description = "Crée un trajet PUBLIC ou PRIVÉ pour le voyageur connecté. " +
-                    "Le chauffeur est identifié depuis la session ; un administrateur doit sélectionner un chauffeur autorisé.",
+                    "L’agence affecte le chauffeur. La place de l’organisateur doit être payée.",
             security = @SecurityRequirement(name = "Bearer Auth")
     )
-    // Reçoit les données validées du trajet et oriente la création selon le rôle.
+    // Reçoit les données validées du trajet pour le voyageur connecté.
     @PostMapping
     public ResponseEntity<TrajetDto> createTrajet(@Valid @RequestBody CreateTrajetRequest request) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -73,8 +73,7 @@ public class TrajetController {
             return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
         }
 
-        TrajetDto createdTrajet = adminAuthorizationService.isAdmin()
-                ? trajetService.createTrajetForAdmin(request) : trajetService.createTrajet(request, username);
+        TrajetDto createdTrajet = trajetService.createTrajet(request, username);
         return new ResponseEntity<>(createdTrajet, HttpStatus.CREATED);
     }
 

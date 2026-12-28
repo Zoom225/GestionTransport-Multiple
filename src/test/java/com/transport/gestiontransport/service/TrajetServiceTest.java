@@ -68,6 +68,7 @@ class TrajetServiceTest {
 
     @Mock private VoyageurCourantService voyageurCourantService;
     @Mock private RestrictionRepository restrictionRepository;
+    @Mock private ChauffeurAgenceRepository chauffeurs;
     private TrajetServiceImpl trajetService;
 
     private Voyageur organisateur;
@@ -132,7 +133,7 @@ class TrajetServiceTest {
         var planning = new PlanningVehicule(trajetRepository, indisponibiliteServiceRepository);
         trajetService = new TrajetServiceImpl(trajetRepository, voyageurRepository, reservationService,
                 entityManager, adminAuthorizationService, voyageurCourantService, reservationRepository,
-                planning, vehiculeService, voyageurService, trajetMapper, restrictionRepository, eligibilityService);
+                planning, vehiculeService, voyageurService, trajetMapper, restrictionRepository, eligibilityService, chauffeurs);
         agence = new Agence();
         agence.setId(1L);
         agence.setDureeTrajetMinutes(90);
@@ -228,7 +229,12 @@ class TrajetServiceTest {
                 com.transport.gestiontransport.entity.enums.DestinationIvoirienne.PLATEAU, false, null);
         when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
         when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
-        when(trajetRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(chauffeurs.verrouillerEquipe(1L)).thenReturn(java.util.List.of(new ChauffeurAgence("C1", agence, "Aya")));
+        when(trajetRepository.save(any())).thenAnswer(invocation -> {
+            Trajet cree = invocation.getArgument(0);
+            cree.setId(42L);
+            return cree;
+        });
         when(trajetMapper.toTrajetDto(any())).thenReturn(trajetDto);
 
         assertNotNull(trajetService.createTrajet(demande, "user123"));
@@ -251,6 +257,7 @@ class TrajetServiceTest {
         when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
         when(vehiculeService.getById(1L)).thenReturn(vehicule);
         when(trajetRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(chauffeurs.verrouillerEquipe(1L)).thenReturn(java.util.List.of(new ChauffeurAgence("C1", agence, "Aya")));
         trajetService.createTrajet(createTrajetRequest, "user123");
         verify(trajetRepository).save(argThat(t -> t.getOrganisateur() == organisateur));
     }
@@ -379,9 +386,13 @@ class TrajetServiceTest {
     }
 
     @Test
-    void unAdministrateurDoitSelectionnerUnChauffeur() {
-        assertThrows(BusinessException.class, () -> trajetService.createTrajetForAdmin(createTrajetRequest));
-        verifyNoInteractions(trajetRepository);
+    void refuseSansChauffeurAgenceDisponible() {
+        when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
+        when(voyageurRepository.findByMatriculeIgnoreCase("user123")).thenReturn(Optional.of(organisateur));
+        assertThrows(BusinessException.class, () -> trajetService.createTrajet(createTrajetRequest, "user123"));
+        verifyNoInteractions(reservationService);
+        verify(chauffeurs).verrouillerEquipe(agence.getId());
+        verify(trajetRepository, never()).save(any());
     }
 
     @Test
@@ -393,7 +404,12 @@ class TrajetServiceTest {
         when(voyageurService.hasOutstandingBalance(organisateur.getId())).thenReturn(false);
         when(voyageurService.hasActiveRestriction(organisateur.getId())).thenReturn(false);
         when(trajetRepository.findOverlappingTrajets(any(), any(), any(), any())).thenReturn(Collections.emptyList());
-        when(trajetRepository.save(any(Trajet.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(chauffeurs.verrouillerEquipe(1L)).thenReturn(java.util.List.of(new ChauffeurAgence("C1", agence, "Aya")));
+        when(trajetRepository.save(any())).thenAnswer(invocation -> {
+            Trajet cree = invocation.getArgument(0);
+            cree.setId(42L);
+            return cree;
+        });
         when(trajetMapper.toTrajetDto(any(Trajet.class))).thenReturn(trajetDto); // Utiliser le DTO corrigé
 
         // Act
@@ -401,6 +417,9 @@ class TrajetServiceTest {
 
         // Assert
         assertNotNull(result);
+        verify(reservationService).create(42L, organisateur.getId(), organisateur.getId());
+        verify(trajetRepository).save(argThat(t -> t.getChauffeur() == null && t.getChauffeurAgence() != null
+                && t.getOrganisateur() == organisateur));
         assertEquals(0, result.nbPassagersActuels());
         assertEquals(TypeTrajet.PUBLIC, result.typeTrajet());
         assertEquals(0, new BigDecimal("2500.00").compareTo(result.prixParPassager()));

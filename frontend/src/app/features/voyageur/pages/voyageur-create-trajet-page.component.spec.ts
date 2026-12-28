@@ -286,7 +286,7 @@ describe('VoyageurCreateTrajetPage', () => {
     });
     expect(component.message()).toContain('Les invitations sont en attente de paiement');
     vi.runAllTimers();
-    expect(navigateSpy).toHaveBeenCalledWith('/voyageur/profile');
+    expect(navigateSpy).toHaveBeenCalledWith('/voyageur/reservations');
     vi.useRealTimers();
   });
 

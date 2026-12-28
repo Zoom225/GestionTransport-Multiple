@@ -337,6 +337,9 @@
                 reservation.trajetDateTime | ivoireDate: 'dd/MM/yyyy HH:mm:ss'
               }} {{ language.t('voyageur.reservations.abidjanTime') }}</span>
             </div>
+            @if (reservation.placeOrganisateur) {
+              <p class="status-info">{{ language.t('voyageur.reservations.ownerSeat') }}</p>
+            }
             @if (peutAnnulerReservation(reservation)) {
               <div class="ds-data-row">
                 <span class="ds-data-key">{{ language.t('voyageur.reservations.timeBeforeDeparture') }}</span>

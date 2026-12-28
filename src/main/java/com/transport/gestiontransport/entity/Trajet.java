@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
+@org.hibernate.annotations.Check(constraints = "(chauffeur_id is null) <> (chauffeur_agence_code is null)")
 @Table(name = "trajets", indexes = {
         @Index(name = "idx_trajets_recherche", columnList = "type_trajet,statut,ville_depart,ville_arrivee,date_debut"),
         @Index(name = "idx_trajets_chauffeur_creneau", columnList = "chauffeur_id,date_debut,date_fin"),
@@ -34,8 +35,21 @@ public class Trajet extends BaseEntity {
     @JsonBackReference("vehicule-trajets")
     private Vehicule vehicule;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "chauffeur_id", nullable = false)
+    // Les trajets historiques gardent leur conducteur voyageur.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chauffeur_agence_code")
+    private ChauffeurAgence chauffeurAgence;
+
+    public boolean avecChauffeur() { return chauffeurAgence != null || chauffeur != null; }
+
+    public boolean conduitPar(Long id) { return chauffeur != null && chauffeur.getId().equals(id); }
+
+    public boolean organisateurPayant(Long id) {
+        return chauffeurAgence != null && organisateur != null && organisateur.getId().equals(id);
+    }
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chauffeur_id")
     private Voyageur chauffeur;
 
     // Independent from the assigned driver. Historical trips remain unassigned.

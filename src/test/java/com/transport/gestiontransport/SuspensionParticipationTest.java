@@ -39,6 +39,7 @@ class SuspensionParticipationTest {
     @TestConfiguration static class HeureTest {
         @Bean @Primary Horloge horlogeTest() { return new Horloge(); }
     }
+    @Autowired com.transport.gestiontransport.repository.ChauffeurAgenceRepository equipe;
     @Autowired Horloge clock;
     @Autowired VoyageurRepository voyageurs;
     @Autowired AgenceRepository agences;
@@ -228,11 +229,77 @@ class SuspensionParticipationTest {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VOYAGEUR_SUSPENDU"));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"PUBLIC", "PRIVE"})
+    void quatreClientsPayantsEtUnChauffeurAgence(String type) throws Exception {
+        equipe.saveAndFlush(new com.transport.gestiontransport.entity.ChauffeurAgence(
+                UUID.randomUUID().toString(), voiture.getAgence(), "Koffi"));
+        var demande = com.transport.gestiontransport.GeographieTestRequests.create(voiture.getId(),
+                LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3).atTime(10, 0),
+                type, DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
+        mvc.perform(post("/api/trajets").with(user("admin").roles("ADMIN"))
+                        .contentType("application/json").content(json.writeValueAsString(demande)))
+                .andExpect(status().isForbidden());
+        var cree = trajetService.createTrajet(demande, client.getMatricule());
+        assertThat(cree.organisateurId()).isEqualTo(client.getId());
+        assertThat(cree.chauffeurNom()).isEqualTo("Koffi");
+        assertThat(cree.nbPassagersActuels()).isZero();
+        var place = reservations.findByTrajetId(cree.id()).get(0);
+        assertThatThrownBy(() -> reservationService.cancelForUser(place.getId(), client.getId()))
+                .hasMessageContaining("trajet entier");
+        paiementService.pay(place.getId(), client.getId());
+        for (int i = 0; i < 3; i++) {
+            Long id = voyageur().getId();
+            var reservation = reservationService.create(cree.id(), id, type.equals("PUBLIC") ? id : client.getId());
+            paiementService.pay(reservation.getId(), id);
+        }
+        var complet = trajets.findById(cree.id()).orElseThrow();
+        assertThat(complet.getNbPassagersActuels()).isEqualTo(4);
+        assertThat(complet.getStatut()).isEqualTo(StatutTrajet.COMPLET);
+        Long cinquieme = voyageur().getId();
+        assertThatThrownBy(() -> reservationService.create(cree.id(), cinquieme,
+                type.equals("PUBLIC") ? cinquieme : client.getId())).hasMessageContaining("complet");
+        reservationService.cancelTrajet(cree.id(), client.getId());
+        assertThat(reservations.findByTrajetId(cree.id())).hasSize(4)
+                .allMatch(r -> r.getStatut() == StatutReservation.ANNULEE);
+    }
+
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test void expirationOrganisateurAnnuleTrajetEtRembourseAutreClient() {
+        equipe.saveAndFlush(new com.transport.gestiontransport.entity.ChauffeurAgence(
+                UUID.randomUUID().toString(), voiture.getAgence(), "Koffi"));
+        var demande = com.transport.gestiontransport.GeographieTestRequests.create(voiture.getId(),
+                LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3).atTime(10, 0),
+                "PUBLIC", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
+        var cree = trajetService.createTrajet(demande, client.getMatricule());
+        var place = reservations.findByTrajetId(cree.id()).get(0);
+        Long autre = voyageur().getId();
+        var seconde = reservationService.create(cree.id(), autre, autre);
+        paiementService.pay(seconde.getId(), autre);
+        jdbc.update("update reservations set created_at = ? where id = ?", LocalDateTime.now().minusDays(1), place.getId());
+        reservationService.expirePendingReservations();
+        assertThat(trajets.findById(cree.id()).orElseThrow().getStatut()).isEqualTo(StatutTrajet.ANNULE);
+        assertThat(reservations.findById(place.getId()).orElseThrow().getStatut()).isEqualTo(StatutReservation.EXPIREE);
+        assertThat(reservations.findById(seconde.getId()).orElseThrow().getStatut()).isEqualTo(StatutReservation.ANNULEE);
+        assertThat(jdbc.queryForObject("select statut from paiements where reservation_id = ?", String.class,
+                seconde.getId())).isEqualTo("REMBOURSE");
+    }
+
     @Test void parcoursDemonstrationDeLEcheanceALaReactivation() throws Exception {
         Voyageur organisateurScenario = voyageur();
         var demande = com.transport.gestiontransport.GeographieTestRequests.create(voiture.getId(), LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(2).atTime(10, 0),
                 "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
+        equipe.saveAndFlush(new com.transport.gestiontransport.entity.ChauffeurAgence(
+                UUID.randomUUID().toString(), voiture.getAgence(), "Aya"));
         var trajetCree = trajetService.createTrajet(demande, organisateurScenario.getMatricule());
+        assertThat(trajetCree.chauffeurNom()).isEqualTo("Aya");
+        assertThat(trajetCree.chauffeurId()).isNull();
+        var places = reservations.findByTrajetId(trajetCree.id());
+        assertThat(places).hasSize(1);
+        assertThat(places.get(0).getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        paiementService.pay(places.get(0).getId(), organisateurScenario.getId());
+        assertThat(trajets.findById(trajetCree.id()).orElseThrow().getNbPassagersActuels()).isOne();
         clock.instant = demande.trajetDate().minusHours(24).plusSeconds(1)
                 .atZone(com.transport.gestiontransport.config.TransportLocalisation.ZONE).toInstant();
         Instant imputation = clock.instant;

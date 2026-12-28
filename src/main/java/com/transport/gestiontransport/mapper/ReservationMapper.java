@@ -28,6 +28,7 @@ public class ReservationMapper {
                 .id(reservation.getId())
                 .absenceDeclareeLe(reservation.getAbsenceDeclareeLe())
                 .motifAbsence(reservation.getMotifAbsence())
+                .placeOrganisateur(reservation.getTrajet().organisateurPayant(reservation.getVoyageur().getId()))
                 .trajetId(reservation.getTrajet().getId())
                 .trajetDateTime(reservation.getTrajet().getDateDebut())
                 .villeDepart(reservation.getTrajet().getVilleDepart())

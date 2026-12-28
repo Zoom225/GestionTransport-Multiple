@@ -28,6 +28,13 @@ public interface TrajetRepository extends JpaRepository<Trajet, Long> {
     @Query("SELECT t FROM Trajet t LEFT JOIN t.organisateur o WHERE o.id = :id OR (o IS NULL AND t.chauffeur.id = :id)")
     List<Trajet> findOrganisesPar(@Param("id") Long id);
 
+    @Query("""
+        SELECT count(t) > 0 FROM Trajet t WHERE t.chauffeurAgence.code = :code
+        AND t.statut <> com.transport.gestiontransport.entity.enums.StatutTrajet.ANNULE
+        AND t.dateDebut < :fin AND t.dateFin > :debut AND t.id <> :exclu
+        """)
+    boolean chauffeurOccupe(String code, LocalDateTime debut, LocalDateTime fin, Long exclu);
+
     @Query("SELECT count(t) > 0 FROM Trajet t WHERE t.chauffeur.id = :chauffeurId " +
             "AND t.statut <> com.transport.gestiontransport.entity.enums.StatutTrajet.ANNULE " +
             "AND t.dateDebut < :fin AND t.dateFin > :debut AND t.id <> :exclu")

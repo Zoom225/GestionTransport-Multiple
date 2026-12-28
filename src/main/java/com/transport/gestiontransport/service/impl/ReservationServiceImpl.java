@@ -63,7 +63,7 @@ public class ReservationServiceImpl implements ReservationService {
     public Reservation create(Long trajetId, Long voyageurId, Long requesterId) {
         Trajet trajet = verrouillerTrajet(trajetId);
         Voyageur voyageur = voyageurService.getById(voyageurId);
-        if (trajet.getChauffeur() == null) throw new BusinessException("Le chauffeur du trajet est obligatoire.");
+        if (!trajet.avecChauffeur()) throw new BusinessException("Le chauffeur du trajet est obligatoire.");
         if (trajet.getTypeTrajet() == TypeTrajet.PRIVE
                 && !peutInviter(trajet, requesterId)) {
             throw new org.springframework.security.access.AccessDeniedException("Seul l’organisateur ou le chauffeur affecté peut inviter.");
@@ -73,8 +73,14 @@ public class ReservationServiceImpl implements ReservationService {
         }
         eligibilityService.verifier(voyageurId, !voyageurId.equals(requesterId));
         ReglesParticipation.verifierConditionsTrajet(trajet, voyageur, maintenantAbidjan());
+        verifierPlaceOrganisateur(trajet, voyageurId);
         if (reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(trajetId, voyageurId, ACTIVES)) {
             throw new BusinessException("Ce voyageur est déjà inscrit à ce trajet.");
+        }
+        // Une invitation privée consomme une des trois places restantes jusqu’à son expiration.
+        if (trajet.getChauffeurAgence() != null && trajet.getTypeTrajet() == TypeTrajet.PRIVE
+                && reservationRepository.countByTrajetIdAndStatutIn(trajetId, ACTIVES) >= Trajet.MAX_CLIENTS) {
+            throw new BusinessException("Les quatre places sont déjà demandées.");
         }
         Reservation reservation = reservationRepository.save(Reservation.builder()
                 .trajet(trajet).voyageur(voyageur).statut(StatutReservation.EN_ATTENTE).build());
@@ -129,7 +135,7 @@ public class ReservationServiceImpl implements ReservationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable."));
         voyageur.verifierZoneVip(trajet.getVehicule());
         return reservationRepository.findByTrajetId(trajetId).stream()
-                .filter(r -> trajet.getChauffeur().getId().equals(voyageur.getId())
+                .filter(r -> trajet.conduitPar(voyageur.getId())
                         || r.getVoyageur().getId().equals(voyageur.getId())).toList();
     }
 
@@ -168,6 +174,7 @@ public class ReservationServiceImpl implements ReservationService {
         }
         eligibilityService.verifier(voyageurId, false);
         ReglesParticipation.verifierConditionsTrajet(trajet, reservation.getVoyageur(), maintenantAbidjan());
+        verifierPlaceOrganisateur(trajet, voyageurId);
         if (estExpiree(reservation)) throw new BusinessException("Le délai de paiement de cette réservation est expiré.");
         if (paiement.getMontant().compareTo(TrajetService.PRIX_CLIENT_XOF) != 0) {
             throw new BusinessException("Ce montant historique nécessite une régularisation ; il ne sera pas modifié automatiquement.");
@@ -196,10 +203,28 @@ public class ReservationServiceImpl implements ReservationService {
         if (estExpiree(reservation)) throw new BusinessException("Le délai de paiement est expiré.");
         eligibilityService.verifier(reservation.getVoyageur().getId(), false);
         ReglesParticipation.verifierConditionsTrajet(trajet, reservation.getVoyageur(), maintenantAbidjan());
+        verifierPlaceOrganisateur(trajet, reservation.getVoyageur().getId());
         reservation.setStatut(StatutReservation.CONFIRMEE);
         modifierCompteur(trajet, 1);
         reservationRepository.save(reservation);
         evenements.publishEvent(AlertesReservation.Changement.de(reservation));
+    }
+
+    // La dernière place reste disponible pour l’organisateur tant qu’il n’a pas payé.
+    private void verifierPlaceOrganisateur(Trajet trajet, Long client) {
+        Voyageur organisateur = trajet.getOrganisateur();
+        if (trajet.getChauffeurAgence() != null && organisateur != null && !trajet.organisateurPayant(client)
+                && trajet.getNbPassagersActuels() >= Trajet.MAX_CLIENTS - 1
+                && !reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(
+                        trajet.getId(), organisateur.getId(), List.of(StatutReservation.CONFIRMEE))) {
+            throw new BusinessException("La dernière place est réservée à l’organisateur.");
+        }
+    }
+
+    private void verifierAnnulationIndividuelle(Reservation reservation, Trajet trajet) {
+        if (trajet.organisateurPayant(reservation.getVoyageur().getId())) {
+            throw new BusinessException("Pour retirer votre place d’organisateur, annulez le trajet entier.");
+        }
     }
 
     // Applique l’annulation de la réservation et ses effets sur la place.
@@ -209,6 +234,7 @@ public class ReservationServiceImpl implements ReservationService {
         Reservation reservation = getById(reservationId);
         Trajet trajet = verrouillerTrajet(reservation.getTrajet().getId());
         entityManager.refresh(reservation);
+        verifierAnnulationIndividuelle(reservation, trajet);
         annulerReservation(reservation, trajet, LocalDateTime.now(clock));
     }
 
@@ -219,6 +245,10 @@ public class ReservationServiceImpl implements ReservationService {
         if (!trajet.getDateDebut().isAfter(maintenant)) {
             throw new BusinessException("L'annulation n'est plus autorisée dès le départ.");
         }
+        solderAnnulation(reservation, trajet);
+    }
+
+    private void solderAnnulation(Reservation reservation, Trajet trajet) {
         boolean confirmee = reservation.getStatut() == StatutReservation.CONFIRMEE;
         reservation.setStatut(StatutReservation.ANNULEE);
         annulerPaiement(reservation);
@@ -235,10 +265,11 @@ public class ReservationServiceImpl implements ReservationService {
         Trajet trajet = verrouillerTrajet(reservation.getTrajet().getId());
         entityManager.refresh(reservation);
         if (!reservation.getVoyageur().getId().equals(voyageurId)
-                && !trajet.getChauffeur().getId().equals(voyageurId)) {
+                && !trajet.conduitPar(voyageurId)) {
             throw new org.springframework.security.access.AccessDeniedException("Seul le client ou le chauffeur peut annuler cette réservation.");
         }
         LocalDateTime maintenant = LocalDateTime.now(clock);
+        verifierAnnulationIndividuelle(reservation, trajet);
         boolean tardive = annulationTardiveActive
                 && reservation.getVoyageur().getId().equals(voyageurId)
                 && reservation.getStatut() == StatutReservation.CONFIRMEE
@@ -323,16 +354,32 @@ public class ReservationServiceImpl implements ReservationService {
     public void expirePendingReservations() {
         for (Reservation reservation : reservationRepository.findByStatutOrderByTrajetIdAscIdAsc(StatutReservation.EN_ATTENTE)) {
             if (!TrajetService.estQualifiePourCovoiturage(reservation.getTrajet())) continue;
-            if (!estExpiree(reservation)) continue;
-            verrouillerTrajet(reservation.getTrajet().getId());
+            Trajet trajet = reservation.getTrajet();
+            boolean responsable = trajet.organisateurPayant(reservation.getVoyageur().getId());
+            if (!estExpiree(reservation) && !(responsable && !trajet.getDateDebut().isAfter(maintenantAbidjan()))) continue;
+            trajet = verrouillerTrajet(trajet.getId());
             entityManager.refresh(reservation);
-            if (reservation.getStatut() == StatutReservation.EN_ATTENTE && estExpiree(reservation)) {
+            if (reservation.getStatut() == StatutReservation.EN_ATTENTE
+                    && (estExpiree(reservation) || responsable && !trajet.getDateDebut().isAfter(maintenantAbidjan()))) {
+                if (responsable) annulerTrajetImpaye(trajet, reservation.getId());
                 reservation.setStatut(StatutReservation.EXPIREE);
                 annulerPaiement(reservation);
                 reservationRepository.save(reservation);
                 evenements.publishEvent(AlertesReservation.Changement.de(reservation));
             }
         }
+    }
+
+    // Un départ sans organisateur payé est annulé, les paiements des autres passagers sont remboursés.
+    private void annulerTrajetImpaye(Trajet trajet, Long demande) {
+        for (Reservation autre : reservationRepository.findByTrajetId(trajet.getId())) {
+            if (demande.equals(autre.getId())) continue;
+            entityManager.refresh(autre);
+            if (ACTIVES.contains(autre.getStatut())) solderAnnulation(autre, trajet);
+        }
+        trajet.setStatut(StatutTrajet.ANNULE);
+        trajet.setDateAnnulation(maintenantAbidjan());
+        trajetRepository.save(trajet);
     }
 
     private Trajet verrouillerTrajet(Long id) {

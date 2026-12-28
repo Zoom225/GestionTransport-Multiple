@@ -10,6 +10,8 @@ import com.transport.gestiontransport.entity.enums.StatutReservation;
 
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+    long countByTrajetIdAndStatutIn(Long trajetId, Collection<StatutReservation> statuts);
+
     boolean existsByTrajetId(Long trajetId);
 
     List<Reservation> findByTrajetId(Long trajetId);
