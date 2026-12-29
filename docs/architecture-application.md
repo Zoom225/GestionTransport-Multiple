@@ -5,10 +5,10 @@ Pour retrouver une méthode dans IntelliJ, utiliser **Ctrl + Maj + N** avec le n
 ## Suivre un trajet
 
 1. Dans Angular, `voyageur-create-trajet-page.component.ts` prépare la demande avec `submit()`. La couche `core/api` se charge des appels HTTP.
-2. Dans Spring, `TrajetController.createTrajet()` reçoit le DTO. `TrajetServiceImpl` orchestre la création, vérifie les droits et contrôle le chauffeur.
+2. Dans Spring, `TrajetController.createTrajet()` reçoit le DTO. `TrajetServiceImpl` orchestre la création, vérifie les droits du voyageur et affecte un chauffeur disponible de l’agence.
 3. [PlanningVehicule.verifierCreneau](../src/main/java/com/transport/gestiontransport/service/PlanningVehicule.java) calcule la fin à partir de la durée définie par l’agence. Il contrôle les fermetures, les heures d’ouverture et les conflits du véhicule en incluant la pause. La création passe un identifiant nul. La modification exclut seulement le trajet qu’elle modifie.
 4. `TrajetRepository.findOverlappingTrajets()` interroge PostgreSQL. Les transactions et verrous restent dans le parcours métier appelant. La vérification du créneau ne réserve pas à elle seule une place.
-5. Le mapper convertit le résultat en DTO pour la réponse. Les exceptions métier suivent le traitement centralisé de l’API.
+5. La réservation et le paiement en attente de l’organisateur sont créés dans la transaction du trajet. Le mapper distingue les places confirmées des places encore accessibles. Une invitation privée en attente immobilise une place. Une demande publique ordinaire ne la bloque pas avant son paiement. Les exceptions métier suivent le traitement centralisé de l’API.
 
 ## Où modifier le projet
 

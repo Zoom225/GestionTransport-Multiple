@@ -121,6 +121,7 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TrajetDto> findAllTrajets() {
         return trajetRepository.findAll().stream()
                 .map(trajetMapper::toTrajetDto)
@@ -172,6 +173,7 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TrajetDto> findByAgence(Long agenceId) {
         return trajetRepository.findByVehiculeAgenceId(agenceId)
                 .stream()
@@ -230,6 +232,10 @@ public class TrajetServiceImpl implements TrajetService {
         Voyageur organisateur = trajet.getOrganisateur() != null ? trajet.getOrganisateur() : trajet.getChauffeur();
         if (organisateur == null || !organisateur.getId().equals(request.getOrganisateurId())) {
             throw new AccessDeniedException("Seul l’organisateur peut modifier ce trajet.");
+        }
+
+        if (trajet.getDateDebut() != null && !trajet.getDateDebut().isAfter(LocalDateTime.now(clock))) {
+            throw new BusinessException("Impossible de modifier un trajet après son départ.");
         }
 
         if (trajet.getTypeTrajet() == TypeTrajet.PRIVE && request.getTypeTrajet() == TypeTrajet.PUBLIC) {

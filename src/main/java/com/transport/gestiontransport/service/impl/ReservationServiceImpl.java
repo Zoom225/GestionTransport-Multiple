@@ -110,6 +110,12 @@ public class ReservationServiceImpl implements ReservationService {
         return result;
     }
 
+    // Le droit de gestion du voyageur organisateur se limite à ses propres trajets privés.
+    private boolean gereInvitations(Trajet trajet, Long id) {
+        return trajet.conduitPar(id)
+                || (trajet.getTypeTrajet() == TypeTrajet.PRIVE && trajet.organisateurPayant(id));
+    }
+
     private boolean peutInviter(Trajet trajet, Long auteurId) {
         Voyageur auteur = trajet.getOrganisateur();
         if (auteur == null || !auteur.getId().equals(auteurId)) auteur = trajet.getChauffeur();
@@ -135,7 +141,7 @@ public class ReservationServiceImpl implements ReservationService {
                 .orElseThrow(() -> new ResourceNotFoundException("Trajet introuvable."));
         voyageur.verifierZoneVip(trajet.getVehicule());
         return reservationRepository.findByTrajetId(trajetId).stream()
-                .filter(r -> trajet.conduitPar(voyageur.getId())
+                .filter(r -> gereInvitations(trajet, voyageur.getId())
                         || r.getVoyageur().getId().equals(voyageur.getId())).toList();
     }
 
@@ -265,8 +271,8 @@ public class ReservationServiceImpl implements ReservationService {
         Trajet trajet = verrouillerTrajet(reservation.getTrajet().getId());
         entityManager.refresh(reservation);
         if (!reservation.getVoyageur().getId().equals(voyageurId)
-                && !trajet.conduitPar(voyageurId)) {
-            throw new org.springframework.security.access.AccessDeniedException("Seul le client ou le chauffeur peut annuler cette réservation.");
+                && !gereInvitations(trajet, voyageurId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Vous ne pouvez pas annuler cette réservation.");
         }
         LocalDateTime maintenant = LocalDateTime.now(clock);
         verifierAnnulationIndividuelle(reservation, trajet);

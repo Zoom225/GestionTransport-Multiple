@@ -112,6 +112,7 @@ export class AdminTrajetsPage {
   // Le serveur vérifie aussi les anciennes réservations et les restrictions liées.
   peutSupprimer(trajet: TrajetResponse): boolean {
     return trajet.statut === 'PLANIFIE' && trajet.nbPassagersActuels === 0 &&
+      (trajet.placesRestantes ?? 4) === 4 &&
       !trajet.sanctionImputeeLe && !trajet.sanctionPayeeLe &&
       instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
@@ -216,6 +217,11 @@ export class AdminTrajetsPage {
 
   typeBadgeClass(type: TrajetResponse['typeTrajet']): string {
     return type === 'PRIVE' ? 'ds-badge-info' : 'ds-badge-neutral';
+  }
+
+  departPasse(trajet: TrajetResponse): boolean {
+    return trajet.statut !== 'ANNULE' &&
+      instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() <= Date.now();
   }
 
   statusBadgeClass(statut: TrajetResponse['statut']): string {

@@ -67,7 +67,8 @@ export class VoyageurReservationsPage {
   readonly organisedTrajets = signal<TrajetResponse[]>([]);
   // Ne retourne que les trajets PRIVE pour la gestion des passagers
   readonly managedTrajets = computed(() =>
-    this.organisedTrajets().filter((m) => m.typeTrajet === 'PRIVE'),
+    this.organisedTrajets().filter((m) => m.typeTrajet === 'PRIVE'
+      && m.statut !== 'ANNULE' && instantIvoirien(m.date + 'T' + m.heureDebut).getTime() > this.maintenant()),
   );
   readonly selectedManagedTrajet = computed(() => {
     const trajetId = this.managedTrajetId();

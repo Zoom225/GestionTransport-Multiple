@@ -125,6 +125,7 @@ public class Trajet extends BaseEntity {
 
     private LocalDateTime dateConversionPublic;
 
+    @org.hibernate.annotations.BatchSize(size = 32)
     @OneToMany(mappedBy = "trajet", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference("trajet-reservations")
     private List<Reservation> reservations;

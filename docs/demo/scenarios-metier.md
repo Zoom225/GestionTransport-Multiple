@@ -10,7 +10,7 @@ Le [guide de défense](guide-defense-4-voyageurs.md) décrit les profils et les 
 | Paiement simulé | Montant de 2 500 FCFA, réservation confirmée et second paiement refusé |
 | Historique | Réservations confirmées, annulées et expirées ; paiement remboursé |
 | Annulation avant départ | Réservation annulée et paiement simulé remboursé |
-| Création | G1001 propose un trajet sur un créneau libre avec chauffeur authentifié |
+| Création | G1001 organise son trajet. L’agence affecte un chauffeur distinct et G1001 paie sa place dans Mes réservations. |
 | Trajet complet | Quatre places clients et refus d’une place supplémentaire vérifiés en test PostgreSQL |
 | Suspension | Motif, montant de 10 000 FCFA, début et fin visibles. Réservation et création refusées. |
 | Régularisation | Dette réglée, suspension de 168 h conservée jusqu'à son échéance et historique conservé |
@@ -20,6 +20,6 @@ Le [guide de défense](guide-defense-4-voyageurs.md) décrit les profils et les 
 | Déconnexion | Jeton local supprimé, route protégée redirigée vers la connexion ; reconnexion possible |
 | Concurrence | Tests PostgreSQL de dernière place, paiements et sanctions concurrents dans `PostgresBaselineTest` |
 
-L'expiration normale est vérifiée dans `ReservationServiceImpl` lors du paiement et par le traitement des demandes en attente. L'interface affiche les statuts ; elle ne fournit pas de compte à rebours. La réservation temporaire du jeu expire 30 minutes après sa création. Reset la régénère sans modifier cette règle.
+L'expiration normale est vérifiée dans `ReservationServiceImpl` lors du paiement et par le traitement des demandes en attente. L’écran affiche l’échéance du paiement et distingue le temps restant avant le départ. La réservation temporaire du jeu expire 30 minutes après sa création. Reset la régénère sans modifier cette règle.
 
 Les refus testés concernent les règles métier : expiration, suspension, capacité, périmètre et doublon. Aucun prestataire bancaire n'est intégré ; un refus bancaire externe n'est pas simulé. Les paiements et remboursements présentés sont explicitement des simulations.

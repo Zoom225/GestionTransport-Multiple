@@ -27,6 +27,12 @@ beforeEach(() => {
 
 afterEach(() => { vi.restoreAllMocks(); TestBed.resetTestingModule(); });
 
+it('distingue les départs passés et protège une place organisateur impayée', () => {
+  expect(page.departPasse({ ...trajet, date: '2000-01-01' })).toBe(true);
+  expect(page.departPasse({ ...trajet, date: '2000-01-01', statut: 'ANNULE' })).toBe(false);
+  expect(page.peutSupprimer({ ...trajet, placesRestantes: 3 })).toBe(false);
+});
+
 it('préserve les trajets protégés ou non confirmés', () => {
   page.supprimer({ ...trajet, nbPassagersActuels: 1 });
   page.supprimer({ ...trajet, statut: 'ANNULE' });

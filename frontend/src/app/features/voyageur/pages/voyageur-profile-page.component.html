@@ -191,8 +191,13 @@
               {{ trajet.heureDebut }}</span
             >
             <strong
-              >{{ trajet.statut }} · {{ trajet.placesRestantes ?? 4 - trajet.nbPassagersActuels }}/4
-              places restantes</strong
+              >@if (trajet.statut === 'ANNULE') {
+                {{ language.t('common.trajetCanceled') }}
+              } @else if (!estFutur(trajet)) {
+                {{ language.t('common.trajetDeparted') }}
+              } @else {
+                {{ trajet.statut }} · {{ trajet.placesRestantes ?? 4 - trajet.nbPassagersActuels }}/4 places restantes
+              }</strong
             >
             <span>{{ language.t('transport.driver') }} · {{ trajet.chauffeurNom }}</span>
             @if (peutAnnuler(trajet)) {

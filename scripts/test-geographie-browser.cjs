@@ -463,6 +463,7 @@ async function verifierRecherche(browser, report) {
       assert.equal(place.statut, "EN_ATTENTE");
       assert.equal(place.paiement.montant, 2500);
       assert.equal(trip.nbPassagersActuels, 0);
+      assert.equal(trip.placesRestantes, 3);
       if (report.creations.length === 0) {
         // Le paiement de l’organisateur doit être accessible dans le formulaire réel.
         await page.waitForURL("**/voyageur/reservations");

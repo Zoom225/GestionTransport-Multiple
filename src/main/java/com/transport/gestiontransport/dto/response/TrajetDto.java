@@ -30,7 +30,8 @@ Long id,
         String chauffeurNom,
         LocalDateTime sanctionImputeeLe,
         LocalDateTime sanctionPayeeLe,
-        GeographieResume geographie
+        GeographieResume geographie,
+        @com.fasterxml.jackson.annotation.JsonIgnore int placesBloquees
 ) {
     public TrajetDto(Long id,
         Long vehiculeId,
@@ -53,7 +54,7 @@ Long id,
         String chauffeurNom,
         LocalDateTime sanctionImputeeLe,
         LocalDateTime sanctionPayeeLe) {
-        this(id, vehiculeId, vehiculeNom, agenceNom, organisateurId, organisateurNom, date, heureDebut, heureFin, typeTrajet, statut, nbPassagersActuels, prixParPassager, dateConversionPublic, villeDepart, villeArrivee, agenceId, chauffeurId, chauffeurNom, sanctionImputeeLe, sanctionPayeeLe, null);
+        this(id, vehiculeId, vehiculeNom, agenceNom, organisateurId, organisateurNom, date, heureDebut, heureFin, typeTrajet, statut, nbPassagersActuels, prixParPassager, dateConversionPublic, villeDepart, villeArrivee, agenceId, chauffeurId, chauffeurNom, sanctionImputeeLe, sanctionPayeeLe, null, 0);
     }
 
     @com.fasterxml.jackson.annotation.JsonProperty
@@ -88,7 +89,11 @@ Long id,
     public String chauffeurNom() { return chauffeurNom; }
 
     @com.fasterxml.jackson.annotation.JsonProperty
-    public int placesRestantes() { return com.transport.gestiontransport.entity.Trajet.MAX_CLIENTS - (nbPassagersActuels == null ? 0 : nbPassagersActuels); }
+    public int placesRestantes() {
+        if (statut == StatutTrajet.ANNULE || statut == StatutTrajet.COMPLET) return 0;
+        int confirmes = nbPassagersActuels == null ? 0 : nbPassagersActuels;
+        return Math.max(0, placesMaximum() - confirmes - placesBloquees);
+    }
 
     @com.fasterxml.jackson.annotation.JsonProperty
     public int placesMaximum() { return com.transport.gestiontransport.entity.Trajet.MAX_CLIENTS; }

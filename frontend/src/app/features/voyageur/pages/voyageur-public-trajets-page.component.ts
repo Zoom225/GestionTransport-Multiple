@@ -182,7 +182,9 @@ export class VoyageurPublicTrajetsPage {
       return false;
     }
 
-    return trajet.statut === 'PLANIFIE' && trajet.nbPassagersActuels < 4;
+    return trajet.statut === 'PLANIFIE' && !this.isAssignedDriver(trajet)
+      && (trajet.placesRestantes ?? 4 - trajet.nbPassagersActuels) > 0
+      && instantIvoirien(trajet.date + 'T' + trajet.heureDebut).getTime() > Date.now();
   }
 
   canModify(trajet: TrajetResponse): boolean {

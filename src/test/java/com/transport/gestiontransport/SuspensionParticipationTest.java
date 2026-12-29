@@ -264,6 +264,30 @@ class SuspensionParticipationTest {
                 .allMatch(r -> r.getStatut() == StatutReservation.ANNULEE);
     }
 
+    @Test void seulOrganisateurPriveGereSesInvites() throws Exception {
+        equipe.saveAndFlush(new com.transport.gestiontransport.entity.ChauffeurAgence(
+                UUID.randomUUID().toString(), voiture.getAgence(), "Koffi"));
+        var demande = com.transport.gestiontransport.GeographieTestRequests.create(voiture.getId(),
+                LocalDate.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3).atTime(10, 0),
+                "PRIVE", DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, false, null);
+        var cree = trajetService.createTrajet(demande, client.getMatricule());
+        assertThat(cree.placesRestantes()).isEqualTo(3);
+        Voyageur invite = voyageur();
+        var place = reservationService.create(cree.id(), invite.getId(), client.getId());
+        var tiers = voyageur();
+        var autre = reservationService.create(cree.id(), tiers.getId(), client.getId());
+        String liste = "/api/reservations/trajet/" + cree.id();
+        mvc.perform(get(liste).with(user(client.getMatricule()).roles("VOYAGEUR")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
+        mvc.perform(get(liste).with(user(invite.getMatricule()).roles("VOYAGEUR")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(place.getId()));
+        assertThatThrownBy(() -> reservationService.cancelForUser(autre.getId(), invite.getId()))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        reservationService.cancelForUser(autre.getId(), client.getId());
+        assertThat(reservations.findById(autre.getId()).orElseThrow().getStatut()).isEqualTo(StatutReservation.ANNULEE);
+    }
+
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test void expirationOrganisateurAnnuleTrajetEtRembourseAutreClient() {
