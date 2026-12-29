@@ -32,13 +32,13 @@ class VoyageurEligibilityServiceTest {
         assertThat(s.statut(1L).peutParticiper()).isFalse();
         assertThatThrownBy(() -> s.verifier(1L, false)).isInstanceOf(ParticipationException.class)
                 .hasMessageContaining("est suspendu jusqu'au")
-                .hasMessageContaining("trajet privé incomplet")
+                .hasMessageContaining("défaut de règlement")
                 .hasMessageContaining("ni créer ni rejoindre un trajet");
     }
     @Test void paiementAnticipeNeLevePasLaSuspension() {
         var s = service(0, debut.plusSeconds(3600));
         assertThat(s.statut(1L).finSuspension()).isEqualTo(fin);
-        assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("sanction de 10 000 FCFA est réglée")
+        assertThatThrownBy(() -> s.verifier(1L, false)).hasMessageContaining("solde est réglé")
                 .hasMessageContaining("suspension reste toutefois active");
     }
     @Test void suspensionExpireeDetteImpayeeBloque() {

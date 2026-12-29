@@ -104,17 +104,22 @@ class PostgresBaselineTest {
         Voyageur organisateur = voyageur();
         trajet.setOrganisateur(organisateur);
         trajet.setTypeTrajet(TypeTrajet.PRIVE);
-        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12));
+        trajet.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(26));
         trajet.setDateFin(trajet.getDateDebut().plusMinutes(90));
+        trajet.setNbPassagersActuels(1);
         trajets.saveAndFlush(trajet);
+        reservations.saveAndFlush(Reservation.builder().trajet(trajet).voyageur(organisateur).statut(StatutReservation.CONFIRMEE).build());
         Long trajetId = trajet.getId();
         Long organisateurId = organisateur.getId();
         Long chauffeurId = trajet.getChauffeur().getId();
         assertThat(organisateurId).isNotEqualTo(chauffeurId);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            executerSimultanement(pool, () -> trajetService.imputerSanctionTrajetPriveIncomplet(trajetId));
-            assertThat(voyageurs.findById(organisateurId).orElseThrow().getSolde()).isEqualByComparingTo("10000.00");
+            executerSimultanement(pool, () -> trajetService.traiterComplementPrive(trajetId));
+            assertThat(voyageurs.findById(organisateurId).orElseThrow().getSolde()).isZero();
+            var facture = restrictions.findByTrajetOrigineId(trajetId).orElseThrow();
+            assertThat(facture.getMontantSanction()).isEqualByComparingTo("7500");
+            assertThat(facture.getDebutSuspension()).isNull();
             assertThat(voyageurs.findById(chauffeurId).orElseThrow().getSolde()).isZero();
             assertThat(trajets.findById(trajetId).orElseThrow().getSanctionIncompletImputeeLe()).isNotNull();
 
@@ -146,16 +151,20 @@ class PostgresBaselineTest {
         Voyageur client = voyageur();
         prive.setOrganisateur(client);
         prive.setTypeTrajet(TypeTrajet.PRIVE);
-        prive.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12));
+        prive.setDateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(26));
         prive.setDateFin(prive.getDateDebut().plusMinutes(90));
+        prive.setNbPassagersActuels(1);
         trajets.saveAndFlush(prive);
+        reservations.saveAndFlush(Reservation.builder().trajet(prive).voyageur(client).statut(StatutReservation.CONFIRMEE).build());
+        trajetService.traiterComplementPrive(prive.getId());
+        jdbc.update("update trajets set sanction_incomplet_imputee_le = date_debut where id = ?", prive.getId());
         Trajet publicTrajet = trajetVide();
         CyclicBarrier depart = new CyclicBarrier(3);
         ExecutorService pool = Executors.newFixedThreadPool(3);
         try {
             Future<?> sanction = pool.submit(() -> {
                 depart.await(10, TimeUnit.SECONDS);
-                trajetService.imputerSanctionTrajetPriveIncomplet(prive.getId());
+                trajetService.traiterComplementPrive(prive.getId());
                 return null;
             });
             Future<Boolean> paiement = pool.submit(() -> {
@@ -172,7 +181,7 @@ class PostgresBaselineTest {
             sanction.get(30, TimeUnit.SECONDS);
             boolean reglee = paiement.get(30, TimeUnit.SECONDS);
             inscription.get(30, TimeUnit.SECONDS);
-            assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo(reglee ? "0.00" : "10000.00");
+            assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo(reglee ? "0.00" : "7500.00");
             var historique = restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId());
             assertThat(historique).hasSize(1);
             assertThat(java.time.Duration.between(historique.getFirst().getDebutSuspension(), historique.getFirst().getFinSuspension()))

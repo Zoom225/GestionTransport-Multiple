@@ -291,6 +291,8 @@ describe('VoyageurCreateTrajetPage', () => {
     expect(caseConsentement().checked).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('24 h');
     expect(fixture.nativeElement.textContent).toContain('10 000 FCFA');
+    expect(fixture.nativeElement.textContent).toContain('2 500 FCFA par place non confirmée');
+    expect(fixture.nativeElement.textContent).toContain('7 jours');
     caseConsentement().click();
     expect(controls.publicationAutomatiqueAutorisee.value).toBe(true);
     controls.typeTrajet.setValue('PUBLIC');

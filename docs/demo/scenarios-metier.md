@@ -12,7 +12,8 @@ Le [guide de défense](guide-defense-4-voyageurs.md) décrit les profils et les 
 | Annulation avant départ | Réservation annulée et paiement simulé remboursé |
 | Création | G1001 organise son trajet. L’agence affecte un chauffeur distinct et G1001 paie sa place dans Mes réservations. |
 | Trajet complet | Quatre places clients et refus d’une place supplémentaire vérifiés en test PostgreSQL |
-| Suspension | Motif, montant de 10 000 FCFA, début et fin visibles. Réservation et création refusées. |
+| Complément privé | Deux places confirmées au départ donnent 5 000 FCFA à régler sous 24 h dans le profil, même après conversion. Seul un retard entraîne sept jours de suspension. |
+| Suspension historique | Motif, montant de 10 000 FCFA, début et fin visibles. Réservation et création refusées. |
 | Régularisation | Dette réglée, suspension de 168 h conservée jusqu'à son échéance et historique conservé |
 | Administrateur GLOBAL | Consultation des ressources des cinq agences |
 | Administrateur AGENCE | Liste filtrée ; accès explicite à l'autre agence refusé par le contrôle métier HTTP 400 |

@@ -242,6 +242,10 @@ public class TrajetServiceImpl implements TrajetService {
             throw new BusinessException("Impossible de modifier un trajet après son départ.");
         }
 
+        if (trajet.getTypeTrajet() == TypeTrajet.PUBLIC && request.getTypeTrajet() == TypeTrajet.PRIVE
+                && trajet.getDateConversionPublic() == null) {
+            throw new BusinessException("Un trajet créé public ne peut pas devenir un engagement privé.");
+        }
         if (trajet.getTypeTrajet() == TypeTrajet.PRIVE && request.getTypeTrajet() == TypeTrajet.PUBLIC) {
             throw new BusinessException("La conversion d’un trajet privé en trajet public doit suivre le parcours de publication.");
         }
@@ -326,76 +330,82 @@ public class TrajetServiceImpl implements TrajetService {
         LocalDateTime maintenant = LocalDateTime.ofInstant(clock.instant(), com.transport.gestiontransport.config.TransportLocalisation.ZONE);
         List<Trajet> trajets24h = trajetRepository.findByDateDebutBetweenAndStatut(maintenant, maintenant.plusHours(24), StatutTrajet.PLANIFIE);
 
-        // 1. Conversion automatique si autorisée par l’organisateur
+        // La publication à H-24 et le règlement après départ sont indépendants.
         trajets24h.stream()
                 .filter(t -> t.getTypeTrajet() == TypeTrajet.PRIVE && t.isPublicationAutomatiqueAutorisee())
+                .filter(t -> t.getDateDebut().isAfter(maintenant) && t.getNbPassagersActuels() < Trajet.MAX_CLIENTS)
                 .forEach(t -> convertToPublic(t.getId()));
 
-        // 2. Trajet privé sans consentement de conversion restant incomplet (< 4 passagers) :
-        // L'organisateur identifié est redevable des quatre places (10 000 FCFA), jamais le chauffeur affecté.
-        trajets24h.stream()
-                .filter(t -> t.getTypeTrajet() == TypeTrajet.PRIVE && !t.isPublicationAutomatiqueAutorisee())
-                .filter(t -> t.getNbPassagersActuels() < Trajet.MAX_CLIENTS)
-                .forEach(t -> imputerSanctionTrajetPriveIncomplet(t.getId()));
+        trajetRepository.departsIncomplets(maintenant).forEach(this::traiterComplementPrive);
+        trajetRepository.complementsEchus(maintenant.minus(ComplementPrive.DELAI))
+                .forEach(this::traiterComplementPrive);
     }
 
-    // Impute la pénalité prévue pour un trajet privé incomplet éligible.
-    @Override
-    @Transactional
-    public void imputerSanctionTrajetPriveIncomplet(Long trajetId) {
-        Trajet trajet = getTrajetEntityById(trajetId);
+    private Trajet verrouillerComplement(Long id) {
+        Trajet trajet = getTrajetEntityById(id);
         entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(trajet);
-        java.time.Instant instantSanction = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        LocalDateTime maintenant = LocalDateTime.ofInstant(instantSanction, com.transport.gestiontransport.config.TransportLocalisation.ZONE);
-        if (trajet.getOrganisateur() == null || trajet.getSanctionIncompletImputeeLe() != null
-                || trajet.getTypeTrajet() != TypeTrajet.PRIVE || trajet.isPublicationAutomatiqueAutorisee()
-                || trajet.getStatut() != StatutTrajet.PLANIFIE || !trajet.getDateDebut().isAfter(maintenant)
-                || trajet.getDateDebut().isAfter(maintenant.plusHours(24))
-                || trajet.getNbPassagersActuels() >= Trajet.MAX_CLIENTS) return;
-        if (trajet.getChauffeurAgence() != null && !reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(
-                trajetId, trajet.getOrganisateur().getId(), List.of(StatutReservation.CONFIRMEE))) return;
-        Voyageur organisateur = voyageurRepository.findByIdForUpdate(trajet.getOrganisateur().getId())
+        return trajet;
+    }
+
+    private Voyageur verrouillerOrganisateur(Long id) {
+        Voyageur organisateur = voyageurRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Organisateur introuvable."));
         entityManager.refresh(organisateur);
-        // Timestamp the actual sanction after any wait for the organiser's lock.
-        instantSanction = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        maintenant = LocalDateTime.ofInstant(instantSanction, com.transport.gestiontransport.config.TransportLocalisation.ZONE);
-        organisateur.setSolde(organisateur.getSolde().add(PRIX_TRAJET_XOF));
-        java.time.Instant finSuspension = instantSanction.plus(java.time.Duration.ofHours(168));
-        restrictionRepository.save(Restriction.builder().voyageur(organisateur).trajetOrigine(trajet)
-                .sourceEvenement("trajet-prive-incomplet:" + trajetId)
-                .motif("Suspension automatique de 168 heures : trajet privé incomplet")
-                .montantSanction(PRIX_TRAJET_XOF)
-                .debutSuspension(instantSanction).finSuspension(finSuspension)
-                .dateDebut(java.time.LocalDate.ofInstant(instantSanction, java.time.ZoneOffset.UTC))
-                .dateFin(java.time.LocalDate.ofInstant(finSuspension, java.time.ZoneOffset.UTC)).build());
-        trajet.setSanctionIncompletImputeeLe(maintenant);
-        voyageurRepository.save(organisateur);
+        return organisateur;
+    }
+
+    private java.time.Instant instantCourant() {
+        return clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    }
+
+    @Override
+    @Transactional
+    public void traiterComplementPrive(Long trajetId) {
+        Trajet trajet = verrouillerComplement(trajetId);
+        if (trajet.getSanctionIncompletPayeeLe() != null) return;
+        if (trajet.getSanctionIncompletImputeeLe() != null) {
+            var ligne = restrictionRepository.findByTrajetOrigineId(trajetId).orElse(null);
+            if (ComplementPrive.echeance(ligne) != null && ligne.getDebutSuspension() == null) {
+                verrouillerOrganisateur(trajet.getOrganisateur().getId());
+                ComplementPrive.verifierRetard(ligne, instantCourant());
+            }
+            return;
+        }
+        LocalDateTime emission = LocalDateTime.ofInstant(instantCourant(),
+                com.transport.gestiontransport.config.TransportLocalisation.ZONE);
+        if (!ComplementPrive.concerne(trajet, emission)) return;
+        // Un organisateur qui n’a jamais payé sa place relève de l’expiration de réservation.
+        if (!reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(
+                trajetId, trajet.getOrganisateur().getId(), List.of(StatutReservation.CONFIRMEE))) return;
+        restrictionRepository.save(ComplementPrive.emettre(trajet, emission));
         trajetRepository.save(trajet);
     }
 
-    // Enregistre le règlement de la sanction de l’organisateur.
+    // Le solde bloquant ne contient que les impayés échus et les sanctions historiques.
     @Override
     @Transactional
     public void payerSanction(Long trajetId, Long voyageurId) {
-        Trajet trajet = getTrajetEntityById(trajetId);
-        entityManager.lock(trajet, LockModeType.PESSIMISTIC_WRITE);
-        entityManager.refresh(trajet);
+        Trajet trajet = verrouillerComplement(trajetId);
         if (trajet.getOrganisateur() == null || !trajet.getOrganisateur().getId().equals(voyageurId)) {
-            throw new org.springframework.security.access.AccessDeniedException("Seul l'organisateur peut regler cette sanction.");
+            throw new AccessDeniedException("Seul l’organisateur peut régler ce montant.");
         }
-        if (trajet.getSanctionIncompletImputeeLe() == null) throw new BusinessException("Aucune sanction a regler.");
+        if (trajet.getSanctionIncompletImputeeLe() == null) throw new BusinessException("Aucun montant à régler.");
         if (trajet.getSanctionIncompletPayeeLe() != null) return;
-        Voyageur organisateur = voyageurRepository.findByIdForUpdate(voyageurId)
-                .orElseThrow(() -> new ResourceNotFoundException("Organisateur introuvable."));
-        entityManager.refresh(organisateur);
-        if (organisateur.getSolde().compareTo(PRIX_TRAJET_XOF) < 0) {
-            throw new BusinessException("Solde incoherent : regularisation necessaire.");
+        Voyageur organisateur = verrouillerOrganisateur(voyageurId);
+        var ligne = restrictionRepository.findByTrajetOrigineId(trajetId).orElse(null);
+        var instant = instantCourant();
+        ComplementPrive.verifierRetard(ligne, instant);
+        if (ComplementPrive.echeance(ligne) == null || ligne.getDebutSuspension() != null) {
+            var montant = ligne == null || ligne.getMontantSanction() == null ? PRIX_TRAJET_XOF : ligne.getMontantSanction();
+            if (organisateur.getSolde().compareTo(montant) < 0) {
+                throw new BusinessException("Solde incohérent, régularisation nécessaire.");
+            }
+            organisateur.setSolde(organisateur.getSolde().subtract(montant));
+            voyageurRepository.save(organisateur);
         }
-        organisateur.setSolde(organisateur.getSolde().subtract(PRIX_TRAJET_XOF));
-        trajet.setSanctionIncompletPayeeLe(LocalDateTime.ofInstant(clock.instant(), com.transport.gestiontransport.config.TransportLocalisation.ZONE));
-        voyageurRepository.save(organisateur);
+        trajet.setSanctionIncompletPayeeLe(LocalDateTime.ofInstant(instant,
+                com.transport.gestiontransport.config.TransportLocalisation.ZONE));
         trajetRepository.save(trajet);
     }
 
@@ -408,6 +418,7 @@ public class TrajetServiceImpl implements TrajetService {
         entityManager.refresh(trajet);
         LocalDateTime maintenant = LocalDateTime.now(clock);
         if (trajet.getTypeTrajet() != TypeTrajet.PRIVE || !trajet.isPublicationAutomatiqueAutorisee()
+                || Integer.valueOf(Trajet.MAX_CLIENTS).equals(trajet.getNbPassagersActuels())
                 || trajet.getStatut() != StatutTrajet.PLANIFIE
                 || !trajet.getDateDebut().isAfter(maintenant) || trajet.getDateDebut().isAfter(maintenant.plusHours(24))) {
             throw new BusinessException("La publication nécessite le consentement de l’organisateur et un départ dans les prochaines 24 h.");

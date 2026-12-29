@@ -106,7 +106,7 @@ export class VoyageurProfilePage {
     });
   }
 
-  // Déclenche le règlement simulé de la pénalité liée au trajet.
+  // Déclenche le règlement simulé du complément ou de la sanction historique.
   payerSanction(sanction: SanctionResponse): void {
     const trajetId = sanction.trajetId;
     if (trajetId === null || sanction.payee || !sanction.montant || this.reglementEnCours() !== null) return;
@@ -126,7 +126,7 @@ export class VoyageurProfilePage {
         this.reload();
       },
       error: (erreur) => this.errorMessage.set(
-        extractApiErrorMessage(erreur, 'Impossible de régler cette sanction.', (key) => this.language.t(key)),
+        extractApiErrorMessage(erreur, 'Impossible de régler ce montant.', (key) => this.language.t(key)),
       ),
     });
   }

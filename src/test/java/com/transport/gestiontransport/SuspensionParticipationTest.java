@@ -80,7 +80,87 @@ class SuspensionParticipationTest {
                 .typeTrajet(type).statut(StatutTrajet.PLANIFIE).villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(depart).dateFin(depart.plusMinutes(90)).nbPassagersActuels(0).prixParPassager(new BigDecimal("2500.00")).prixTotal(new BigDecimal("10000.00")).build());
     }
-    void sanctionner() { trajetService.imputerSanctionTrajetPriveIncomplet(prive.getId()); }
+    void emettre(Trajet trajet) {
+        trajet.setDateDebut(LocalDateTime.now(clock).minusMinutes(1));
+        trajet.setDateFin(trajet.getDateDebut().plusMinutes(90));
+        trajet.setNbPassagersActuels(1);
+        trajets.saveAndFlush(trajet);
+        reservations.saveAndFlush(Reservation.builder().voyageur(client).trajet(trajet)
+                .statut(StatutReservation.CONFIRMEE).build());
+        trajetService.traiterComplementPrive(trajet.getId());
+    }
+
+    void sanctionner() {
+        if (sanctionExiste()) {
+            trajetService.traiterComplementPrive(prive.getId());
+            return;
+        }
+        clock.instant = debut.minus(Duration.ofHours(24));
+        emettre(prive);
+        clock.instant = debut;
+        trajetService.traiterComplementPrive(prive.getId());
+    }
+
+    boolean sanctionExiste() {
+        return trajets.findById(prive.getId()).orElseThrow().getSanctionIncompletImputeeLe() != null;
+    }
+
+    @Test void trajetPublicDesLaCreationEtPlaceOrganisateurNonPayeeRestentExempts() {
+        var conducteur = equipe.saveAndFlush(new ChauffeurAgence(UUID.randomUUID().toString(), voiture.getAgence(), "Koffi"));
+        var autre = voyageur();
+        for (Trajet trajet : List.of(prive, publicTrajet)) {
+            trajet.setChauffeurAgence(conducteur);
+            trajet.setChauffeur(null);
+            trajet.setDateDebut(LocalDateTime.now(clock).minusHours(2));
+            trajet.setDateFin(trajet.getDateDebut().plusMinutes(90));
+            trajet.setNbPassagersActuels(1);
+            trajets.saveAndFlush(trajet);
+            reservations.saveAndFlush(Reservation.builder().trajet(trajet)
+                    .voyageur(trajet == prive ? autre : trajet.getOrganisateur()).statut(StatutReservation.CONFIRMEE).build());
+        }
+        trajetService.checkAndConvertExpiredPrivateTrajets();
+        assertThat(eligibility.historique(client.getId())).isEmpty();
+        assertThat(eligibility.historique(chauffeur.getId())).isEmpty();
+    }
+
+    @Test void historiqueAvecAncienChauffeurExcluDuRattrapage() {
+        prive.setDateDebut(LocalDateTime.now(clock).minusDays(8));
+        prive.setDateFin(prive.getDateDebut().plusMinutes(90));
+        prive.setNbPassagersActuels(1);
+        trajets.saveAndFlush(prive);
+        reservations.saveAndFlush(Reservation.builder().voyageur(client).trajet(prive)
+                .statut(StatutReservation.CONFIRMEE).build());
+        trajetService.checkAndConvertExpiredPrivateTrajets();
+        assertThat(eligibility.historique(client.getId())).isEmpty();
+    }
+
+    @Test void ouvertureAuPublicConserveLeComplementSansSuspendreAvantEcheance() {
+        prive.setPublicationAutomatiqueAutorisee(true);
+        trajets.saveAndFlush(prive);
+        trajetService.convertToPublic(prive.getId());
+        emettre(trajets.findById(prive.getId()).orElseThrow());
+        var facture = eligibility.historique(client.getId()).getFirst();
+        assertThat(facture.montant()).isEqualByComparingTo("7500");
+        assertThat(facture.echeanceComplement()).isEqualTo(debut.plus(Duration.ofHours(24)));
+        assertThat(facture.active()).isFalse();
+        clock.instant = facture.echeanceComplement().minusSeconds(1);
+        assertThat(eligibility.statut(client.getId()).peutParticiper()).isTrue();
+        regler();
+        regler();
+        clock.instant = facture.echeanceComplement();
+        trajetService.checkAndConvertExpiredPrivateTrajets();
+        assertThat(sanction().getDebutSuspension()).isNull();
+        assertThat(eligibility.statut(client.getId()).soldeDu()).isZero();
+        assertThat(eligibility.historique(client.getId()).getFirst().payee()).isTrue();
+    }
+
+    @Test void paiementALaLimiteAvantLePassageDuPlanificateur() {
+        emettre(prive);
+        clock.instant = debut.plus(Duration.ofHours(24));
+        regler();
+        assertThat(eligibility.statut(client.getId()).suspensionActive()).isTrue();
+        assertThat(eligibility.statut(client.getId()).soldeDu()).isZero();
+    }
     void regler() { trajetService.payerSanction(prive.getId(), client.getId()); }
     Restriction sanction() { return restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId()).getFirst(); }
     CreateTrajetRequest demandeCreation(String type) {
@@ -103,13 +183,13 @@ class SuspensionParticipationTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test void T01_detteCreee() { sanctionner(); assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("10000.00"); }
+    @Test void T01_detteCreee() { sanctionner(); assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("7500.00"); }
     @Test void T02_suspensionExactement168HeuresEtOrigineConservee() {
         sanctionner(); Restriction r = sanction();
         assertThat(r.getDebutSuspension()).isEqualTo(debut);
         assertThat(r.getFinSuspension()).isEqualTo(debut.plus(Duration.ofHours(168)));
         assertThat(r.getTrajetOrigine().getId()).isEqualTo(prive.getId());
-        assertThat(r.getMontantSanction()).isEqualByComparingTo("10000.00");
+        assertThat(r.getMontantSanction()).isEqualByComparingTo("7500.00");
     }
     @Test void T03_creationPriveeRefusee() {
         sanctionner(); assertThatThrownBy(() -> trajetService.createTrajet(demandeCreation("PRIVE"), client.getMatricule())).hasMessageContaining("suspendu");
@@ -165,20 +245,23 @@ class SuspensionParticipationTest {
     @Test void T12_reexecutionIdempotente() {
         sanctionner(); sanctionner();
         assertThat(restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId())).hasSize(1);
-        assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("10000.00");
+        assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("7500.00");
     }
     @Test void T13_deuxSanctionsConserventHistoriqueEtFinLaPlusTardive() {
         sanctionner(); clock.instant = debut.plusSeconds(3600);
         Trajet second = trajet(client, TypeTrajet.PRIVE, LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(13));
-        trajetService.imputerSanctionTrajetPriveIncomplet(second.getId());
+        clock.instant = debut.minus(Duration.ofHours(23));
+        emettre(second);
+        clock.instant = debut.plusSeconds(3600);
+        trajetService.traiterComplementPrive(second.getId());
         assertThat(restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(client.getId())).hasSize(2);
         assertThat(eligibility.statut(client.getId()).finSuspension()).isEqualTo(clock.instant.plus(Duration.ofHours(168)));
-        assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("20000.00");
+        assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isEqualByComparingTo("15000.00");
     }
     @Test void T14_messageFrancaisEtCodeStables() {
         sanctionner(); regler();
         assertThat(eligibility.statut(client.getId()).code()).isEqualTo("VOYAGEUR_SUSPENDU");
-        assertThat(eligibility.statut(client.getId()).message()).contains("sanction de 10 000 FCFA est réglée", "suspension reste toutefois active", "jusqu'au");
+        assertThat(eligibility.statut(client.getId()).message()).contains("solde est réglé", "suspension reste toutefois active", "jusqu'au");
     }
     @Test void T15_consultationEtReglementAccessibles() throws Exception {
         sanctionner();
@@ -187,7 +270,7 @@ class SuspensionParticipationTest {
                 .andExpect(jsonPath("$.participation.suspensionActive").value(true))
                 .andExpect(jsonPath("$.participation.debutSuspension").value(debut.toString()))
                 .andExpect(jsonPath("$.participation.finSuspension").value(debut.plus(Duration.ofHours(168)).toString()))
-                .andExpect(jsonPath("$.participation.soldeDu").value(10000))
+                .andExpect(jsonPath("$.participation.soldeDu").value(7500))
                 .andExpect(jsonPath("$.participation.detteBloquante").value(true))
                 .andExpect(jsonPath("$.participation.peutCreerTrajet").value(false))
                 .andExpect(jsonPath("$.participation.peutRejoindreTrajet").value(false))
@@ -195,7 +278,7 @@ class SuspensionParticipationTest {
         mvc.perform(get("/api/voyageurs/me/sanctions").with(user(client.getMatricule()).roles("VOYAGEUR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].trajetId").value(prive.getId()))
-                .andExpect(jsonPath("$[0].motif").value("Suspension automatique de 168 heures : trajet privé incomplet"));
+                .andExpect(jsonPath("$[0].motif").value("Complément du trajet privé · 3 places restantes · délai de paiement dépassé"));
         mvc.perform(post("/api/trajets/" + prive.getId() + "/sanction/pay").with(user(client.getMatricule()).roles("VOYAGEUR")))
                 .andExpect(status().isNoContent());
         assertThat(voyageurs.findById(client.getId()).orElseThrow().getSolde()).isZero();
@@ -326,10 +409,17 @@ class SuspensionParticipationTest {
         assertThat(trajets.findById(trajetCree.id()).orElseThrow().getNbPassagersActuels()).isOne();
         clock.instant = demande.trajetDate().minusHours(24).plusSeconds(1)
                 .atZone(com.transport.gestiontransport.config.TransportLocalisation.ZONE).toInstant();
+        trajetService.checkAndConvertExpiredPrivateTrajets();
+        assertThat(eligibility.historique(organisateurScenario.getId())).isEmpty();
+        clock.instant = demande.trajetDate().atZone(clock.getZone()).toInstant();
+        trajetService.checkAndConvertExpiredPrivateTrajets();
+        assertThat(eligibility.statut(organisateurScenario.getId()).peutParticiper()).isTrue();
+        assertThat(eligibility.historique(organisateurScenario.getId()).getFirst().montant()).isEqualByComparingTo("7500");
+        clock.instant = clock.instant.plus(Duration.ofHours(24));
         Instant imputation = clock.instant;
         trajetService.checkAndConvertExpiredPrivateTrajets();
         trajetService.checkAndConvertExpiredPrivateTrajets();
-        assertThat(eligibility.statut(organisateurScenario.getId()).soldeDu()).isEqualByComparingTo("10000");
+        assertThat(eligibility.statut(organisateurScenario.getId()).soldeDu()).isEqualByComparingTo("7500.00");
         assertThat(eligibility.statut(organisateurScenario.getId()).finSuspension()).isEqualTo(imputation.plus(Duration.ofHours(168)));
         assertThat(restrictions.findByVoyageurIdOrderByDateFinDescIdDesc(organisateurScenario.getId())).hasSize(1);
 

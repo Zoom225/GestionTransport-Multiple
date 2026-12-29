@@ -16,6 +16,27 @@ import java.util.Optional;
 
 @Repository
 public interface TrajetRepository extends JpaRepository<Trajet, Long> {
+    // Une conversion à H-24 conserve la responsabilité financière de l’organisateur.
+    @Query("""
+        select t.id from Trajet t
+        where t.statut = 'PLANIFIE' and t.dateDebut <= :maintenant
+          and t.chauffeurAgence is not null
+          and (t.typeTrajet = 'PRIVE' or t.dateConversionPublic is not null)
+          and t.sanctionIncompletImputeeLe is null and t.nbPassagersActuels between 1 and 3
+          and exists (select r.id from Reservation r where r.trajet = t
+                     and r.voyageur = t.organisateur and r.statut = 'CONFIRMEE')
+        order by t.id
+        """)
+    List<Long> departsIncomplets(LocalDateTime maintenant);
+
+    @Query("""
+        select t.id from Restriction r join r.trajetOrigine t
+        where r.sourceEvenement like 'complement-prive:%' and r.debutSuspension is null
+          and t.sanctionIncompletPayeeLe is null and t.sanctionIncompletImputeeLe <= :limite
+        order by t.id
+        """)
+    List<Long> complementsEchus(LocalDateTime limite);
+
     List<Trajet> findByOrganisateurIdAndSanctionIncompletImputeeLeIsNotNullOrderBySanctionIncompletImputeeLeDesc(Long organisateurId);
     long countByChauffeurIdAndStatutAndDateAnnulationAfter(Long chauffeurId, StatutTrajet statut, LocalDateTime depuis);
 

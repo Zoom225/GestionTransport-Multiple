@@ -109,26 +109,35 @@
   @if (participation(); as etat) {
     @if (etat.code || sanctions().length) {
       <section class="travel-details p-5" aria-labelledby="participation-title">
-        <h2 id="participation-title">Participation et sanctions</h2>
+        <h2 id="participation-title">Participation, règlements et sanctions</h2>
         <p role="status">{{ etat.message }}</p>
-        <p>Solde dû {{ etat.soldeDu | currency: 'XOF' : 'FCFA' : '1.0-0' }}</p>
+        <p>Solde en retard {{ etat.soldeDu | currency: 'XOF' : 'FCFA' : '1.0-0' }}</p>
         @if (etat.debutSuspension && etat.finSuspension) {
           <p>Suspension du {{ etat.debutSuspension | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}
             au {{ etat.finSuspension | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}</p>
         }
         @for (sanction of sanctions(); track sanction.id) {
           <div class="mt-4">
+            @if (sanction.echeanceComplement) {
+              <h3 class="font-semibold">Trajet nº {{ sanction.trajetId }} · Complément de l’organisateur</h3>
+            }
             <p>{{ sanction.motif }}</p>
+            @if (sanction.echeanceComplement && !sanction.payee && !sanction.debut) {
+              <p class="font-medium">À régler avant le {{ sanction.echeanceComplement | ivoireDate:'dd/MM/yyyy HH:mm:ss' }} (Abidjan).</p>
+              <p>Un retard entraîne 7 jours de suspension. Le montant reste dû jusqu’au règlement.</p>
+            }
             @if (sanction.debut && sanction.fin) {
               <p>Du {{ sanction.debut | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}
                 au {{ sanction.fin | ivoireDate:'dd/MM/yyyy HH:mm:ss' }}</p>
             }
             @if (sanction.montant) {
               <p>{{ sanction.montant | currency: 'XOF' : 'FCFA' : '1.0-0' }}
-                · {{ sanction.payee ? 'Réglée' : 'À régler' }}</p>
+                · {{ sanction.payee ? 'Réglé' : 'À régler' }}</p>
               @if (!sanction.payee && sanction.trajetId !== null) {
                 <button mat-stroked-button type="button" [disabled]="reglementEnCours() !== null"
-                  (click)="payerSanction(sanction)">Enregistrer le règlement interne</button>
+                  (click)="payerSanction(sanction)">
+                  {{ sanction.echeanceComplement ? 'Payer le complément' : 'Enregistrer le règlement interne' }}
+                </button>
               }
             }
           </div>

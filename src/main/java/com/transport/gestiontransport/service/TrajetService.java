@@ -49,12 +49,8 @@ public interface TrajetService {
 
     void checkAndConvertExpiredPrivateTrajets();
 
-    /**
-     * Règle métier : impute la sanction équivalente aux 4 places (10 000 FCFA) au voyageur organisateur.
-     * Le chauffeur affecté n'est jamais débité du seul fait qu'il conduit.
-     * lorsqu'un trajet privé arrive à échéance en restant incomplet sans conversion publique autorisée.
-     */
-    void imputerSanctionTrajetPriveIncomplet(Long trajetId);
+    // Calcule le complément au départ puis contrôle son échéance de paiement.
+    void traiterComplementPrive(Long trajetId);
 
     void payerSanction(Long trajetId, Long voyageurId);
 }
