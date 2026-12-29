@@ -11,6 +11,7 @@ import java.time.LocalDate;
 public interface RestrictionRepository extends JpaRepository<Restriction, Long> {
     @org.springframework.data.jpa.repository.Query("select count(r) > 0 from Restriction r where r.voyageur.id = :voyageurId and r.finSuspension is null and r.dateFin > :date and (r.dateDebut is null or r.dateDebut <= :date)")
     boolean existsByVoyageurIdAndDateFinAfter(Long voyageurId, LocalDate date);
+    java.util.Optional<Restriction> findByTrajetOrigineId(Long trajetId);
     boolean existsByTrajetOrigineId(Long trajetId);
     boolean existsBySourceEvenement(String sourceEvenement);
     @org.springframework.data.jpa.repository.Query("select max(r.finSuspension) from Restriction r where r.voyageur.id = :id and r.debutSuspension <= :instant and r.finSuspension > :instant")

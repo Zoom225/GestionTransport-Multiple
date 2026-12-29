@@ -52,6 +52,19 @@ describe('Participation dans le profil voyageur', () => {
     });
   });
 
+  it('présente le complément avec son échéance et permet le règlement', () => {
+    historique = [{ ...historique[0], debut: null, fin: null, active: false, montant: 5000,
+      motif: 'Complément du trajet privé', echeanceComplement: '2027-01-21T09:30:00Z' }];
+    paiement.mockReturnValue(of(undefined));
+    const fixture = TestBed.createComponent(VoyageurProfilePage);
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('21/01/2027 09:30:00');
+    expect(page.textContent).toContain('Trajet nº 10');
+    Array.from(page.querySelectorAll('button')).find(b => b.textContent.includes('Payer le complément'))!.click();
+    expect(paiement).toHaveBeenCalledExactlyOnceWith(10);
+  });
+
   it('actualise le solde et conserve le blocage après règlement, puis réaffiche la création au retour des droits', () => {
     paiement.mockImplementation(() => {
       historique = historique.map((sanction) => ({ ...sanction, payee: true }));

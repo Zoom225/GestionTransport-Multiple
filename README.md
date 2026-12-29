@@ -65,7 +65,24 @@ Seul un voyageur autorisé peut créer un trajet public ou privé. L’agence du
 1. Connectez-vous avec G1001, créez un trajet public à J+2 sur un créneau libre et ouvrez **Mes réservations**.
 2. Payez la place de l’organisateur (2 500 FCFA). Le compteur indique 1/4. Le chauffeur reste hors compteur.
 3. Avec L10001, rejoignez le même trajet et payez. Le compteur passe à 2/4. Pour un trajet privé, invitez jusqu’à trois autres voyageurs par matricule.
-4. Si l’organisateur se désiste, il annule tout le trajet dans son profil. Si son paiement expire, le traitement automatique annule le trajet et rembourse les autres paiements simulés. Les règles de sanction des trajets privés incomplets restent applicables après paiement.
+4. Si l’organisateur se désiste, il annule tout le trajet dans son profil. Si son paiement expire, le traitement automatique annule le trajet et rembourse les autres paiements simulés.
+
+### Complément de l’organisateur privé
+
+Le trajet public dès sa création ne donne lieu à aucun complément. Pour un trajet privé avec chauffeur d’agence, la case de consentement autorise uniquement la publication des places libres dans les 24 h précédant le départ. Elle ne modifie pas l’engagement financier initial.
+
+Au départ, si la place de l’organisateur est confirmée, le traitement automatique fige le montant des places restantes. Un trajet annulé ou complet ne donne lieu à aucun règlement supplémentaire.
+
+| Places confirmées | Complément |
+| --- | ---: |
+| 1 | 7 500 FCFA |
+| 2 | 5 000 FCFA |
+| 3 | 2 500 FCFA |
+| 4 | 0 FCFA |
+
+Dans **Mon profil**, le bouton **Payer le complément** enregistre un règlement simulé. Le délai de 24 h commence à l’émission effective du complément. La date limite est affichée en heure d’Abidjan. Avant cette limite, la participation reste autorisée sauf autre restriction. Dès l’échéance, le non-paiement entraîne une suspension de 168 h et un solde en retard. Le règlement tardif solde uniquement le complément concerné et ne raccourcit pas la suspension. Après sept jours le montant impayé reste bloquant.
+
+Le traitement nécessite la planification active de GestionTransportApplication. Le profil Swagger-local la désactive. Les anciennes sanctions restent consultables et réglables à leur montant historique. Le schéma PostgreSQL ne change pas.
 
 **Base existante** — sauvegarder la base puis appliquer [la migration des chauffeurs](scripts/migrations/chauffeurs-agence.sql) dans une transaction avant de démarrer la nouvelle version. Les anciens trajets gardent leur conducteur, leurs paiements et leurs réservations. Pour chaque agence, enregistrer ses chauffeurs dans la table chauffeurs_agence avec un code unique, le nom, l’identifiant de l’agence et le statut actif. La base de soutenance neuve initialise deux chauffeurs par agence. Sans chauffeur disponible, la création est refusée.
 
@@ -216,7 +233,7 @@ formulaire Administration. Les profils et les périmètres sont attribués au co
 | `G1001` | GLOBAL | Parcours principal, agences, trajets publics et privés, invitations, réservation jusqu’à J+21, paiement, confirmation, annulation et remboursement |
 | `S10001` | AGENCE | Agence Mobilité Abidjan, réservation jusqu’à J+14, actions autorisées dans son agence et refus hors périmètre |
 | `L10001` | LIBRE | Voyageur sans agence, recherche, réservation jusqu’à J+5, paiement et historique |
-| `F10002` | LIBRE suspendu | Sanction de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
+| `F10002` | LIBRE suspendu | Ancienne sanction forfaitaire de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
 
 | Matricule | Identifiant de connexion | Catégorie | Périmètre |
 | --- | --- | --- | --- |

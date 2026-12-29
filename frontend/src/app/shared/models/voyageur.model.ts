@@ -50,6 +50,8 @@ export interface ParticipationStatus {
 }
 
 export interface SanctionResponse {
+  echeanceComplement?: string | null;
+  dateReglement?: string | null;
   id: number;
   trajetId: number | null;
   motif: string;
