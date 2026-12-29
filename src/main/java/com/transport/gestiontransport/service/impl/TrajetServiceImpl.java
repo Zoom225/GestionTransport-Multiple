@@ -9,6 +9,7 @@ import com.transport.gestiontransport.mapper.TrajetMapper;
 import com.transport.gestiontransport.dto.request.CreateTrajetRequest;
 import com.transport.gestiontransport.dto.response.TrajetDto;
 import com.transport.gestiontransport.repository.*;
+import com.transport.gestiontransport.service.CatalogueLieuxService;
 import com.transport.gestiontransport.service.PlanningVehicule;
 import com.transport.gestiontransport.service.TrajetService;
 import com.transport.gestiontransport.service.VoyageurService;
@@ -51,6 +52,7 @@ public class TrajetServiceImpl implements TrajetService {
     void configurerHorloge(java.time.Clock clock) { this.clock = clock; }
 
     private final ChauffeurAgenceRepository chauffeurs;
+    private final CatalogueLieuxService catalogue;
 
     // L’identité de l’organisateur provient exclusivement de sa session.
     @Override
@@ -91,6 +93,8 @@ public class TrajetServiceImpl implements TrajetService {
         verifierVillesDistinctes(request.villeDepart(), request.villeArrivee());
         if (request.geographie() == null) throw new BusinessException("Les points de rendez-vous sont obligatoires pour un nouveau trajet.");
         request.geographie().valider(request.villeDepart(), request.villeArrivee());
+        catalogue.verifier(request.villeDepart(), request.geographie().depart(), null, null);
+        catalogue.verifier(request.villeArrivee(), request.geographie().arrivee(), null, null);
         Vehicule vehicule = vehiculeService.getById(request.vehiculeId());
         entityManager.lock(vehicule, LockModeType.PESSIMISTIC_WRITE);
         entityManager.refresh(vehicule);
@@ -261,6 +265,8 @@ public class TrajetServiceImpl implements TrajetService {
             var depart = request.getVilleDepart() == null ? trajet.getVilleDepart() : request.getVilleDepart();
             var arrivee = request.getVilleArrivee() == null ? trajet.getVilleArrivee() : request.getVilleArrivee();
             request.getGeographie().valider(depart, arrivee);
+            catalogue.verifier(depart, request.getGeographie().depart(), trajet.getVilleDepart(), trajet.getPointDepart());
+            catalogue.verifier(arrivee, request.getGeographie().arrivee(), trajet.getVilleArrivee(), trajet.getPointArrivee());
             trajet.setVilleDepart(depart);
             trajet.setVilleArrivee(arrivee);
             trajet.setTypeDeplacement(request.getGeographie().typeDeplacement());

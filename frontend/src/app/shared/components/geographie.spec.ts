@@ -128,6 +128,11 @@ it('préremplit les précisions autorisées et préserve un trajet ancien tant q
   const editor = fixture.componentInstance;
   expect(editor.modification()).toBeNull();
   editor.actif.set(true);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.textContent).toContain('Gare fictive B');
+  expect(fixture.nativeElement.querySelector('input[formcontrolname=lieu]')).toBeNull();
+  editor.form.controls.arrivee.controls.instructions.setValue('Devant la gare');
+  expect(editor.modification()?.geographie.arrivee.instructions).toBe('Devant la gare');
   expect(editor.modification()?.geographie.depart.communePrecision).toBe('ADJAME');
   expect(editor.modification()?.geographie.arrivee.lieu).toBe('Gare fictive B');
 });
@@ -176,4 +181,23 @@ it('propose les repères des cinq agences et conserve le bon lieu dans chaque se
   expect(rechercherLieux(depart, 'boulevard des martyrs', '')[0].nom).toBe('Mairie de Cocody');
   expect(rechercherLieux(arrivee, 'cathedrale', '')[0].nom).toBe('Cathédrale Saint-Augustin');
   expect(rechercherLieux(arrivee, 'mairie de cocody', '')).toEqual([]);
+});
+
+it('bloque la saisie libre si le catalogue échoue et conserve les instructions', async () => {
+  const catalogue = { charger: vi.fn(), lieux: () => [], indisponible: () => true };
+  await TestBed.configureTestingModule({
+    imports: [LocationDetailsComponent],
+    providers: [provideNoopAnimations(), { provide: CatalogueLieuxService, useValue: catalogue }],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(LocationDetailsComponent);
+  const group = pointTrajetForm();
+  fixture.componentRef.setInput('group', group);
+  fixture.componentRef.setInput('destination', 'BOUAKE');
+  fixture.detectChanges();
+  const root = fixture.nativeElement;
+  expect(root.querySelector('input')).toBeNull();
+  expect(root.querySelector('textarea[formcontrolname=instructions]')).toBeTruthy();
+  expect(group.invalid).toBe(true);
+  root.querySelector('button').click();
+  expect(catalogue.charger).toHaveBeenCalledTimes(2);
 });
