@@ -277,6 +277,16 @@ class TrajetServiceTest {
     }
 
     @Test
+    void neReprogrammePasUnTrajetDejaParti() {
+        Trajet passe = Trajet.builder().organisateur(organisateur).statut(StatutTrajet.PLANIFIE)
+                .dateDebut(LocalDateTime.now().minusDays(1)).build();
+        when(trajetRepository.findById(10L)).thenReturn(Optional.of(passe));
+        var demande = TrajetRequest.builder().organisateurId(organisateur.getId()).build();
+        assertThrows(BusinessException.class, () -> trajetService.updateTrajet(10L, demande));
+        verify(trajetRepository, never()).save(any());
+    }
+
+    @Test
     void nePublieJamaisUnTrajetPriveSansConsentement() {
         Trajet prive = Trajet.builder().typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE)
                 .dateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusHours(12)).publicationAutomatiqueAutorisee(false).build();

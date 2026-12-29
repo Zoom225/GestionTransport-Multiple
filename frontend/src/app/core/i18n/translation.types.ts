@@ -204,6 +204,7 @@ export type TranslationKey =
   | 'common.confirm'
   | 'common.loading'
   | 'common.none'
+  | 'common.trajetDeparted'
   | 'common.trajetPlanned'
   | 'common.trajetFull'
   | 'common.trajetCanceled'

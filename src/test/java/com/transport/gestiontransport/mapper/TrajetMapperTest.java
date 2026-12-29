@@ -65,6 +65,31 @@ class TrajetMapperTest {
     }
 
     @Test
+    void distingueOrganisateurEnAttenteInvitePriveEtDemandePublique() {
+        trajet.setChauffeur(null);
+        trajet.setChauffeurAgence(new com.transport.gestiontransport.entity.ChauffeurAgence("C1", agence, "Aya"));
+        trajet.setOrganisateur(organisateur);
+        trajet.setNbPassagersActuels(0);
+        Voyageur invite = new Voyageur();
+        invite.setId(2L);
+        var place = com.transport.gestiontransport.entity.Reservation.builder().voyageur(organisateur)
+                .statut(com.transport.gestiontransport.entity.enums.StatutReservation.EN_ATTENTE).build();
+        var demande = com.transport.gestiontransport.entity.Reservation.builder().voyageur(invite)
+                .statut(com.transport.gestiontransport.entity.enums.StatutReservation.EN_ATTENTE).build();
+        trajet.setReservations(java.util.List.of(place, demande));
+        assertEquals(3, trajetMapper.toTrajetDto(trajet).placesRestantes());
+        trajet.setTypeTrajet(TypeTrajet.PRIVE);
+        assertEquals(2, trajetMapper.toTrajetDto(trajet).placesRestantes());
+        place.setStatut(com.transport.gestiontransport.entity.enums.StatutReservation.CONFIRMEE);
+        trajet.setNbPassagersActuels(1);
+        assertEquals(2, trajetMapper.toTrajetDto(trajet).placesRestantes());
+        demande.setStatut(com.transport.gestiontransport.entity.enums.StatutReservation.EXPIREE);
+        assertEquals(3, trajetMapper.toTrajetDto(trajet).placesRestantes());
+        trajet.setStatut(StatutTrajet.ANNULE);
+        assertEquals(0, trajetMapper.toTrajetDto(trajet).placesRestantes());
+    }
+
+    @Test
     @DisplayName("toTrajetDto - Doit mapper correctement Trajet vers TrajetDto")
     void toTrajetDto_shouldMapTrajetToTrajetDto() {
         TrajetDto resultDto = trajetMapper.toTrajetDto(trajet);

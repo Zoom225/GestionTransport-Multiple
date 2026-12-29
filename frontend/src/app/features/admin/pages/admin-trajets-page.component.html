@@ -75,8 +75,8 @@
             </div>
             <div class="adm-info-item">
               <span class="adm-info-label">{{ language.t('admin.trajets.status') }}</span>
-              <span class="ds-badge" [class]="statusBadgeClass(trajet.statut)">{{
-                trajetStatusLabel(trajet.statut)
+              <span class="ds-badge" [class]="departPasse(trajet) ? 'ds-badge-neutral' : statusBadgeClass(trajet.statut)">{{
+                departPasse(trajet) ? language.t('common.trajetDeparted') : trajetStatusLabel(trajet.statut)
               }}</span>
             </div>
             <div class="adm-info-item adm-passagers-item">
@@ -177,7 +177,7 @@
             class="adm-trajet-btn-convert"
             type="button"
             (click)="convertToPublic(trajet.id)"
-            [disabled]="trajet.typeTrajet !== 'PRIVE'"
+            [disabled]="trajet.typeTrajet !== 'PRIVE' || trajet.statut !== 'PLANIFIE' || departPasse(trajet)"
           >
             {{ language.t('admin.trajets.convert') }}
           </button>

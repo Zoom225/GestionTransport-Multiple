@@ -5,6 +5,9 @@ import com.transport.gestiontransport.entity.Voyageur;
 import com.transport.gestiontransport.entity.Agence;
 import com.transport.gestiontransport.entity.Vehicule;
 import com.transport.gestiontransport.dto.response.TrajetDto;
+import com.transport.gestiontransport.entity.enums.StatutReservation;
+import com.transport.gestiontransport.entity.enums.StatutTrajet;
+import com.transport.gestiontransport.entity.enums.TypeTrajet;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -49,7 +52,25 @@ public class TrajetMapper {
                 trajet.getChauffeurAgence() != null ? trajet.getChauffeurAgence().getNom() :
                         trajet.getChauffeur() != null ? trajet.getChauffeur().getPrenom() + " " + trajet.getChauffeur().getNom() : null,
                 trajet.getSanctionIncompletImputeeLe(),
-                trajet.getSanctionIncompletPayeeLe(), com.transport.gestiontransport.dto.response.GeographieResume.depuis(trajet)
+                trajet.getSanctionIncompletPayeeLe(), com.transport.gestiontransport.dto.response.GeographieResume.depuis(trajet),
+                placesBloquees(trajet)
         );
+    }
+
+    // Une demande publique ordinaire ne bloque pas une place avant le paiement.
+    private int placesBloquees(Trajet trajet) {
+        if (trajet.getStatut() != StatutTrajet.PLANIFIE || trajet.getChauffeurAgence() == null
+                || trajet.getOrganisateur() == null) return 0;
+        int bloquees = 1;
+        if (trajet.getReservations() == null) return bloquees;
+        for (var reservation : trajet.getReservations()) {
+            if (trajet.organisateurPayant(reservation.getVoyageur().getId())) {
+                if (reservation.getStatut() == StatutReservation.CONFIRMEE) bloquees--;
+            } else if (trajet.getTypeTrajet() == TypeTrajet.PRIVE
+                    && reservation.getStatut() == StatutReservation.EN_ATTENTE) {
+                bloquees++;
+            }
+        }
+        return bloquees;
     }
 }

@@ -211,6 +211,7 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   'common.confirm': 'Confirmer',
   'common.loading': 'Chargement...',
   'common.none': 'Aucun',
+  'common.trajetDeparted': 'Départ passé',
   'common.trajetPlanned': 'Planifie',
   'common.trajetFull': 'Complet',
   'common.trajetCanceled': 'Annule',
