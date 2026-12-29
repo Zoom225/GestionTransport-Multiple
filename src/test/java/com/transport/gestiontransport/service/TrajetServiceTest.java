@@ -133,7 +133,8 @@ class TrajetServiceTest {
         var planning = new PlanningVehicule(trajetRepository, indisponibiliteServiceRepository);
         trajetService = new TrajetServiceImpl(trajetRepository, voyageurRepository, reservationService,
                 entityManager, adminAuthorizationService, voyageurCourantService, reservationRepository,
-                planning, vehiculeService, voyageurService, trajetMapper, restrictionRepository, eligibilityService, chauffeurs);
+                planning, vehiculeService, voyageurService, trajetMapper, restrictionRepository, eligibilityService, chauffeurs,
+                com.transport.gestiontransport.GeographieTestRequests.CATALOGUE);
         agence = new Agence();
         agence.setId(1L);
         agence.setDureeTrajetMinutes(90);

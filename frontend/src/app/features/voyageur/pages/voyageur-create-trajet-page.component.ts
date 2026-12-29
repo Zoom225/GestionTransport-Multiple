@@ -1,3 +1,5 @@
+import { CatalogueLieuxService } from '../../../core/api/catalogue-lieux.service';
+import { lieuVerifie } from '../../../shared/models/lieux-rendez-vous';
 import { LocationDetailsComponent, lirePointTrajet, pointTrajetForm } from '../../../shared/components/location-details.component';
 import { modeDestination, TypeDeplacement } from '../../../shared/models/geographie.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -47,6 +49,7 @@ const formatDateForInput = (date: Date): string => {
     MatButtonModule,
     MatProgressSpinnerModule,
   ],
+  styleUrl: './voyageur-create-trajet-page.component.scss',
   templateUrl: './voyageur-create-trajet-page.component.html',
 })
 export class VoyageurCreateTrajetPage {
@@ -57,10 +60,16 @@ export class VoyageurCreateTrajetPage {
   private readonly voyageurSession = inject(VoyageurSessionService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly catalogue = inject(CatalogueLieuxService);
+
+  lieuSelectionne(cote: 'depart' | 'arrivee') {
+    const ville = cote === 'depart' ? this.form.controls.villeDepart : this.form.controls.villeArrivee;
+    return lieuVerifie(this.catalogue.lieux(), ville.value, this.geographie.controls[cote].getRawValue());
+  }
+
   readonly language = inject(LanguageService);
 
   readonly villes = signal<VilleOption[]>([]);
-  readonly libelles = computed(() => Object.fromEntries(this.villes().map(v => [v.code, v.libelle])));
   readonly mode = signal<TypeDeplacement>('DISTRICT_ABIDJAN');
   readonly geographie = new FormGroup({
     typeDeplacement: new FormControl<TypeDeplacement>('DISTRICT_ABIDJAN', {nonNullable: true}),

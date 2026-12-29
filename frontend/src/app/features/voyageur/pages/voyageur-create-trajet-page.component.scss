@@ -1,0 +1,57 @@
+.recap {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--ui-border);
+  border-radius: 1rem;
+  background: linear-gradient(110deg, #0d94880d, #2563eb08);
+
+  h2 { margin: 0 0 1rem; font-size: 1.1rem; font-weight: 700; }
+}
+.itineraire {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12% minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+.etape {
+  display: flex;
+  align-items: flex-start;
+  gap: .8rem;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: .55rem;
+    border-radius: 50%;
+    color: white;
+    background: #08756b;
+  }
+  &:last-child svg { background: #2456a6; }
+  span, strong, small { display: block; }
+  span { font-size: .75rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+  strong { margin: .15rem 0; line-height: 1.35; }
+  small { color: var(--ui-text-secondary); font-size: .875rem; }
+}
+.liaison {
+  position: relative;
+  height: 0;
+  color: var(--ui-text-secondary);
+  border-top: 2px dashed;
+  &::after {
+    content: '';
+    position: absolute;
+    top: -5px;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+  }
+}
+@media (max-width: 767px) {
+  .itineraire { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+  .liaison { width: 1.4rem; margin: .7rem 0 .7rem .6rem; transform: rotate(90deg); }
+}

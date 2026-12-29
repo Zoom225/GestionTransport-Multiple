@@ -91,26 +91,16 @@ export function lirePointTrajet(formulaire: ReturnType<typeof pointTrajetForm>):
           </mat-select>
         </mat-form-field>
       }
-      @if (personnalise || (group.controls.lieu.value && !selection()) || (destination && catalogue.indisponible())) {
-        <mat-form-field appearance="outline">
-          <mat-label>Quartier, secteur ou village</mat-label>
-          <input matInput formControlName="zone" maxlength="120" />
-          <mat-hint>Zone générale, sans adresse privée.</mat-hint>
-          <mat-error>Vérifiez la zone, 120 caractères maximum.</mat-error>
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>{{ title === 'Départ' ? 'Lieu exact de départ' : 'Lieu exact d’arrivée' }}</mat-label>
-          <input matInput formControlName="lieu" maxlength="200" />
-          <mat-hint>{{ catalogue.indisponible() ? 'Catalogue indisponible · saisie personnalisée' : 'Saisie personnalisée' }}</mat-hint>
-          <mat-error>Indiquez un lieu identifiable, 200 caractères maximum.</mat-error>
-        </mat-form-field>
-        @if (lieux().length) {
-          <button mat-button type="button" (click)="basculer(false)">Choisir dans le catalogue</button>
-        }
+      @if (group.controls.lieu.value && !selection()) {
+        <p class="help">Lieu enregistré : {{ group.controls.lieu.value }} {{ group.controls.zone.value }}</p>
+      }
+      @if (destination && catalogue.indisponible()) {
+        <p class="erreur" role="alert">Catalogue indisponible. Réessayez pour sélectionner un lieu.</p>
+        <button mat-button type="button" (click)="catalogue.charger()">Réessayer</button>
       } @else if (lieux().length) {
         <mat-form-field appearance="outline">
           <mat-label>Quartier, secteur ou village</mat-label>
-          <mat-select [value]="group.controls.zone.value" (selectionChange)="changerZone($event.value)">
+          <mat-select [value]="zoneFiltre()" (selectionChange)="changerZone($event.value)">
             <mat-option value="">Toutes les zones</mat-option>
             @for (zone of zones(); track zone) {
               <mat-option [value]="zone">{{ zone }}</mat-option>
@@ -145,12 +135,14 @@ export function lirePointTrajet(formulaire: ReturnType<typeof pointTrajetForm>):
           <p class="help">{{ point.adresse || point.zone }} · {{ point.commune || point.ville }}</p>
           <p class="help">Lieu du catalogue · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
         }
-        <button mat-button type="button" (click)="basculer(true)">Saisir un lieu personnalisé</button>
       } @else if (destination && (destination !== 'ABIDJAN' || group.controls.communePrecision.value)) {
         <p class="help" role="status">Chargement des lieux…</p>
       }
-      @if (!personnalise && !selection() && erreurLieu()) {
-        <p class="erreur" role="alert">Indiquez un lieu identifiable pour ce point.</p>
+      @if (destination === 'ABIDJAN' && !group.controls.communePrecision.value && !group.controls.lieu.value) {
+        <p class="help">Sélectionnez une commune pour afficher les lieux disponibles.</p>
+      }
+      @if (!catalogue.indisponible() && !selection() && erreurLieu()) {
+        <p class="erreur" role="alert">Sélectionnez un lieu dans le catalogue.</p>
       }
       <mat-form-field appearance="outline"
         ><mat-label>Instructions complémentaires</mat-label>
@@ -170,13 +162,11 @@ export class LocationDetailsComponent implements OnChanges {
   @Input() communes: VilleOption[] = [];
 
   recherche: string | null = null;
-  personnalise = false;
   readonly afficherNom = (lieu?: LieuReel): string => lieu?.nom ?? '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['destination'] || changes['group']) {
       this.recherche = null;
-      this.personnalise = false;
       if (this.destination) this.catalogue.charger();
     }
   }
@@ -189,8 +179,12 @@ export class LocationDetailsComponent implements OnChanges {
     return [...new Set(this.lieux().map((lieu) => lieu.zone))];
   }
 
+  zoneFiltre(): string {
+    return this.group.controls.lieu.value && !this.selection() ? '' : this.group.controls.zone.value;
+  }
+
   resultats(): readonly LieuReel[] {
-    return rechercherLieux(this.lieux(), this.recherche ?? '', this.group.controls.zone.value);
+    return rechercherLieux(this.lieux(), this.recherche ?? '', this.zoneFiltre());
   }
 
   selection(): LieuReel | undefined {
@@ -203,7 +197,7 @@ export class LocationDetailsComponent implements OnChanges {
   }
 
   changerCommune(): void {
-    this.basculer(false);
+    this.changerZone('');
     this.group.controls.instructions.reset();
   }
 
@@ -214,6 +208,7 @@ export class LocationDetailsComponent implements OnChanges {
   }
 
   chercher(texte: string): void {
+    if (this.group.controls.lieu.value && !this.selection()) this.group.controls.zone.reset();
     this.recherche = texte;
     this.group.controls.lieu.setValue('');
   }
@@ -221,10 +216,5 @@ export class LocationDetailsComponent implements OnChanges {
   choisir(lieu: LieuReel): void {
     this.group.patchValue({ zone: lieu.zone, lieu: lieu.nom });
     this.recherche = null;
-  }
-
-  basculer(personnalise: boolean): void {
-    this.personnalise = personnalise;
-    this.changerZone('');
   }
 }

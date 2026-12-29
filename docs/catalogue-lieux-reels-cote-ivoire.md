@@ -15,7 +15,7 @@ Les périmètres municipaux et les sous-préfectures sont deux découpages admin
 
 ## Répertoire
 
-Pour Abidjan en interurbain, choisir d’abord une commune du district. La zone peut ensuite filtrer les lieux disponibles, et la recherche accepte plusieurs mots qui croisent le nom, le type et la localisation. La saisie personnalisée reste disponible. Les liens cartographiques des rendez-vous s’appuient sur la correspondance exacte du nom et de la zone dans la bonne destination.
+Pour Abidjan en interurbain, choisir d’abord une commune du district. La zone peut ensuite filtrer les lieux disponibles, et la recherche accepte plusieurs mots qui croisent le nom, le type et la localisation. Les nouveaux points doivent appartenir au catalogue. Les instructions complémentaires restent libres. Un ancien lieu peut être conservé à son emplacement initial ou remplacé par un lieu du catalogue. Les liens cartographiques des rendez-vous s’appuient sur la correspondance exacte du nom et de la zone dans la bonne destination.
 
 | Commune ou ville | Zone | Lieu | Type | Adresse vérifiée | Latitude, longitude | Vérification |
 | --- | --- | --- | --- | --- | --- | --- |

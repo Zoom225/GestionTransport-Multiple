@@ -399,7 +399,7 @@ async function verifierRecherche(browser, report) {
           arrivee,
         );
       const erreurLieu = (point) =>
-        point.getByText("Indiquez un lieu identifiable pour ce point.", { exact: true });
+        point.getByText("Sélectionnez un lieu dans le catalogue.", { exact: true });
       if (index === 0) {
         await page.locator("button[type=submit]").click();
         await erreurLieu(depart).waitFor({ state: "visible" });
@@ -421,11 +421,9 @@ async function verifierRecherche(browser, report) {
         await choisirLieu(page, arrivee, scenario.pointArrivee, index === 0 ? "RIVIÉRA mall" : scenario.pointArrivee.nom);
       }
       if (index === 0) {
-        await arrivee.getByRole("button", { name: "Saisir un lieu personnalisé" }).click();
-        await arrivee.locator("[formcontrolname=lieu]").fill("Rendez-vous privé du test");
-        assert.equal(await arrivee.getByText("Lieu du catalogue").count(), 0);
-        await arrivee.getByRole("button", { name: "Choisir dans le catalogue" }).click();
-        await choisirLieu(page, arrivee, scenario.pointArrivee);
+        assert.equal(await page.locator("input[formcontrolname=lieu], input[formcontrolname=zone]").count(), 0);
+        await arrivee.locator("textarea[formcontrolname=instructions]").fill("Entrée principale");
+        assert.equal(await arrivee.getByText("Lieu du catalogue").count(), 1);
       }
       await page.locator(".cdk-overlay-container [role=listbox]").waitFor({ state: "hidden" });
       for (const width of [
@@ -485,6 +483,7 @@ async function verifierRecherche(browser, report) {
       assert.equal(detail.depart.zone, scenario.pointDepart.zone);
       assert.equal(detail.arrivee.lieu, scenario.pointArrivee.nom);
       assert.equal(detail.arrivee.zone, scenario.pointArrivee.zone);
+      if (index === 0) assert.equal(detail.arrivee.instructions, "Entrée principale");
       report.creations.push(trip.id);
     }
     const first = report.creations[0];
