@@ -2,6 +2,9 @@ export type Locale = 'fr' | 'en';
 
 export type TranslationKey =
   | 'locations.landmark'
+  | 'locations.summary'
+  | 'locations.start'
+  | 'locations.end'
   | 'locations.pickup'
   | 'locations.dropoff'
   | 'alerts.title'

@@ -1,3 +1,5 @@
+import { CatalogueLieuxService } from '../../../core/api/catalogue-lieux.service';
+import catalogue from '../../../../../../src/main/resources/geographie/lieux-rendez-vous.json';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute } from '@angular/router';
@@ -110,6 +112,9 @@ describe('VoyageurCreateTrajetPage', () => {
       imports: [VoyageurCreateTrajetPage],
       providers: [
         provideRouter([]),
+        { provide: CatalogueLieuxService, useValue: {
+          charger: vi.fn(), lieux: () => catalogue, indisponible: () => false,
+        } },
         provideNoopAnimations(),
         { provide: AgencesApiService, useValue: agencesApiMock },
         { provide: VehiculesApiService, useValue: vehiculesApiMock },
@@ -120,6 +125,27 @@ describe('VoyageurCreateTrajetPage', () => {
         { provide: ActivatedRoute, useValue: activatedRouteMock }
       ]
     }).compileComponents();
+  });
+
+  it('affiche le récapitulatif uniquement avec deux lieux sélectionnés', () => {
+    const fixture = TestBed.createComponent(VoyageurCreateTrajetPage);
+    const page = fixture.componentInstance;
+    const recap = () => {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.recap');
+    };
+    expect(recap()).toBeNull();
+    page.form.patchValue({ villeDepart: 'YOPOUGON', villeArrivee: 'PLATEAU' });
+    const [depart, arrivee] = ['YOPOUGON', 'PLATEAU'].map(code => catalogue.find(p => p.destination === code)!);
+    page.geographie.controls.depart.patchValue({ zone: depart.zone, lieu: depart.nom });
+    expect(recap()).toBeNull();
+    page.geographie.controls.arrivee.patchValue({ zone: arrivee.zone, lieu: arrivee.nom });
+    expect(recap().textContent).toContain(depart.nom);
+    expect(recap().textContent).toContain(arrivee.nom);
+    expect(recap().querySelectorAll('svg')).toHaveLength(2);
+    page.geographie.controls.arrivee.controls.lieu.reset();
+    expect(recap()).toBeNull();
   });
 
   afterEach(() => {
