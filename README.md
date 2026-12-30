@@ -22,6 +22,8 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 [Parcours du code, responsabilités et tests ciblés](docs/architecture-application.md)
 
+[Guide de démonstration et cahier des charges actualisés](docs/soutenance/README.md)
+
 ## Table des matières
 
 - [Gestion des comptes](#gestion-des-comptes)
@@ -75,7 +77,7 @@ Sur une base existante, sauvegarder puis exécuter [la migration additive](scrip
 
 ### Complément de l’organisateur privé
 
-Le trajet public dès sa création ne donne lieu à aucun complément. Pour un trajet privé avec chauffeur d’agence, la case de consentement autorise uniquement la publication des places libres dans les 24 h précédant le départ. Elle ne modifie pas l’engagement financier initial.
+Le trajet public dès sa création ne donne lieu à aucun complément. Pour un trajet privé avec chauffeur d’agence, l’accord financier est obligatoire à la création. Une seconde case facultative autorise la publication des places libres dans les 24 h précédant le départ. Cette publication conserve l’engagement financier accepté.
 
 Au départ, si la place de l’organisateur est confirmée, le traitement automatique fige le montant des places restantes. Un trajet annulé ou complet ne donne lieu à aucun règlement supplémentaire.
 
@@ -133,8 +135,8 @@ Ces références correspondent à l’instance locale de soutenance.
 | ORM | Hibernate |
 | Persistance | Spring Data JPA |
 | Hibernate `ddl-auto` | `validate` |
-| Nombre de tables | 10 |
-| Nombre de clés étrangères | 15 |
+| Nombre de tables | 11 |
+| Nombre de clés étrangères | 17 |
 | Nombre de séquences | 9 |
 | Nombre de voyageurs | 4 |
 | Nombre d’administrateurs | 2 |
