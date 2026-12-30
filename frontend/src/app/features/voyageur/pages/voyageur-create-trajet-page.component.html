@@ -192,15 +192,26 @@
                   </mat-form-field>
                 </div>
               </div>
-              <section class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p class="mb-3 font-medium text-slate-900" id="engagement-prive">{{ language.t('voyageur.create.privateBalance') }}</p>
-                <mat-checkbox formControlName="publicationAutomatiqueAutorisee"
-                              aria-describedby="engagement-prive publication-privee">
-                  {{ language.t('voyageur.create.publicationConsent') }}
-                </mat-checkbox>
-                <div id="publication-privee" class="mt-2 space-y-2 text-sm text-slate-700">
-                  <p>{{ language.t('voyageur.create.publicationWindow') }}</p>
-                  <p class="font-medium text-amber-900">{{ language.t('voyageur.create.privateDeadline') }}</p>
+              <section class="md:col-span-2 conditions-privees" aria-labelledby="titre-prive">
+                <h2 id="titre-prive">{{ language.t('voyageur.create.privateTerms') }}</h2>
+                <div>
+                  <mat-checkbox formControlName="consentementFinancier" required
+                                aria-describedby="engagement-prive">
+                    {{ language.t('voyageur.create.financialConsent') }}
+                  </mat-checkbox>
+                  <div id="engagement-prive">
+                    <p>{{ language.t('voyageur.create.privateBalance') }}</p>
+                    <p class="delai">{{ language.t('voyageur.create.privateDeadline') }}</p>
+                    @if (form.controls.consentementFinancier.invalid && form.controls.consentementFinancier.touched) {
+                      <p role="alert">{{ language.t('voyageur.create.consentRequired') }}</p>
+                    }
+                  </div>
+                </div>
+                <div>
+                  <mat-checkbox formControlName="publicationAutomatiqueAutorisee" aria-describedby="publication-privee">
+                    {{ language.t('voyageur.create.publicationConsent') }}
+                  </mat-checkbox>
+                  <p id="publication-privee">{{ language.t('voyageur.create.publicationWindow') }}</p>
                 </div>
               </section>
             }

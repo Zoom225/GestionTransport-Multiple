@@ -44,6 +44,7 @@ export interface CreateTrajetRequest {
   geographie: import("./geographie.model").GeographieTrajet;
   villeDepart: string;
   villeArrivee: string;
+  consentementFinancier: boolean;
   publicationAutomatiqueAutorisee: boolean;
   chauffeurId?: number;
   vehiculeId: number;

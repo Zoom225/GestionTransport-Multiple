@@ -67,6 +67,12 @@ Seul un voyageur autorisé peut créer un trajet public ou privé. L’agence du
 3. Avec L10001, rejoignez le même trajet et payez. Le compteur passe à 2/4. Pour un trajet privé, invitez jusqu’à trois autres voyageurs par matricule.
 4. Si l’organisateur se désiste, il annule tout le trajet dans son profil. Si son paiement expire, le traitement automatique annule le trajet et rembourse les autres paiements simulés.
 
+### Consentement financier à la création
+
+Pour un trajet privé, le voyageur doit cocher l’engagement financier. La publication à H−24 reste facultative et indépendante. L’API POST /api/trajets exige le booléen JSON `"consentementFinancier": true` pour PRIVE. Un trajet public ne reçoit aucun horodatage financier.
+
+Sur une base existante, sauvegarder puis exécuter [la migration additive](scripts/migrations/consentement-financier.sql) avant de démarrer la nouvelle API. La colonne `trajets.consentement_financier_le` conserve l’instant serveur de la création acceptée (timestamptz), associé à l’organisateur. L’heure de clic du navigateur ne fait pas foi. Une conversion ultérieure conserve la date. Les anciennes lignes restent NULL, sans nouveau complément automatique en l’absence de consentement. Les règlements et dettes déjà émis suivent leur cycle normal.
+
 ### Complément de l’organisateur privé
 
 Le trajet public dès sa création ne donne lieu à aucun complément. Pour un trajet privé avec chauffeur d’agence, la case de consentement autorise uniquement la publication des places libres dans les 24 h précédant le départ. Elle ne modifie pas l’engagement financier initial.
@@ -82,7 +88,7 @@ Au départ, si la place de l’organisateur est confirmée, le traitement automa
 
 Dans **Mon profil**, le bouton **Payer le complément** enregistre un règlement simulé. Le délai de 24 h commence à l’émission effective du complément. La date limite est affichée en heure d’Abidjan. Avant cette limite, la participation reste autorisée sauf autre restriction. Dès l’échéance, le non-paiement entraîne une suspension de 168 h et un solde en retard. Le règlement tardif solde uniquement le complément concerné et ne raccourcit pas la suspension. Après sept jours le montant impayé reste bloquant.
 
-Le traitement nécessite la planification active de GestionTransportApplication. Le profil Swagger-local la désactive. Les anciennes sanctions restent consultables et réglables à leur montant historique. Le schéma PostgreSQL ne change pas.
+Le traitement nécessite la planification active de GestionTransportApplication. Le profil Swagger-local la désactive. Les anciennes sanctions restent consultables et réglables à leur montant historique.
 
 **Base existante** — sauvegarder la base puis appliquer [la migration des chauffeurs](scripts/migrations/chauffeurs-agence.sql) dans une transaction avant de démarrer la nouvelle version. Les anciens trajets gardent leur conducteur, leurs paiements et leurs réservations. Pour chaque agence, enregistrer ses chauffeurs dans la table chauffeurs_agence avec un code unique, le nom, l’identifiant de l’agence et le statut actif. La base de soutenance neuve initialise deux chauffeurs par agence. Sans chauffeur disponible, la création est refusée.
 

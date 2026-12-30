@@ -19,7 +19,7 @@ final class ComplementPrive {
     private ComplementPrive() {}
 
     static boolean concerne(Trajet t, LocalDateTime maintenant) {
-        return t.getOrganisateur() != null && t.getStatut() == StatutTrajet.PLANIFIE
+        return t.getConsentementFinancierLe() != null && t.getOrganisateur() != null && t.getStatut() == StatutTrajet.PLANIFIE
                 && (t.getTypeTrajet() == TypeTrajet.PRIVE || t.getDateConversionPublic() != null)
                 && !t.getDateDebut().isAfter(maintenant)
                 && t.getNbPassagersActuels() > 0 && t.getNbPassagersActuels() < Trajet.MAX_CLIENTS;

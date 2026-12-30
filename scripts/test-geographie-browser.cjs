@@ -111,6 +111,7 @@ async function verifierModificationPrivee(owner, report) {
       vehiculeId: 4,
       trajetDate: date + "T16:00:00",
       trajetType: "PRIVE",
+      consentementFinancier: true,
       villeDepart: "ABIDJAN",
       villeArrivee: "BOUAKE",
       geographie: {

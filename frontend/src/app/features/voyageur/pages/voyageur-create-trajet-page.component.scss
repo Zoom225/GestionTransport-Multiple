@@ -55,3 +55,19 @@
   .itineraire { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
   .liaison { width: 1.4rem; margin: .7rem 0 .7rem .6rem; transform: rotate(90deg); }
 }
+
+.conditions-privees {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 1rem;
+  background: linear-gradient(110deg, #0d94880d, #2563eb08);
+
+  h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: .6rem; }
+  > div + div { border-top: 1px solid var(--ui-border); margin-top: .9rem; padding-top: .75rem; }
+  mat-checkbox { font-weight: 600; }
+  p { margin: .25rem 0 0 2.75rem; font-size: .9rem; line-height: 1.5; }
+  .delai { font-weight: 500; }
+  [role="alert"] { color: var(--mat-sys-error); }
+  @media (max-width: 480px) { p { margin-left: .5rem; } }
+}

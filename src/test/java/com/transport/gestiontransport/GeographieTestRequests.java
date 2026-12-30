@@ -22,7 +22,7 @@ public final class GeographieTestRequests {
             DestinationIvoirienne depart, DestinationIvoirienne arrivee, boolean consentement, Long chauffeur) {
         var mode = depart != null && depart.estDansDistrictAbidjan()
                 ? TypeDeplacement.DISTRICT_ABIDJAN : TypeDeplacement.INTERURBAIN;
-        return new CreateTrajetRequest(vehicule, date, type, depart, arrivee, consentement, chauffeur,
+        return new CreateTrajetRequest(vehicule, date, type, depart, arrivee, consentement, "PRIVE".equals(type), chauffeur,
                 new GeographieTrajetRequest(mode, point(depart), point(arrivee)));
     }
 }

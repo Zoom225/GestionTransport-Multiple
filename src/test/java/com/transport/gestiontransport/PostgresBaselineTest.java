@@ -100,7 +100,7 @@ class PostgresBaselineTest {
 
     @Test
     void sanctionConcurrenteEtPaiementNeDebitentQueOrganisateurUneSeuleFois() throws Exception {
-        Trajet trajet = trajetVide();
+        Trajet trajet = trajetVide(true);
         Voyageur organisateur = voyageur();
         trajet.setOrganisateur(organisateur);
         trajet.setTypeTrajet(TypeTrajet.PRIVE);
@@ -147,7 +147,7 @@ class PostgresBaselineTest {
 
     @Test
     void T17_sanctionPaiementEtInscriptionConcurrentsRespectentLaSuspension() throws Exception {
-        Trajet prive = trajetVide();
+        Trajet prive = trajetVide(true);
         Voyageur client = voyageur();
         prive.setOrganisateur(client);
         prive.setTypeTrajet(TypeTrajet.PRIVE);
@@ -261,7 +261,20 @@ class PostgresBaselineTest {
         })).isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void conserveInstantConsentementAvecFuseauEtNullHistorique() {
+        var prive = trajetVide(true);
+        var instant = jdbc.queryForObject("SELECT consentement_financier_le FROM trajets WHERE id = ?",
+                java.time.OffsetDateTime.class, prive.getId());
+        assertThat(instant.toInstant()).isEqualTo(prive.getConsentementFinancierLe());
+        assertThat(trajets.findById(trajetVide().getId()).orElseThrow().getConsentementFinancierLe()).isNull();
+    }
+
     private Trajet trajetVide() {
+        return trajetVide(false);
+    }
+
+    private Trajet trajetVide(boolean accepte) {
         Agence agence = agences.saveAndFlush(Agence.builder().nom("Validation Mons").adresse("Test")
                 .heureOuverture(LocalTime.MIN).heureFermeture(LocalTime.of(23, 59))
                 .dureeTrajetMinutes(90).dureeEntreTrajetMinutes(15).anneeCivile(2030).build());
@@ -271,8 +284,9 @@ class PostgresBaselineTest {
         voyageurs.saveAndFlush(chauffeur);
         LocalDateTime debut = LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).plusDays(3);
         return trajets.saveAndFlush(Trajet.builder().vehicule(vehicule).chauffeur(chauffeur)
+                .consentementFinancierLe(accepte ? Instant.now().minusSeconds(100000).truncatedTo(java.time.temporal.ChronoUnit.MICROS) : null)
                 .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
-                .dateDebut(debut).dateFin(debut.plusMinutes(90)).typeTrajet(TypeTrajet.PUBLIC)
+                .dateDebut(debut).dateFin(debut.plusMinutes(90)).typeTrajet(accepte ? TypeTrajet.PRIVE : TypeTrajet.PUBLIC)
                 .statut(StatutTrajet.PLANIFIE).nbPassagersActuels(0).prixTotal(new BigDecimal("10000.00")).prixParPassager(new BigDecimal("2500.00")).build());
     }
 

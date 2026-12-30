@@ -20,7 +20,7 @@ public interface TrajetRepository extends JpaRepository<Trajet, Long> {
     @Query("""
         select t.id from Trajet t
         where t.statut = 'PLANIFIE' and t.dateDebut <= :maintenant
-          and t.chauffeurAgence is not null
+          and t.chauffeurAgence is not null and t.consentementFinancierLe is not null
           and (t.typeTrajet = 'PRIVE' or t.dateConversionPublic is not null)
           and t.sanctionIncompletImputeeLe is null and t.nbPassagersActuels between 1 and 3
           and exists (select r.id from Reservation r where r.trajet = t

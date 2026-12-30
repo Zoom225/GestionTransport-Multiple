@@ -149,6 +149,7 @@ Request POST "$base/api/trajets" 201 $agence.token $trajetAgence | Out-Null
 $prive = $newTrip.Clone()
 $prive.trajetDate = $localDate.AddDays(2).AddHours(16).ToString('s')
 $prive.trajetType = 'PRIVE'
+$prive.consentementFinancier = $true
 $trajetInvite = Json (Request POST "$base/api/trajets" 201 $global.token $prive)
 $invitation = @{trajetId=$trajetInvite.id; inviteeMatricules=@('S10001')}
 Request POST "$base/api/reservations/private-invites" 403 $libre.token $invitation | Out-Null
