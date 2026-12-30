@@ -34,7 +34,7 @@ class PenaliteOrganisateurTest {
         organisateur.setId(1L);
         chauffeur = Voyageur.builder().solde(new BigDecimal("0.00")).build();
         chauffeur.setId(2L);
-        trajet = Trajet.builder().organisateur(organisateur).chauffeur(chauffeur)
+        trajet = Trajet.builder().consentementFinancierLe(java.time.Instant.now().minusSeconds(7200)).organisateur(organisateur).chauffeur(chauffeur)
                 .typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE)
                 .dateDebut(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusMinutes(1)).nbPassagersActuels(2).build();
         trajet.setId(10L);

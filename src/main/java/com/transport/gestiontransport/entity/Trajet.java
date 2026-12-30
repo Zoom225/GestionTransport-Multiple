@@ -98,6 +98,11 @@ public class Trajet extends BaseEntity {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean publicationAutomatiqueAutorisee = false;
 
+    // Instant de l’acceptation à la création. Rien n’est antidaté sur les trajets historiques.
+    @Column(name = "consentement_financier_le", updatable = false)
+    @Setter(AccessLevel.NONE)
+    private java.time.Instant consentementFinancierLe;
+
     @Column(nullable = false)
     private LocalDateTime dateDebut;
 

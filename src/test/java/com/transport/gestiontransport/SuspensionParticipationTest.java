@@ -76,7 +76,8 @@ class SuspensionParticipationTest {
                 .nom("Test").prenom("Participation").typeVoyageur(TypeVoyageur.GLOBAL).solde(new BigDecimal("0.00")).peutProposerTrajet(true).build());
     }
     Trajet trajet(Voyageur organisateur, TypeTrajet type, LocalDateTime depart) {
-        return trajets.saveAndFlush(Trajet.builder().organisateur(organisateur).chauffeur(chauffeur).vehicule(voiture)
+        return trajets.saveAndFlush(Trajet.builder()
+                .consentementFinancierLe(type == TypeTrajet.PRIVE ? clock.instant() : null).organisateur(organisateur).chauffeur(chauffeur).vehicule(voiture)
                 .typeTrajet(type).statut(StatutTrajet.PLANIFIE).villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
                 .dateDebut(depart).dateFin(depart.plusMinutes(90)).nbPassagersActuels(0).prixParPassager(new BigDecimal("2500.00")).prixTotal(new BigDecimal("10000.00")).build());
     }
@@ -131,6 +132,59 @@ class SuspensionParticipationTest {
         reservations.saveAndFlush(Reservation.builder().voyageur(client).trajet(prive)
                 .statut(StatutReservation.CONFIRMEE).build());
         trajetService.checkAndConvertExpiredPrivateTrajets();
+        assertThat(eligibility.historique(client.getId())).isEmpty();
+    }
+
+    @Test void publicationSeuleOuAccordAbsentRefusesSansCreation() throws Exception {
+        equipe.saveAndFlush(new ChauffeurAgence(UUID.randomUUID().toString(), voiture.getAgence(), "Koffi"));
+        com.fasterxml.jackson.databind.node.ObjectNode corps = json.valueToTree(demandeCreation("PRIVE"));
+        corps.put("publicationAutomatiqueAutorisee", true);
+        corps.put("consentementFinancierLe", "2000-01-01T00:00:00Z");
+        long avant = trajets.count();
+        for (String valeur : List.of("absent", "false", "1", "\"true\"")) {
+            if (valeur.equals("absent")) corps.remove("consentementFinancier");
+            else corps.set("consentementFinancier", json.readTree(valeur));
+            mvc.perform(post("/api/trajets").with(user(client.getMatricule()).roles("VOYAGEUR"))
+                    .contentType("application/json").content(json.writeValueAsString(corps)))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(trajets.count()).isEqualTo(avant);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"PUBLIC,false", "PUBLIC,true", "PRIVE,false", "PRIVE,true"})
+    void horodatageServeurIndependantDeLaPublication(String type, boolean autorise) throws Exception {
+        equipe.saveAndFlush(new ChauffeurAgence(UUID.randomUUID().toString(), voiture.getAgence(), "Koffi"));
+        var demande = GeographieTestRequests.create(voiture.getId(), LocalDate.now(clock).plusDays(2).atTime(10, 0),
+                type, DestinationIvoirienne.YOPOUGON, DestinationIvoirienne.PLATEAU, autorise, null);
+        com.fasterxml.jackson.databind.node.ObjectNode corps = json.valueToTree(demande);
+        if ("PUBLIC".equals(type) && !autorise) corps.remove("consentementFinancier");
+        else corps.put("consentementFinancier", true);
+        corps.put("consentementFinancierLe", "2000-01-01T00:00:00Z");
+        var resultat = mvc.perform(post("/api/trajets").with(user(client.getMatricule()).roles("VOYAGEUR"))
+                .contentType("application/json").content(json.writeValueAsString(corps)))
+                .andExpect(status().isCreated()).andReturn();
+        var id = json.readTree(resultat.getResponse().getContentAsByteArray()).get("id").asLong();
+        var enregistre = trajets.findById(id).orElseThrow();
+        assertThat(enregistre.getConsentementFinancierLe()).isEqualTo("PRIVE".equals(type) ? debut : null);
+        assertThat(enregistre.isPublicationAutomatiqueAutorisee()).isEqualTo("PRIVE".equals(type) && autorise);
+        if ("PRIVE".equals(type) && autorise) {
+            clock.instant = demande.trajetDate().minusHours(12).toInstant(ZoneOffset.UTC);
+            trajetService.convertToPublic(id);
+            assertThat(trajets.findById(id).orElseThrow().getConsentementFinancierLe()).isEqualTo(debut);
+        }
+    }
+
+    @Test void ancienPriveSansAccordNeGenerePasDeNouveauComplement() {
+        var ancien = trajets.saveAndFlush(Trajet.builder().organisateur(client).vehicule(voiture)
+                .chauffeurAgence(equipe.saveAndFlush(new ChauffeurAgence(UUID.randomUUID().toString(), voiture.getAgence(), "Koffi")))
+                .typeTrajet(TypeTrajet.PRIVE).statut(StatutTrajet.PLANIFIE)
+                .villeDepart(DestinationIvoirienne.YOPOUGON).villeArrivee(DestinationIvoirienne.PLATEAU)
+                .dateDebut(LocalDateTime.now(clock).minusHours(3)).dateFin(LocalDateTime.now(clock).minusHours(1))
+                .nbPassagersActuels(1).prixParPassager(new BigDecimal("2500")).prixTotal(new BigDecimal("10000")).build());
+        reservations.saveAndFlush(Reservation.builder().voyageur(client).trajet(ancien).statut(StatutReservation.CONFIRMEE).build());
+        trajetService.checkAndConvertExpiredPrivateTrajets();
+        trajetService.traiterComplementPrive(ancien.getId());
         assertThat(eligibility.historique(client.getId())).isEmpty();
     }
 

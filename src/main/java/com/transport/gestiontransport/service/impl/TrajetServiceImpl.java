@@ -86,6 +86,9 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     private TrajetDto creerTrajet(CreateTrajetRequest request, Voyageur organisateur) {
+        if ("PRIVE".equals(request.trajetType()) && !request.consentementFinancier()) {
+            throw new BusinessException("Acceptez le paiement des places restantes pour créer un trajet privé.");
+        }
         if (request.chauffeurId() != null) throw new BusinessException("Le chauffeur est affecté par l’agence.");
         if (request.villeDepart() == null || request.villeArrivee() == null) {
             throw new BusinessException("La ville de départ et la destination sont obligatoires.");
@@ -116,6 +119,7 @@ public class TrajetServiceImpl implements TrajetService {
                 .pointDepart(request.geographie().depart().versEntite())
                 .pointArrivee(request.geographie().arrivee().versEntite())
                 .publicationAutomatiqueAutorisee(type == TypeTrajet.PRIVE && request.publicationAutomatiqueAutorisee())
+                .consentementFinancierLe(type == TypeTrajet.PRIVE ? instantCourant() : null)
                 .prixTotal(PRIX_TRAJET_XOF).prixParPassager(PRIX_CLIENT_XOF).build();
         // La réservation et le paiement en attente sont atomiques avec le trajet.
         Trajet enregistre = trajetRepository.save(trajet);

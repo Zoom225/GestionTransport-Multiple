@@ -96,6 +96,7 @@ function depart(jours, heure) {
     vehiculeId: trajet.vehiculeId,
     trajetDate: depart(3, "14:00"),
     trajetType: "PRIVE",
+    consentementFinancier: true,
     villeDepart: "COCODY",
     villeArrivee: "PLATEAU",
     publicationAutomatiqueAutorisee: false,

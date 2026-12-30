@@ -291,14 +291,20 @@ describe('VoyageurCreateTrajetPage', () => {
     expect(caseConsentement().checked).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('24 h');
     expect(fixture.nativeElement.textContent).toContain('10 000 FCFA');
-    expect(fixture.nativeElement.textContent).toContain('2 500 FCFA par place non confirmée');
+    expect(fixture.nativeElement.textContent).toContain('2 500 FCFA');
+    expect(controls.consentementFinancier.invalid).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('7 jours');
     caseConsentement().click();
     expect(controls.publicationAutomatiqueAutorisee.value).toBe(true);
+    expect(controls.consentementFinancier.invalid).toBe(true);
+    fixture.nativeElement.querySelector('mat-checkbox[formControlName="consentementFinancier"] input').click();
+    expect(controls.consentementFinancier.valid).toBe(true);
     controls.typeTrajet.setValue('PUBLIC');
     fixture.detectChanges();
     expect(caseConsentement()).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('10 000 FCFA');
+    expect(controls.consentementFinancier.value).toBe(false);
+    expect(controls.consentementFinancier.valid).toBe(true);
     controls.typeTrajet.setValue('PRIVE');
     fixture.detectChanges();
     expect(caseConsentement().checked).toBe(false);
@@ -324,7 +330,11 @@ describe('VoyageurCreateTrajetPage', () => {
     component.geographie.controls.arrivee.patchValue({zone: 'Zone test', lieu: 'Dépose du test'});
     component.submit();
 
+    expect(trajetsApiMock.create).not.toHaveBeenCalled();
+    component.form.controls.consentementFinancier.setValue(true);
+    component.submit();
     expect(trajetsApiMock.create).toHaveBeenCalledWith({
+      consentementFinancier: true,
       geographie: {typeDeplacement: 'DISTRICT_ABIDJAN',
         depart: {communePrecision: null, zone: 'Zone test', lieu: 'Rendez-vous du test', instructions: ''},
         arrivee: {communePrecision: null, zone: 'Zone test', lieu: 'Dépose du test', instructions: ''}},

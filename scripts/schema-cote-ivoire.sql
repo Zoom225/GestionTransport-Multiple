@@ -671,3 +671,7 @@ ALTER TABLE public.trajets ADD CONSTRAINT ck_trajet_chauffeur_unique
     CHECK ((chauffeur_id IS NULL) <> (chauffeur_agence_code IS NULL));
 CREATE INDEX IF NOT EXISTS idx_planning_chauffeur_agence
     ON public.trajets(chauffeur_agence_code, date_debut, date_fin);
+
+-- Aucun consentement n’est déduit des anciens trajets ni de la publication.
+ALTER TABLE public.trajets
+    ADD COLUMN IF NOT EXISTS consentement_financier_le timestamp(6) with time zone;

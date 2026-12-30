@@ -115,6 +115,7 @@ export class VoyageurCreateTrajetPage {
   readonly form = new FormGroup({
     villeDepart: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     villeArrivee: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    consentementFinancier: new FormControl(false, { nonNullable: true }),
     publicationAutomatiqueAutorisee: new FormControl(false, { nonNullable: true }),
     agenceId: new FormControl<number | null>(null, { validators: [Validators.required] }),
     vehiculeId: new FormControl<number | null>({ value: null, disabled: true }, { validators: [Validators.required] }),
@@ -135,7 +136,13 @@ export class VoyageurCreateTrajetPage {
   constructor() {
     // Un retour au mode privé exige un nouveau consentement explicite.
     this.form.controls.typeTrajet.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(type => {
-      if (type !== 'PRIVE') this.form.controls.publicationAutomatiqueAutorisee.reset(false);
+      const accord = this.form.controls.consentementFinancier;
+      accord.setValidators(type === 'PRIVE' ? Validators.requiredTrue : null);
+      if (type !== 'PRIVE') {
+        accord.reset(false);
+        this.form.controls.publicationAutomatiqueAutorisee.reset(false);
+      }
+      accord.updateValueAndValidity({ emitEvent: false });
     });
     this.form.controls.villeDepart.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.geographie.controls.depart.reset();
@@ -288,6 +295,7 @@ export class VoyageurCreateTrajetPage {
       typeTrajet,
       villeDepart,
       villeArrivee,
+      consentementFinancier,
       publicationAutomatiqueAutorisee,
     } = this.form.getRawValue();
     if (!this.voyageur()?.peutProposerTrajet) {
@@ -322,11 +330,14 @@ export class VoyageurCreateTrajetPage {
       trajetType: typeTrajet,
       villeDepart,
       villeArrivee,
+      consentementFinancier: typeTrajet === 'PRIVE' && consentementFinancier,
       publicationAutomatiqueAutorisee: typeTrajet === 'PRIVE' && publicationAutomatiqueAutorisee,
     };
 
     this.trajetsApi.create(payload).subscribe({
       next: (createdTrajet) => {
+        this.form.controls.consentementFinancier.reset(false);
+        this.form.controls.publicationAutomatiqueAutorisee.reset(false);
         this.handleInvites(createdTrajet);
       },
       error: (error) => {
