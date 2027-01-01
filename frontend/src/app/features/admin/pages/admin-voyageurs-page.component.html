@@ -27,9 +27,14 @@
     </div>
 
     <form [formGroup]="form" class="grid gap-4 pt-4 md:grid-cols-2" (ngSubmit)="save()">
-      <mat-checkbox formControlName="peutProposerTrajet" class="md:col-span-2"
-        >Autoriser ce voyageur à proposer des trajets comme chauffeur</mat-checkbox
-      >
+      <div class="md:col-span-2">
+        <mat-checkbox formControlName="peutProposerTrajet" aria-describedby="organisateur-hint">
+          {{ language.t('admin.voyageurs.organizerPermission') }}
+        </mat-checkbox>
+        <p id="organisateur-hint" class="mt-1 text-sm text-slate-600">
+          {{ language.t('admin.voyageurs.agencyDriverHint') }}
+        </p>
+      </div>
       @if (!editingId()) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic"
           ><mat-label>Mot de passe initial personnel</mat-label>
