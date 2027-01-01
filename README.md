@@ -43,6 +43,12 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 - [Localisation et règles métier](#localisation-et-règles-métier)
 - [Sécurité et documentation](#sécurité-et-documentation)
 
+## Tarifs d’inscription sur l’accueil
+
+La section « Devenir voyageur » présente les frais annuels de LIBRE (1 000 FCFA), AGENCE (5 000 FCFA) et GLOBAL (10 000 FCFA), valables 12 mois, ainsi que les fenêtres de réservation de 5, 14 et 21 jours. Les accès restent soumis aux périmètres déjà contrôlés par le serveur.
+
+L’inscription et son règlement sont effectués auprès du responsable. Le bloc est informatif, en français et en anglais. Aucun achat en ligne, changement de catégorie ou contrôle automatique d’expiration d’adhésion n’est ajouté. Le tarif d’une place reste distinct et utilise le montant partagé de l’application.
+
 ## Gestion des comptes
 
 Dans **Administration → Comptes**, rechercher par nom, identifiant ou agence et filtrer par statut. Un administrateur global gère les voyageurs et les autres administrateurs. Un administrateur local gère les voyageurs de son agence. La désactivation révoque les sessions sans effacer l’historique. Une réactivation exige une nouvelle connexion.

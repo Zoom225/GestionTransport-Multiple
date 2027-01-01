@@ -1,0 +1,40 @@
+:host { display: block; }
+.membership { padding-block: clamp(2.5rem, 5vw, 4.5rem); scroll-margin-top: 6rem; }
+.membership-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-bottom: 2rem; }
+.eyebrow { color: var(--ui-teal-strong); font-size: .73rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; margin: 0 0 .75rem; }
+h2 { color: var(--ui-navy); font-size: clamp(1.8rem, 3.2vw, 2.7rem); letter-spacing: -.04em; line-height: 1.15; margin: 0 0 1rem; }
+.intro { max-width: 42rem; color: var(--ui-text-secondary); line-height: 1.7; margin: 0; }
+.validity { display: inline-flex; gap: .5rem; align-items: center; flex-shrink: 0; color: var(--ui-primary-strong); background: var(--ui-teal-soft); border: 1px solid var(--ui-border); border-radius: 100px; padding: .65rem .9rem; font-size: .82rem; font-weight: 650; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.membership-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.plan { display: flex; flex-direction: column; min-width: 0; padding: clamp(1.25rem, 2.2vw, 2rem); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 24px; box-shadow: 0 10px 28px #102e4210; }
+.plan-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: 1.5rem; }
+.plan-icon { display: grid; place-items: center; height: 46px; width: 46px; border-radius: 14px; color: var(--ui-primary-strong); background: var(--ui-teal-soft); }
+.plan-badge { border-radius: 100px; color: var(--ui-text-secondary); background: var(--ui-surface-subtle); padding: .4rem .65rem; font-size: .72rem; font-weight: 650; }
+.plan h3 { margin: 0 0 .6rem; color: var(--ui-navy); font-size: 1.2rem; letter-spacing: .07em; }
+.description { color: var(--ui-text-secondary); line-height: 1.65; font-size: .9rem; min-height: 3rem; margin: 0 0 1.5rem; }
+.price { display: flex; gap: .5rem; align-items: baseline; flex-wrap: wrap; margin: 0; color: var(--ui-navy); }
+.price strong { font-size: clamp(2rem, 3vw, 2.9rem); line-height: 1.15; letter-spacing: -.05em; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.price > span { font-size: .83rem; font-weight: 650; }.period { color: var(--ui-text-secondary); font-weight: 400; }
+.price-caption { font-size: .77rem; color: var(--ui-text-secondary); margin: .5rem 0 1.4rem; }
+.plan-benefits { display: grid; gap: .95rem; list-style: none; padding: 1.4rem 0; margin: 0; border-top: 1px solid var(--ui-border); flex-grow: 1; }
+.plan-benefits li { display: flex; align-items: start; gap: .65rem; font-size: .9rem; line-height: 1.5; color: var(--ui-text); }
+.check { color: var(--ui-primary-strong); font-weight: 750; }
+.plan-action { display: flex; justify-content: space-between; align-items: center; gap: .7rem; border: 1px solid var(--ui-border); color: var(--ui-primary-strong); background: var(--ui-teal-soft); padding: .85rem 1rem; border-radius: 12px; font-size: .87rem; font-weight: 700; text-decoration: none; min-height: 48px; margin-top: .5rem; }
+.plan-action:hover { border-color: var(--ui-primary); }
+.plan-action:focus-visible { outline: 3px solid #d87b28; outline-offset: 4px; }
+.plan-global { color: #fff; background: linear-gradient(145deg, #123f48, #0b2637); border-color: #205a5a; box-shadow: 0 14px 32px #102e4220; }
+.plan-global h3, .plan-global .price, .plan-global li { color: #fff; }
+.plan-global .description, .plan-global .period, .plan-global .price-caption { color: #c9dedf; }
+.plan-global .plan-icon { color: #b7f0dc; background: #ffffff12; }
+.plan-global .plan-badge { color: #e8c99e; background: #f9d29b12; border: 1px solid #f9d29b40; }
+.plan-global .plan-benefits { border-color: #ffffff25; }.plan-global .check { color: #9ce3c6; }
+.plan-global .plan-action { background: #c4efdc; color: #123f39; border-color: #c4efdc; }
+.fare-note { display: flex; gap: 1rem; align-items: center; background: var(--ui-surface-subtle); border: 1px solid var(--ui-border); border-radius: 16px; padding: 1.1rem 1.35rem; margin-top: 1.25rem; }
+.fare-icon { color: var(--ui-primary-strong); flex-shrink: 0; }.fare-note p { margin: 0; font-size: .87rem; line-height: 1.7; }.fare-note strong, .fare-note p > span { display: block; }.fare-note p > span { color: var(--ui-text-secondary); }
+.registration { scroll-margin-top: 6rem; display: grid; grid-template-columns: 1fr 1.35fr; gap: 2rem; margin-top: 2rem; padding: clamp(1.25rem, 3vw, 2.5rem); border: 1px solid var(--ui-border); border-radius: 24px; background: linear-gradient(115deg, var(--ui-teal-soft), var(--ui-surface)); }
+.registration h3 { font-size: clamp(1.4rem, 2vw, 1.8rem); margin: 0 0 .85rem; color: var(--ui-navy); letter-spacing: -.025em; }.registration-heading > p:last-child { color: var(--ui-text-secondary); font-size: .9rem; line-height: 1.7; margin: 0; }
+.registration-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.4rem; }.registration-steps li { display: flex; gap: 1rem; align-items: start; }.step-number { color: var(--ui-primary-strong); font-size: .83rem; font-weight: 750; padding-top: .1rem; }
+.registration h4 { font-size: .95rem; margin: 0 0 .4rem; color: var(--ui-navy); }.registration-steps p { font-size: .87rem; line-height: 1.6; margin: 0; color: var(--ui-text-secondary); }
+@media (max-width: 950px) { .plan { padding: 1.2rem; }.plan-top { flex-wrap: wrap; }.description { min-height: 4.5rem; }.registration { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .membership-heading { flex-direction: column; }.membership-grid { grid-template-columns: 1fr; }.description { min-height: 0; }.plan { padding: 1.5rem; }.plan-top { margin-bottom: 1rem; }.price strong { font-size: 2.6rem; }.fare-note { align-items: start; padding: 1rem; }.registration { gap: 1.5rem; } }

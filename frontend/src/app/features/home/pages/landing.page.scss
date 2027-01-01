@@ -194,3 +194,5 @@
     margin-top: 2.5rem;
   }
 }
+
+.membership-discovery { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; flex-wrap: wrap; border: 1px solid var(--ui-border); border-radius: 14px; padding: 1rem 1.25rem; margin-top: 1.4rem; text-decoration: none; color: var(--ui-navy); background: var(--ui-teal-soft); font-size: .9rem; }.membership-discovery strong { color: var(--ui-primary-strong); }.membership-discovery:focus-visible { outline: 3px solid #d87b28; outline-offset: 4px; }

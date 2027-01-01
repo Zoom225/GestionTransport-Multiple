@@ -6,6 +6,7 @@
     <article><span aria-hidden="true">FCFA</span><div><h2>{{ language.t('benefits.priceTitle') }}</h2><p>{{ language.t('benefits.priceBody') }}</p></div></article>
     <article><span aria-hidden="true">↗</span><div><h2>{{ language.t('benefits.simpleTitle') }}</h2><p>{{ language.t('benefits.simpleBody') }}</p></div></article>
   </section>
+  <a class="membership-discovery" href="#adhesion"><span>{{ language.t('membership.discover') }}</span><strong>{{ language.t('membership.discoverPrice') }} <span aria-hidden="true">↗</span></strong></a>
   <section id="trajets" class="available" aria-labelledby="available-title">
     <div class="section-title">
       <div>
@@ -40,6 +41,8 @@
       </div>
     }
   </section>
+
+  <app-membership-plans />
 
   <!-- Bannière animée ultra-légère SVG / CSS pur -->
   <section id="destinations" class="destination-section">
