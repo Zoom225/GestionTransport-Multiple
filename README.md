@@ -55,12 +55,15 @@ L’inscription et son règlement sont effectués auprès du responsable. Le blo
 
 Dans le code actuel, les catégories se distinguent par le **périmètre des agences accessibles** et le **délai d’anticipation pour créer ou réserver un trajet**.
 
-| Règle | GLOBAL | AGENCE | LIBRE |
-| --- | --- | --- | --- |
-| Agences accessibles | Toutes les agences autorisées du réseau | Uniquement l’agence de rattachement, sous réserve des autorisations | Toutes les agences autorisées du réseau |
-| Création et réservation à l’avance | **Jusqu’à 21 jours** | **Jusqu’à 14 jours** | **Jusqu’à 5 jours** |
-| Inscription annuelle affichée | **10 000 FCFA** | **5 000 FCFA** | **1 000 FCFA** |
-| Prix d’une place | **2 500 FCFA** | **2 500 FCFA** | **2 500 FCFA** |
+| Catégorie | Agences accessibles | Anticipation maximale | Inscription annuelle affichée |
+| :--- | :--- | ---: | ---: |
+| **GLOBAL** | Toutes les agences autorisées du réseau | **21 jours** | **10 000 FCFA** |
+| **AGENCE** | Uniquement son agence de rattachement | **14 jours** | **5 000 FCFA** |
+| **LIBRE** | Toutes les agences autorisées du réseau | **5 jours** | **1 000 FCFA** |
+
+**Lecture du tableau** — L’anticipation maximale s’applique à la création et à la réservation d’un trajet. Les autorisations d’accès aux agences restent applicables dans les trois cas.
+
+**Prix commun aux trois catégories** — Une place coûte **2 500 FCFA**, à régler séparément de l’inscription annuelle. Le chauffeur est fourni par l’agence du véhicule.
 
 **Exemple** — Pour un départ dans 15 jours, GLOBAL peut déjà organiser ou réserver le trajet. AGENCE doit attendre que le départ soit dans 14 jours maximum et choisir son agence de rattachement. LIBRE doit attendre que le départ soit dans 5 jours maximum.
 
@@ -267,12 +270,14 @@ formulaire Administration. Les profils et les périmètres sont attribués au co
 
 Le jeu local consulté comprend les **quatre voyageurs** suivants. Ce tableau décrit le rattachement et le périmètre de leur catégorie, sous réserve de l’état du compte.
 
-| Matricule | Nom | Catégorie | Agence de rattachement | Où organiser un trajet ? |
-| --- | --- | --- | --- | --- |
-| **S10001** | Sam Démo | AGENCE | Agence Mobilité Abidjan | Uniquement son agence d’Abidjan |
-| **G1001** | Alex Démo | GLOBAL | Agence Mobilité Abidjan | Toutes les agences accessibles du réseau |
-| **F10002** | Charlie Démo | LIBRE | Agence Mobilité Abidjan | Toutes les agences accessibles du réseau |
-| **L10001** | Lou Démo | LIBRE | Aucune | Toutes les agences accessibles du réseau |
+| Voyageur | Catégorie | Agence de rattachement | Périmètre des trajets |
+| :--- | :--- | :--- | :--- |
+| **G1001** · Alex Démo | GLOBAL | Agence Mobilité Abidjan | Réseau autorisé |
+| **S10001** · Sam Démo | AGENCE | Agence Mobilité Abidjan | Son agence d’Abidjan uniquement |
+| **L10001** · Lou Démo | LIBRE | Aucune | Réseau autorisé |
+| **F10002** · Charlie Démo | LIBRE | Agence Mobilité Abidjan | Réseau autorisé |
+
+**Réseau autorisé** désigne l’ensemble des agences accessibles au compte selon ses autorisations.
 
 **Le rattachement à Abidjan limite uniquement le voyageur de catégorie AGENCE.** Pour GLOBAL et LIBRE, ce rattachement ne limite pas à lui seul les agences utilisables. Une limitation d’agences supplémentaire, configurée dans les zones VIP, reste applicable si elle est activée.
 
