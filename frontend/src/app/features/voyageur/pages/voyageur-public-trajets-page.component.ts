@@ -12,7 +12,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { ReservationResponse } from '../../../shared/models/reservation.model';
 import { TrajetsApiService } from '../../../core/api/trajets-api.service';
 import { ReservationsApiService } from '../../../core/api/reservations-api.service';
 import { AgencesApiService } from '../../../core/api/agences-api.service';
@@ -55,6 +56,7 @@ export class VoyageurPublicTrajetsPage {
   readonly message = signal('');
   readonly errorMessage = signal('');
   readonly trajets = signal<TrajetResponse[]>([]);
+  readonly reservations = signal<ReservationResponse[]>([]);
   readonly agences = signal<AgenceResponse[]>([]);
   readonly selectedAgenceId = signal<number>(0);
   readonly search = signal('');
@@ -101,16 +103,21 @@ export class VoyageurPublicTrajetsPage {
     this.message.set('');
     this.errorMessage.set('');
 
+    const voyageurId = this.voyageurSession.voyageurId();
     forkJoin({
+      reservations: voyageurId ? this.reservationsApi.getByVoyageur(voyageurId) : of([]),
       trajets: this.trajetsApi.getPublic(this.filtres),
       agences: this.agencesApi.getAll(),
     }).subscribe({
-      next: ({ trajets, agences }) => {
+      next: ({ trajets, agences, reservations }) => {
+        this.reservations.set(reservations);
         this.trajets.set(trajets);
         this.agences.set(agences);
         this.loading.set(false);
       },
       error: (error) => {
+        this.trajets.set([]);
+        this.reservations.set([]);
         this.loading.set(false);
         this.errorMessage.set(
           extractApiErrorMessage(error, this.language.t('voyageur.public.loadError'), (key) =>
@@ -123,6 +130,7 @@ export class VoyageurPublicTrajetsPage {
 
   // Demande une place sur le trajet sélectionné pour le voyageur connecté.
   joinTrajet(trajet: TrajetResponse): void {
+    if (this.joiningTrajetId() !== null) return;
     const voyageurId = this.voyageurSession.voyageurId();
     if (!voyageurId) {
       this.errorMessage.set(this.language.t('voyageur.public.noVoyageur'));
@@ -145,7 +153,8 @@ export class VoyageurPublicTrajetsPage {
         requesterId: voyageurId,
       })
       .subscribe({
-        next: () => {
+        next: (reservation) => {
+          this.reservations.update(reservations => [...reservations, reservation]);
           this.joiningTrajetId.set(null);
           this.message.set(this.language.t('voyageur.public.joinSuccess'));
         },
@@ -156,8 +165,31 @@ export class VoyageurPublicTrajetsPage {
               this.language.t(key),
             ),
           );
+          // Une demande peut avoir été créée depuis un autre onglet entre deux lectures.
+          if (error.status === 400) {
+            this.reservationsApi.getByVoyageur(voyageurId).subscribe({
+              next: (reservations) => {
+                this.reservations.set(reservations);
+                if (this.reservationActive(trajet)) {
+                  this.errorMessage.set('');
+                  this.message.set(this.language.t('voyageur.public.alreadyRequested'));
+                }
+              },
+              error: () => {}, // Conserve le message métier initial si la relecture échoue.
+            });
+          }
         },
       });
+  }
+
+  // Retrouve la demande en attente ou la place confirmée du voyageur connecté.
+  reservationActive(trajet: TrajetResponse): ReservationResponse | undefined {
+    return this.reservations().find(reservation =>
+      reservation.trajetId === trajet.id
+      && reservation.voyageurId === this.voyageurSession.voyageurId()
+      && (reservation.statut === 'CONFIRMEE' || (reservation.statut === 'EN_ATTENTE'
+        && (!reservation.limitePaiement || instantIvoirien(reservation.limitePaiement).getTime() > Date.now()))),
+    );
   }
 
   isOrganizer(trajet: TrajetResponse): boolean {
@@ -177,6 +209,7 @@ export class VoyageurPublicTrajetsPage {
 
   // Détermine si l’écran peut proposer de rejoindre ce trajet.
   canJoin(trajet: TrajetResponse): boolean {
+    if (this.loading() || this.joiningTrajetId() !== null || this.reservationActive(trajet)) return false;
     if (this.participation()?.peutRejoindreTrajet === false) return false;
     if (this.isOrganizer(trajet)) {
       return false;

@@ -80,11 +80,21 @@
   <div class="grid gap-4 lg:grid-cols-2">
     @for (trajet of filteredTrajets(); track trajet.id) {
       <mat-card class="card-soft trip-result-card">
+        @let reservation = reservationActive(trajet);
         <app-trajet-card
           [trajet]="trajet"
-          [disabled]="joiningTrajetId() === trajet.id || !canJoin(trajet)"
+          [disabled]="!canJoin(trajet)"
+          [labelAction]="reservation ? language.t(reservation.statut === 'EN_ATTENTE'
+            ? 'voyageur.public.paymentPending' : 'voyageur.public.alreadyJoined') : ''"
           (reservationDemandee)="joinTrajet($event)"
         >
+          @if (reservation) {
+            <a mat-stroked-button routerLink="/voyageur/reservations"
+              [attr.aria-label]="language.t('voyageur.public.openReservation', { id: reservation.id })">
+              {{ language.t(reservation.statut === 'EN_ATTENTE'
+                ? 'voyageur.public.paySeat' : 'voyageur.public.viewReservation') }}
+            </a>
+          }
           @if (isOrganizer(trajet) || isAssignedDriver(trajet)) {
             <span class="ds-badge ds-badge-info">{{
               language.t('voyageur.public.myTrajet')

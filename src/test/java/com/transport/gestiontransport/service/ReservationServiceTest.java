@@ -23,6 +23,7 @@ import java.time.LocalTime;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -343,6 +344,49 @@ class ReservationServiceTest {
         assertThat(demande.getPaiement().getStatut()).isEqualTo(StatutPaiement.ANNULE);
         assertThat(trajetPublic.getNbPassagersActuels()).isEqualTo(1);
         assertThat(organisateur.getSolde()).isZero();
+    }
+
+    @Test
+    void renouvelleUneDemandePubliqueEchueSansModifierLeTrajetNiLesPlacesConfirmees() {
+        Reservation ancienne = Reservation.builder().trajet(trajetPublic).voyageur(passager)
+                .statut(StatutReservation.EN_ATTENTE)
+                .paiement(Paiement.builder().montant(new BigDecimal("2500.00")).statut(StatutPaiement.EN_ATTENTE).build()).build();
+        ancienne.setCreatedAt(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusHours(1));
+        when(trajetRepository.findById(11L)).thenReturn(Optional.of(trajetPublic));
+        when(voyageurService.getById(2L)).thenReturn(passager);
+        when(reservationRepository.findByTrajetIdAndVoyageurIdAndStatutIn(eq(11L), eq(2L), any()))
+                .thenReturn(List.of(ancienne));
+        when(reservationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(paiementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Reservation nouvelle = reservationService.create(11L, 2L, 2L);
+
+        assertThat(ancienne.getStatut()).isEqualTo(StatutReservation.EXPIREE);
+        assertThat(ancienne.getPaiement().getStatut()).isEqualTo(StatutPaiement.ANNULE);
+        assertThat(nouvelle).isNotSameAs(ancienne);
+        assertThat(nouvelle.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        assertThat(nouvelle.getPaiement().getMontant()).isEqualByComparingTo("2500");
+        assertThat(trajetPublic.getNbPassagersActuels()).isEqualTo(1);
+        assertThat(trajetPublic.getStatut()).isEqualTo(StatutTrajet.PLANIFIE);
+        verify(reservationRepository).flush();
+    }
+
+    @Test
+    void neRenouvellePasUneDemandePubliqueEncoreDansSonDelai() {
+        Reservation ancienne = Reservation.builder().trajet(trajetPublic).voyageur(passager)
+                .statut(StatutReservation.EN_ATTENTE).build();
+        ancienne.setCreatedAt(LocalDateTime.now(com.transport.gestiontransport.config.TransportLocalisation.ZONE).minusMinutes(5));
+        when(trajetRepository.findById(11L)).thenReturn(Optional.of(trajetPublic));
+        when(voyageurService.getById(2L)).thenReturn(passager);
+        when(reservationRepository.findByTrajetIdAndVoyageurIdAndStatutIn(eq(11L), eq(2L), any()))
+                .thenReturn(List.of(ancienne));
+        when(reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(eq(11L), eq(2L), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> reservationService.create(11L, 2L, 2L))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("déjà inscrit");
+        assertThat(ancienne.getStatut()).isEqualTo(StatutReservation.EN_ATTENTE);
+        verify(reservationRepository, never()).save(any());
+        verifyNoInteractions(paiementRepository);
     }
 
     // ================================================================

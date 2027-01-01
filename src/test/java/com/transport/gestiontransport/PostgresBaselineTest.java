@@ -528,6 +528,27 @@ class PostgresBaselineTest {
     }
 
     @Test
+    void renouvelleLaDemandeEchueSurPostgresPuisConfirmeUneSeulePlace() {
+        Trajet trajet = trajetVide();
+        Reservation ancienne = demande(trajet);
+        jdbc.update("UPDATE reservations SET created_at = ? WHERE id = ?",
+                java.sql.Timestamp.valueOf(LocalDateTime.now(ZONE).minusHours(1)), ancienne.getId());
+
+        Reservation nouvelle = reservationService.create(trajet.getId(), ancienne.getVoyageur().getId(), ancienne.getVoyageur().getId());
+
+        assertThat(nouvelle.getId()).isNotEqualTo(ancienne.getId());
+        assertThat(reservations.findById(ancienne.getId()).orElseThrow().getStatut()).isEqualTo(StatutReservation.EXPIREE);
+        assertThat(paiementService.getByReservationId(ancienne.getId()).getStatut()).isEqualTo(StatutPaiement.ANNULE);
+        assertThat(reservations.countByTrajetIdAndStatutIn(trajet.getId(), List.of(StatutReservation.EN_ATTENTE, StatutReservation.CONFIRMEE))).isEqualTo(1);
+        assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isZero();
+
+        paiementService.pay(nouvelle.getId(), nouvelle.getVoyageur().getId());
+        assertThat(reservations.findById(nouvelle.getId()).orElseThrow().getStatut()).isEqualTo(StatutReservation.CONFIRMEE);
+        assertThat(trajets.findById(trajet.getId()).orElseThrow().getNbPassagersActuels()).isEqualTo(1);
+        assertThat(paiementService.getByReservationId(nouvelle.getId()).getMontant()).isEqualByComparingTo("2500");
+    }
+
+    @Test
     void concurrentReservationsMustNotSellTheLastPlaceTwice() throws Exception {
         Trajet trajet = trajetVide();
         for (int i = 0; i < 3; i++) {

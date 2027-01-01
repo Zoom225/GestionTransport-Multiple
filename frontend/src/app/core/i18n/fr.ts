@@ -622,6 +622,12 @@ export const fr: Partial<Record<TranslationKey, string>> = {
   'voyageur.create.internalError':
     'Une erreur interne du serveur est survenue lors de la creation du trajet.',
   'voyageur.create.addPassagersError': "Impossible d'ajouter tous les passagers.",
+  'voyageur.public.paymentPending': "Paiement en attente",
+  'voyageur.public.alreadyJoined': "Déjà inscrit",
+  'voyageur.public.paySeat': "Payer ma place",
+  'voyageur.public.viewReservation': "Voir ma réservation",
+  'voyageur.public.openReservation': "Ouvrir ma réservation nº {id}",
+  'voyageur.public.alreadyRequested': "Une réservation existe déjà pour ce trajet. Consultez Mes réservations pour vérifier son statut et régler votre place si nécessaire.",
   'voyageur.public.loadError': 'Impossible de charger les trajets publics.',
   'voyageur.public.noVoyageur': 'Aucun voyageur connecte.',
   'voyageur.public.joinBlocked':

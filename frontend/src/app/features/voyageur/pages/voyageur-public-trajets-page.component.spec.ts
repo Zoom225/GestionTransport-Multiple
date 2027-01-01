@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
+import { ReservationResponse } from '../../../shared/models/reservation.model';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrajetsApiService } from '../../../core/api/trajets-api.service';
 import { ReservationsApiService } from '../../../core/api/reservations-api.service';
@@ -53,7 +54,15 @@ describe('VoyageurPublicTrajetsPage', () => {
     update: ReturnType<typeof vi.fn>;
     cancel: ReturnType<typeof vi.fn>;
   };
-  let reservationsApiMock: { create: ReturnType<typeof vi.fn> };
+  const reservation: ReservationResponse = {
+    id: 10, trajetId: 2, trajetDateTime: farFuture + 'T13:00:00',
+    voyageurId: 1, voyageurNom: 'Voyageur connecté', statut: 'EN_ATTENTE',
+    paiement: { id: 20, montant: 2500, statut: 'EN_ATTENTE', datePaiement: null },
+  };
+  let reservationsApiMock: {
+    create: ReturnType<typeof vi.fn>;
+    getByVoyageur: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     trajetsApiMock = {
@@ -66,7 +75,8 @@ describe('VoyageurPublicTrajetsPage', () => {
     };
 
     reservationsApiMock = {
-      create: vi.fn().mockReturnValue(of({ id: 10 }))
+      create: vi.fn().mockReturnValue(of(reservation)),
+      getByVoyageur: vi.fn().mockReturnValue(of([]))
     };
 
     await TestBed.configureTestingModule({
@@ -173,4 +183,108 @@ describe('VoyageurPublicTrajetsPage', () => {
 
     expect(component.message()).toContain("Votre place ne sera confirmée qu'après paiement");
   });
+
+  it('reconnaît la demande en attente au chargement et propose le paiement sans doublon', () => {
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([reservation]));
+    const fixture = TestBed.createComponent(VoyageurPublicTrajetsPage);
+    fixture.detectChanges();
+    expect(reservationsApiMock.getByVoyageur).toHaveBeenCalledWith(1);
+    const card = fixture.nativeElement.querySelector('[data-trajet-id="2"]') as HTMLElement;
+    const join = card.querySelector('button') as HTMLButtonElement;
+    expect(join.disabled).toBe(true);
+    expect(join.textContent).toContain('Paiement en attente');
+    const payment = card.querySelector('a') as HTMLAnchorElement;
+    expect(payment.textContent).toContain('Payer ma place');
+    expect(payment.getAttribute('href')).toBe('/voyageur/reservations');
+    fixture.componentInstance.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).not.toHaveBeenCalled();
+  });
+
+  it('affiche la place confirmée et son accès même quand le trajet est complet', () => {
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([{ ...reservation, statut: 'CONFIRMEE' }]));
+    trajetsApiMock.getPublic.mockReturnValue(of([{ ...trajets[1], statut: 'COMPLET', placesRestantes: 0 }]));
+    const fixture = TestBed.createComponent(VoyageurPublicTrajetsPage);
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('[data-trajet-id="2"]') as HTMLElement;
+    expect(card.querySelector('a')?.textContent).toContain('Voir ma réservation');
+    fixture.componentInstance.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).not.toHaveBeenCalled();
+  });
+
+  it('retient la première demande réussie et ne crée pas une seconde réservation', () => {
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    component.joinTrajet(trajets[1]);
+    component.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).toHaveBeenCalledTimes(1);
+    expect(reservationsApiMock.create).toHaveBeenCalledWith({ trajetId: 2, voyageurId: 1, requesterId: 1 });
+    expect(component.reservationActive(trajets[1])?.id).toBe(10);
+    expect(component.canJoin(trajets[1])).toBe(false);
+  });
+
+  it('empêche le double clic pendant la réponse du serveur', () => {
+    const response = new Subject<ReservationResponse>();
+    reservationsApiMock.create.mockReturnValue(response);
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    component.joinTrajet(trajets[1]);
+    component.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).toHaveBeenCalledTimes(1);
+    expect(component.canJoin(trajets[1])).toBe(false);
+    response.next(reservation);
+    response.complete();
+    expect(component.joiningTrajetId()).toBeNull();
+  });
+
+  it.each(['ANNULEE', 'EXPIREE'] as const)('autorise une nouvelle demande après une réservation %s', statut => {
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([{ ...reservation, statut }]));
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    expect(component.canJoin(trajets[1])).toBe(true);
+    component.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('permet de renouveler une demande dont le délai est dépassé avant le passage du scheduler', () => {
+    reservationsApiMock.getByVoyageur.mockReturnValue(of([{ ...reservation, limitePaiement: '2000-01-01T10:00:00' }]));
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    expect(component.canJoin(trajets[1])).toBe(true);
+    component.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('attend de connaître les réservations avant de permettre une nouvelle demande', () => {
+    const reservations = new Subject<ReservationResponse[]>();
+    reservationsApiMock.getByVoyageur.mockReturnValue(reservations);
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    component.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).not.toHaveBeenCalled();
+    reservations.next([]);
+    reservations.complete();
+    expect(component.canJoin(trajets[1])).toBe(true);
+  });
+
+  it('reconnaît une demande créée dans un autre onglet après un refus du serveur', () => {
+    reservationsApiMock.getByVoyageur.mockReturnValueOnce(of([])).mockReturnValue(of([reservation]));
+    reservationsApiMock.create.mockReturnValue(throwError(() => ({
+      status: 400, error: { message: 'Ce voyageur est déjà inscrit à ce trajet.' },
+    })));
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    component.joinTrajet(trajets[1]);
+    expect(component.reservationActive(trajets[1])?.id).toBe(10);
+    expect(component.errorMessage()).toBe('');
+    expect(component.message()).toContain('Une réservation existe déjà');
+    expect(component.canJoin(trajets[1])).toBe(false);
+  });
+
+  it('conserve un véritable refus métier et permet une nouvelle tentative après correction', () => {
+    reservationsApiMock.create.mockReturnValueOnce(throwError(() => ({
+      status: 400, error: { message: 'Le trajet est déjà complet.' },
+    }))).mockReturnValue(of(reservation));
+    const component = TestBed.createComponent(VoyageurPublicTrajetsPage).componentInstance;
+    component.joinTrajet(trajets[1]);
+    expect(component.errorMessage()).toBe('Le trajet est déjà complet.');
+    expect(component.reservationActive(trajets[1])).toBeUndefined();
+    component.joinTrajet(trajets[1]);
+    expect(reservationsApiMock.create).toHaveBeenCalledTimes(2);
+    expect(component.reservationActive(trajets[1])?.id).toBe(10);
+  });
+
 });
