@@ -110,6 +110,23 @@ class TrajetRepositoryTest {
         )).isEmpty();
     }
 
+    @Test
+    void relitUnTrajetAvecChauffeurAgenceSansAncienConducteur() {
+        Agence agence = agenceRepository.save(agence());
+        Vehicule voiture = vehiculeRepository.save(Vehicule.builder().nom("Berline agence").agence(agence).build());
+        var chauffeur = new com.transport.gestiontransport.entity.ChauffeurAgence("AG-TEST", agence, "Aya");
+        entityManager.persist(chauffeur);
+        Trajet nouveau = trajet(voiture, null, LocalDateTime.now().plusDays(2), StatutTrajet.PLANIFIE);
+        nouveau.setChauffeurAgence(chauffeur);
+        Long id = trajetRepository.saveAndFlush(nouveau).getId();
+        entityManager.clear();
+
+        Trajet relu = trajetRepository.findById(id).orElseThrow();
+        assertThat(relu.getChauffeur()).isNull();
+        assertThat(relu.getChauffeurAgence().getCode()).isEqualTo("AG-TEST");
+        assertThat(relu.getChauffeurAgence().getAgence().getId()).isEqualTo(relu.getVehicule().getAgence().getId());
+    }
+
     private Agence agence() {
         return Agence.builder()
                 .nom("Agence Lyon")

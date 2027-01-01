@@ -48,13 +48,22 @@ class TransportSchemaValidationTest {
     @Test
     void lesRelationsChauffeurVehiculeReservationEtPaiementRestentLisibles() {
         trajets.findAll().forEach(trajet -> {
-            assertThat(trajet.getChauffeur()).isNotNull();
+            verifierConducteur(trajet);
             assertThat(trajet.getVehicule().getAgence()).isNotNull();
         });
         reservations.findAll().forEach(reservation -> {
             assertThat(reservation.getVoyageur()).isNotNull();
-            assertThat(reservation.getTrajet().getChauffeur()).isNotNull();
+            verifierConducteur(reservation.getTrajet());
         });
         paiements.findAll().forEach(paiement -> assertThat(paiement.getReservation()).isNotNull());
+    }
+
+    // La copie peut contenir un ancien conducteur voyageur ou un chauffeur d’agence.
+    private void verifierConducteur(com.transport.gestiontransport.entity.Trajet trajet) {
+        assertThat((trajet.getChauffeur() != null) ^ (trajet.getChauffeurAgence() != null)).isTrue();
+        if (trajet.getChauffeurAgence() != null) {
+            assertThat(trajet.getChauffeurAgence().getAgence().getId())
+                    .isEqualTo(trajet.getVehicule().getAgence().getId());
+        }
     }
 }

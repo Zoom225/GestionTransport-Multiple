@@ -92,7 +92,7 @@ public class InitialisationDonnees implements ApplicationRunner {
                 paiementRepository, restrictionRepository).stream().anyMatch(repo -> repo.count() > 0);
     }
 
-    // Le profil de soutenance ne complète jamais une base déjà peuplée.
+    // Empêche la réinitialisation des données lorsque la base est déjà alimentée.
     private void initialiserSoutenance() {
         verifierBaseSoutenance();
         if (baseNonVide()) {
