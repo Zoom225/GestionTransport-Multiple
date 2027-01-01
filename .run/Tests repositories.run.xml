@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Tests repositories - H2" type="MavenRunConfiguration" factoryName="Maven">
+    <MavenSettings>
+      <option name="myRunnerParameters">
+        <MavenRunnerParameters>
+          <option name="isPomExecution" value="true" />
+          <option name="workingDirPath" value="$PROJECT_DIR$" />
+          <option name="goals"><list><option value="test" /><option value="-Dtest=com.transport.gestiontransport.repository.*Test" /></list></option>
+        </MavenRunnerParameters>
+      </option>
+    </MavenSettings>
+    <method v="2" />
+  </configuration>
+</component>

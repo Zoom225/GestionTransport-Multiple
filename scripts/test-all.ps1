@@ -77,7 +77,9 @@ try {
     <option name="PACKAGE_NAME" value="com.transport.gestiontransport" />
     <option name="TEST_OBJECT" value="package" />
     <option name="WORKING_DIRECTORY" value="`$PROJECT_DIR`$" />
+    <option name="VM_PARAMETERS" value="-Xmx512m" />
     <envs>
+      <env name="APP_SCHEDULING_ENABLED" value="false" />
       <env name="POSTGRES_BASELINE_URL" value="$env:POSTGRES_BASELINE_URL" />
       <env name="TRANSPORT_SCHEMA_URL" value="$env:TRANSPORT_SCHEMA_URL" />
       <env name="DB_USER" value="$env:DB_USER" />
