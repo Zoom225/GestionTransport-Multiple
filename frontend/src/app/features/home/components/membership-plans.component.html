@@ -1,0 +1,53 @@
+<section id="adhesion" class="membership" aria-labelledby="membership-title">
+  <div class="membership-heading">
+    <div>
+      <p class="eyebrow">{{ language.t('membership.eyebrow') }}</p>
+      <h2 id="membership-title">{{ language.t('membership.title') }}</h2>
+      <p class="intro">{{ language.t('membership.intro') }}</p>
+    </div>
+    <span class="validity"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16m-11 5 2 2 4-4"/></svg>{{ language.t('membership.validity') }}</span>
+  </div>
+
+  <div class="membership-grid">
+    @for (plan of plans; track plan.code) {
+      <article class="plan" [class.plan-global]="plan.code === 'GLOBAL'" [attr.aria-labelledby]="'plan-' + plan.code">
+        <div class="plan-top">
+          <span class="plan-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              @switch (plan.code) {
+                @case ('LIBRE') { <path d="M4 17h3l3-10h4l3 10h3M10 12h4M12 3v2m0 14v2"/> }
+                @case ('AGENCE') { <path d="m3 10 9-6 9 6M5 10v10h14V10M9 20v-6h6v6M9 10h.01M15 10h.01"/> }
+                @case ('GLOBAL') { <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/> }
+              }
+            </svg>
+          </span>
+          <span class="plan-badge">{{ language.t(plan.badge) }}</span>
+        </div>
+        <h3 [id]="'plan-' + plan.code">{{ plan.code }}</h3>
+        <p class="description">{{ language.t(plan.description) }}</p>
+        <p class="price"><strong>{{ formatPrice(plan.price) }}</strong><span>FCFA <span class="period">/ {{ language.t('membership.year') }}</span></span></p>
+        <p class="price-caption">{{ language.t('membership.registrationFee') }}</p>
+        <ul class="plan-benefits">
+          <li><span class="check" aria-hidden="true">✓</span><span>{{ language.t('membership.bookingWindow', { days: plan.days }) }}</span></li>
+          <li><span class="check" aria-hidden="true">✓</span><span>{{ language.t(plan.access) }}</span></li>
+          <li><span class="check" aria-hidden="true">✓</span><span>{{ language.t('membership.managerValidation') }}</span></li>
+        </ul>
+        <a class="plan-action" href="#inscription-voyageur">{{ language.t('membership.cta') }}<span aria-hidden="true">↗</span></a>
+      </article>
+    }
+  </div>
+
+  <div class="fare-note">
+    <span class="fare-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 10 2-5h10l2 5M3 10h18v8H3zm2 8v3m14-3v3M6 14h2m8 0h2"/></svg></span>
+    <p><strong>{{ language.t('membership.separateFare') }}</strong><span>{{ language.t('membership.fareDetails') }}</span></p>
+  </div>
+
+  <div class="registration" id="inscription-voyageur" tabindex="-1" aria-labelledby="registration-title">
+    <div class="registration-heading"><p class="eyebrow">{{ language.t('membership.registrationEyebrow') }}</p><h3 id="registration-title">{{ language.t('membership.registrationTitle') }}</h3><p>{{ language.t('membership.registrationBody') }}</p></div>
+    <ol class="registration-steps">
+      <li><span class="step-number" aria-hidden="true">01</span><div><h4>{{ language.t('membership.stepOne') }}</h4><p>{{ language.t('membership.stepOneBody') }}</p></div></li>
+      <li><span class="step-number" aria-hidden="true">02</span><div><h4>{{ language.t('membership.stepTwo') }}</h4><p>{{ language.t('membership.stepTwoBody') }}</p></div></li>
+      <li><span class="step-number" aria-hidden="true">03</span><div><h4>{{ language.t('membership.stepThree') }}</h4><p>{{ language.t('membership.stepThreeBody') }}</p></div></li>
+    </ol>
+  </div>
+</section>

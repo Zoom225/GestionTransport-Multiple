@@ -1,3 +1,4 @@
+import { MembershipPlansComponent } from '../components/membership-plans.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { Component, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -23,6 +24,7 @@ import { CarHeroCarouselComponent } from '../../../shared/components/car-hero-ca
     TrajetSearchComponent,
     TrajetCardComponent,
     CarHeroCarouselComponent,
+    MembershipPlansComponent,
 
   ],
   templateUrl: './landing.page.html',
