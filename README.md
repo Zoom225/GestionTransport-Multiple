@@ -27,7 +27,7 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 ## Table des matières
 
 - [Tarifs d’inscription sur l’accueil](#tarifs-dinscription-sur-laccueil)
-  - [Différences entre GLOBAL et LIBRE](#différences-entre-global-et-libre)
+  - [Comparaison des catégories GLOBAL, AGENCE et LIBRE](#comparaison-des-catégories-global-agence-et-libre)
 - [Gestion des comptes](#gestion-des-comptes)
 - [Statistiques et zones VIP](#statistiques-et-zones-vip)
 - [État de la localisation](#état-de-la-localisation)
@@ -47,24 +47,28 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 ## Tarifs d’inscription sur l’accueil
 
-La section « Devenir voyageur » présente les catégories et leurs frais d’inscription annuels, affichés pour une durée de 12 mois. La catégorie AGENCE est proposée à **5 000 FCFA par an**, avec une création et une réservation jusqu’à **14 jours à l’avance**, dans l’agence de rattachement. Les accès restent soumis aux périmètres contrôlés par le serveur.
+La section « Devenir voyageur » présente les trois catégories et leurs frais d’inscription annuels, affichés pour une durée de 12 mois. Le tableau ci-dessous précise les tarifs, les agences accessibles et les délais de chaque catégorie. Les accès restent soumis aux périmètres contrôlés par le serveur.
 
 L’inscription et son règlement sont effectués auprès du responsable. Le bloc est informatif, en français et en anglais. Aucun achat en ligne, changement de catégorie ou contrôle automatique d’expiration d’adhésion n’est ajouté. Le tarif d’une place reste distinct et utilise le montant partagé de l’application.
 
-### Différences entre GLOBAL et LIBRE
+### Comparaison des catégories GLOBAL, AGENCE et LIBRE
 
-Dans le code actuel, leur différence principale est le **délai d’anticipation pour créer ou réserver un trajet**.
+Dans le code actuel, les catégories se distinguent par le **périmètre des agences accessibles** et le **délai d’anticipation pour créer ou réserver un trajet**.
 
-| Règle | GLOBAL | LIBRE |
-| --- | --- | --- |
-| Agences accessibles | Toutes les agences autorisées du réseau | Toutes les agences autorisées du réseau |
-| Création et réservation à l’avance | **Jusqu’à 21 jours** | **Jusqu’à 5 jours** |
-| Inscription annuelle affichée | **10 000 FCFA** | **1 000 FCFA** |
-| Prix d’une place | **2 500 FCFA** | **2 500 FCFA** |
+| Règle | GLOBAL | AGENCE | LIBRE |
+| --- | --- | --- | --- |
+| Agences accessibles | Toutes les agences autorisées du réseau | Uniquement l’agence de rattachement, sous réserve des autorisations | Toutes les agences autorisées du réseau |
+| Création et réservation à l’avance | **Jusqu’à 21 jours** | **Jusqu’à 14 jours** | **Jusqu’à 5 jours** |
+| Inscription annuelle affichée | **10 000 FCFA** | **5 000 FCFA** | **1 000 FCFA** |
+| Prix d’une place | **2 500 FCFA** | **2 500 FCFA** | **2 500 FCFA** |
 
-**Exemple** — Pour un départ dans 15 jours, GLOBAL peut déjà organiser ou réserver le trajet. LIBRE doit attendre que le départ soit dans 5 jours maximum.
+**Exemple** — Pour un départ dans 15 jours, GLOBAL peut déjà organiser ou réserver le trajet. AGENCE doit attendre que le départ soit dans 14 jours maximum et choisir son agence de rattachement. LIBRE doit attendre que le départ soit dans 5 jours maximum.
 
-Les deux catégories restent soumises aux mêmes règles de disponibilité, de paiement et de suspension. **La distinction fonctionnelle reste limitée à une anticipation plus grande pour GLOBAL.** Le tarif supérieur affiché ne correspond pas à d’autres avantages fonctionnels implémentés.
+Pour S10001, de catégorie **AGENCE**, les trajets doivent donc utiliser un véhicule de l’Agence Mobilité Abidjan. Cette règle s’applique à la création comme à la réservation. Le chauffeur est fourni par cette agence.
+
+Les trois catégories restent soumises aux mêmes règles de disponibilité, de paiement et de suspension. La création exige aussi l’autorisation d’organiser des trajets attribuée par le responsable.
+
+**Entre GLOBAL et LIBRE, la distinction fonctionnelle reste limitée à une anticipation plus grande pour GLOBAL.** Le tarif supérieur affiché ne correspond pas à d’autres avantages fonctionnels implémentés. AGENCE bénéficie d’un délai intermédiaire et conserve un périmètre limité à son agence de rattachement.
 
 Les fenêtres et les périmètres sont contrôlés dans [ReglesParticipation.java](src/main/java/com/transport/gestiontransport/service/impl/ReglesParticipation.java), par les méthodes **verifierConditionsTrajet** et **verifierAgenceOrganisateur**. Les tarifs informatifs sont définis dans [MembershipPlansComponent](frontend/src/app/features/home/components/membership-plans.component.ts).
 
