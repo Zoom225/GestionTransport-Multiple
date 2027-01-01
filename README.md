@@ -26,6 +26,8 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 ## Table des matières
 
+- [Tarifs d’inscription sur l’accueil](#tarifs-dinscription-sur-laccueil)
+  - [Différences entre GLOBAL et LIBRE](#différences-entre-global-et-libre)
 - [Gestion des comptes](#gestion-des-comptes)
 - [Statistiques et zones VIP](#statistiques-et-zones-vip)
 - [État de la localisation](#état-de-la-localisation)
@@ -45,9 +47,26 @@ Architecture Controller → Service → Repository → PostgreSQL, DTO et mapper
 
 ## Tarifs d’inscription sur l’accueil
 
-La section « Devenir voyageur » présente les frais annuels de LIBRE (1 000 FCFA), AGENCE (5 000 FCFA) et GLOBAL (10 000 FCFA), valables 12 mois, ainsi que les fenêtres de réservation de 5, 14 et 21 jours. Les accès restent soumis aux périmètres déjà contrôlés par le serveur.
+La section « Devenir voyageur » présente les catégories et leurs frais d’inscription annuels, affichés pour une durée de 12 mois. La catégorie AGENCE est proposée à **5 000 FCFA par an**, avec une création et une réservation jusqu’à **14 jours à l’avance**, dans l’agence de rattachement. Les accès restent soumis aux périmètres contrôlés par le serveur.
 
 L’inscription et son règlement sont effectués auprès du responsable. Le bloc est informatif, en français et en anglais. Aucun achat en ligne, changement de catégorie ou contrôle automatique d’expiration d’adhésion n’est ajouté. Le tarif d’une place reste distinct et utilise le montant partagé de l’application.
+
+### Différences entre GLOBAL et LIBRE
+
+Dans le code actuel, leur différence principale est le **délai d’anticipation pour créer ou réserver un trajet**.
+
+| Règle | GLOBAL | LIBRE |
+| --- | --- | --- |
+| Agences accessibles | Toutes les agences autorisées du réseau | Toutes les agences autorisées du réseau |
+| Création et réservation à l’avance | **Jusqu’à 21 jours** | **Jusqu’à 5 jours** |
+| Inscription annuelle affichée | **10 000 FCFA** | **1 000 FCFA** |
+| Prix d’une place | **2 500 FCFA** | **2 500 FCFA** |
+
+**Exemple** — Pour un départ dans 15 jours, GLOBAL peut déjà organiser ou réserver le trajet. LIBRE doit attendre que le départ soit dans 5 jours maximum.
+
+Les deux catégories restent soumises aux mêmes règles de disponibilité, de paiement et de suspension. **La distinction fonctionnelle reste limitée à une anticipation plus grande pour GLOBAL.** Le tarif supérieur affiché ne correspond pas à d’autres avantages fonctionnels implémentés.
+
+Les fenêtres et les périmètres sont contrôlés dans [ReglesParticipation.java](src/main/java/com/transport/gestiontransport/service/impl/ReglesParticipation.java), par les méthodes **verifierConditionsTrajet** et **verifierAgenceOrganisateur**. Les tarifs informatifs sont définis dans [MembershipPlansComponent](frontend/src/app/features/home/components/membership-plans.component.ts).
 
 ## Gestion des comptes
 
@@ -242,12 +261,20 @@ doivent confirmer les quatre matricules du tableau ci-dessous.
 Saisir le matricule dans le formulaire Voyageur et l’adresse email dans le
 formulaire Administration. Les profils et les périmètres sont attribués au compte.
 
-| Matricule | Catégorie | Présentation devant le jury |
-| --- | --- | --- |
-| `G1001` | GLOBAL | Parcours principal, agences, trajets publics et privés, invitations, réservation jusqu’à J+21, paiement, confirmation, annulation et remboursement |
-| `S10001` | AGENCE | Agence Mobilité Abidjan, réservation jusqu’à J+14, actions autorisées dans son agence et refus hors périmètre |
-| `L10001` | LIBRE | Voyageur sans agence, recherche, réservation jusqu’à J+5, paiement et historique |
-| `F10002` | LIBRE suspendu | Ancienne sanction forfaitaire de 10 000 FCFA, motif, début et fin, historique, règlement et maintien de la suspension jusqu’à son échéance |
+Le jeu local consulté comprend les **quatre voyageurs** suivants. Ce tableau décrit le rattachement et le périmètre de leur catégorie, sous réserve de l’état du compte.
+
+| Matricule | Nom | Catégorie | Agence de rattachement | Où organiser un trajet ? |
+| --- | --- | --- | --- | --- |
+| **S10001** | Sam Démo | AGENCE | Agence Mobilité Abidjan | Uniquement son agence d’Abidjan |
+| **G1001** | Alex Démo | GLOBAL | Agence Mobilité Abidjan | Toutes les agences accessibles du réseau |
+| **F10002** | Charlie Démo | LIBRE | Agence Mobilité Abidjan | Toutes les agences accessibles du réseau |
+| **L10001** | Lou Démo | LIBRE | Aucune | Toutes les agences accessibles du réseau |
+
+**Le rattachement à Abidjan limite uniquement le voyageur de catégorie AGENCE.** Pour GLOBAL et LIBRE, ce rattachement ne limite pas à lui seul les agences utilisables. Une limitation d’agences supplémentaire, configurée dans les zones VIP, reste applicable si elle est activée.
+
+La création exige l’autorisation **« Autoriser ce voyageur à organiser des trajets »**, attribuée par le responsable. Ces possibilités restent soumises aux restrictions du compte, aux paiements et aux disponibilités du véhicule et du chauffeur fourni par l’agence.
+
+Pour la soutenance, G1001 sert au parcours principal de création publique ou privée, invitations, paiement, confirmation, annulation et remboursement. S10001 illustre les droits de son agence et les refus hors périmètre. L10001 illustre le profil sans agence et sa fenêtre de 5 jours. F10002 sert au scénario de restriction historique, avec une ancienne sanction forfaitaire de 10 000 FCFA, son motif, son historique et sa suspension. Sa catégorie reste **LIBRE**, même lorsque sa participation est suspendue.
 
 | Matricule | Identifiant de connexion | Catégorie | Périmètre |
 | --- | --- | --- | --- |
