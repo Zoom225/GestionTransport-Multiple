@@ -74,6 +74,7 @@ public class ReservationServiceImpl implements ReservationService {
         eligibilityService.verifier(voyageurId, !voyageurId.equals(requesterId));
         ReglesParticipation.verifierConditionsTrajet(trajet, voyageur, maintenantAbidjan());
         verifierPlaceOrganisateur(trajet, voyageurId);
+        expirerDemandesPubliquesEchues(trajet, voyageurId);
         if (reservationRepository.existsByTrajetIdAndVoyageurIdAndStatutIn(trajetId, voyageurId, ACTIVES)) {
             throw new BusinessException("Ce voyageur est déjà inscrit à ce trajet.");
         }
@@ -368,12 +369,31 @@ public class ReservationServiceImpl implements ReservationService {
             if (reservation.getStatut() == StatutReservation.EN_ATTENTE
                     && (estExpiree(reservation) || responsable && !trajet.getDateDebut().isAfter(maintenantAbidjan()))) {
                 if (responsable) annulerTrajetImpaye(trajet, reservation.getId());
-                reservation.setStatut(StatutReservation.EXPIREE);
-                annulerPaiement(reservation);
-                reservationRepository.save(reservation);
-                evenements.publishEvent(AlertesReservation.Changement.de(reservation));
+                expirerReservation(reservation);
             }
         }
+    }
+
+    // Permet de renouveler sa demande publique échue, même entre deux passages du scheduler.
+    private void expirerDemandesPubliquesEchues(Trajet trajet, Long voyageurId) {
+        if (trajet.getTypeTrajet() != TypeTrajet.PUBLIC || trajet.organisateurPayant(voyageurId)) return;
+        for (Reservation demande : reservationRepository.findByTrajetIdAndVoyageurIdAndStatutIn(
+                trajet.getId(), voyageurId, List.of(StatutReservation.EN_ATTENTE))) {
+            entityManager.refresh(demande);
+            if (demande.getStatut() == StatutReservation.EN_ATTENTE && estExpiree(demande)
+                    && (demande.getPaiement() == null || demande.getPaiement().getStatut() == StatutPaiement.EN_ATTENTE)) {
+                expirerReservation(demande);
+                // Libère l'index unique des réservations actives avant la nouvelle insertion.
+                reservationRepository.flush();
+            }
+        }
+    }
+
+    private void expirerReservation(Reservation reservation) {
+        reservation.setStatut(StatutReservation.EXPIREE);
+        annulerPaiement(reservation);
+        reservationRepository.save(reservation);
+        evenements.publishEvent(AlertesReservation.Changement.de(reservation));
     }
 
     // Un départ sans organisateur payé est annulé, les paiements des autres passagers sont remboursés.

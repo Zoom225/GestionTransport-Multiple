@@ -17,6 +17,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByTrajetId(Long trajetId);
     List<Reservation> findByVoyageurId(Long voyageurId);
     boolean existsByTrajetIdAndVoyageurId(Long trajetId, Long voyageurId);
+    List<Reservation> findByTrajetIdAndVoyageurIdAndStatutIn(Long trajetId, Long voyageurId, Collection<StatutReservation> statuts);
     boolean existsByTrajetIdAndVoyageurIdAndStatutIn(Long trajetId, Long voyageurId, Collection<StatutReservation> statuts);
     List<Reservation> findByStatutOrderByTrajetIdAscIdAsc(StatutReservation statut);
 
