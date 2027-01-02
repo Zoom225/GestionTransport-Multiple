@@ -64,7 +64,12 @@ public class TrajetServiceImpl implements TrajetService {
     }
 
     private ChauffeurAgence affecter(Vehicule vehicule, LocalDateTime debut, LocalDateTime fin, Long exclu) {
-        return chauffeurs.verrouillerEquipe(vehicule.getAgence().getId()).stream()
+        // Seul un chauffeur salarié/affecté à l'agence peut conduire un nouveau trajet.
+        // Le voyageur reste organisateur et passager : jamais conducteur.
+        Long agenceId = vehicule.getAgence().getId();
+        return chauffeurs.verrouillerEquipe(agenceId).stream()
+                .filter(c -> c.isActif() && c.getAgence() != null
+                        && agenceId.equals(c.getAgence().getId()))
                 .filter(c -> !trajetRepository.chauffeurOccupe(c.getCode(), debut, fin, exclu))
                 .findFirst().orElseThrow(() -> new BusinessException("Aucun chauffeur de cette agence n’est disponible à cet horaire."));
     }

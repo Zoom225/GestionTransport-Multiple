@@ -408,6 +408,34 @@ class TrajetServiceTest {
     }
 
     @Test
+    @DisplayName("Seul un chauffeur actif de l'agence du vehicule peut etre affecte")
+    void refuseChauffeurInactifOuAutreAgence() {
+        when(voyageurRepository.findByMatriculeIgnoreCase("user123"))
+                .thenReturn(Optional.of(organisateur));
+        when(vehiculeService.getById(vehicule.getId())).thenReturn(vehicule);
+        Agence autreAgence = new Agence();
+        autreAgence.setId(2L);
+        ChauffeurAgence mauvaisRattachement = new ChauffeurAgence("C2", autreAgence, "Autre agence");
+        ChauffeurAgence inactif = new ChauffeurAgence("C3", agence, "Inactif");
+        // Le repository ne devrait jamais retourner ces profils, mais le service
+        // protege egalement l'invariant si son resultat est incorrect.
+        try {
+            var champ = ChauffeurAgence.class.getDeclaredField("actif");
+            champ.setAccessible(true);
+            champ.set(inactif, false);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        when(chauffeurs.verrouillerEquipe(agence.getId()))
+                .thenReturn(java.util.List.of(mauvaisRattachement, inactif));
+
+        assertThrows(BusinessException.class,
+                () -> trajetService.createTrajet(createTrajetRequest, "user123"));
+        verify(trajetRepository, never()).save(any());
+        verifyNoInteractions(reservationService);
+    }
+
+    @Test
     @DisplayName("createTrajet - Succès")
     void createTrajet_ShouldSucceed_WhenAllRulesAreMet() {
         // Arrange
